@@ -42,6 +42,8 @@ Run: `mvn test`
 ![Monthly Report](4%20Monthly%20Report.png)
 ![Budget and Categories](5%20Budget%20and%20Categories.png)
 ![Admin Panel](6%20Admin%20Panel.png)
+![Statement](7%20Statement.png)
+![Statement PDF Preview](7a%20Statement%20PDF%20Preview.png)
 
 ## Roles
 - Customer: own accounts, transfers, history, budget limits, reports
