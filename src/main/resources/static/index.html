@@ -8,26 +8,28 @@
 </head>
 <body>
 <header>
-  <b class="logo">🏦 Banking Simulator</b>
+  <b class="logo">Banking Simulator</b>
   <nav id="nav" hidden>
     <button data-v="accounts" data-i="accounts"></button>
-    <button data-v="transfer" data-i="transfer"></button>
     <button data-v="history" data-i="history"></button>
+    <button data-v="transfer" data-i="transfer"></button>
+    <button data-v="reports" data-i="reports"></button>
+    <button data-v="profile" data-i="profile"></button>
   </nav>
   <div class="right">
-    <select id="lang" aria-label="Language">
-      <option value="kk">KZ</option><option value="ru">RU</option><option value="en">EN</option>
-    </select>
+    <span id="who" hidden><span id="uname"></span> <span id="role" class="badge"></span></span>
+    <select id="lang" aria-label="Language"><option value="kk">KZ</option><option value="ru">RU</option><option value="en">EN</option></select>
     <button id="logout" class="alt" hidden data-i="logout"></button>
   </div>
 </header>
 
 <main>
-  <div id="msg" role="status" hidden></div>
+  <div id="msg" class="note" role="status" hidden></div>
 
-  <!-- Вход / регистрация -->
   <section id="auth" class="view">
     <div class="card narrow">
+      <h2 class="center">Banking Simulator</h2>
+      <p class="muted center" data-i="sub"></p>
       <div class="tabs">
         <button class="on" data-t="login" data-i="signin"></button>
         <button data-t="reg" data-i="register"></button>
@@ -35,34 +37,26 @@
       <form id="loginForm">
         <label><span data-i="email"></span><input name="email" type="email" required autocomplete="username"></label>
         <label><span data-i="password"></span><input name="password" type="password" required autocomplete="current-password"></label>
-        <button class="primary" data-i="signin"></button>
+        <button class="wide" data-i="signin"></button>
       </form>
       <form id="regForm" hidden>
         <label><span data-i="fullName"></span><input name="fullName" required></label>
         <label><span data-i="email"></span><input name="email" type="email" required autocomplete="username"></label>
         <label><span data-i="password"></span><input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
-        <button class="primary" data-i="register"></button>
+        <label><span data-i="confirmPw"></span><input name="confirm" type="password" required autocomplete="new-password"></label>
+        <button class="wide" data-i="register"></button>
       </form>
     </div>
   </section>
 
-  <!-- Счета -->
   <section id="accounts" class="view" hidden>
-    <h2 id="hello"></h2>
+    <div class="top">
+      <div><h2 data-i="myAccounts"></h2><p class="muted"><span data-i="total"></span>: <b id="total"></b></p></div>
+      <button id="newBtn" data-i="newAccount"></button>
+    </div>
     <div id="accList" class="grid"></div>
-    <form id="newAcc" class="card">
-      <h3 data-i="newAccount"></h3>
-      <div class="row">
-        <label><span data-i="accName"></span><input name="name" required></label>
-        <label><span data-i="currency"></span>
-          <select name="currency"><option>KZT</option><option>USD</option><option>EUR</option></select></label>
-        <label><span data-i="initial"></span><input name="initialDeposit" type="number" step="0.01" min="0" value="0"></label>
-      </div>
-      <button class="primary" data-i="create"></button>
-    </form>
   </section>
 
-  <!-- Перевод -->
   <section id="transfer" class="view" hidden>
     <form id="trForm" class="card narrow">
       <h3 data-i="transfer"></h3>
@@ -71,30 +65,97 @@
       <label><span data-i="toId"></span><input id="trToId" type="number" min="1"></label>
       <label><span data-i="amount"></span><input id="trAmount" type="number" step="0.01" min="0.01" required></label>
       <label><span data-i="desc"></span><input id="trDesc" maxlength="100"></label>
-      <button class="primary" data-i="send"></button>
+      <button class="wide" data-i="send"></button>
     </form>
   </section>
 
-  <!-- История и выписка -->
   <section id="history" class="view" hidden>
-    <div class="card filters">
+    <form id="fForm" class="card filters">
       <label><span data-i="account"></span><select id="hAcc"></select></label>
       <label><span data-i="type"></span>
-        <select id="hType"><option value="" data-i="all"></option><option value="DEPOSIT" data-i="DEPOSIT"></option><option value="WITHDRAWAL" data-i="WITHDRAWAL"></option><option value="TRANSFER" data-i="TRANSFER"></option></select></label>
-      <label><span data-i="month"></span><input id="hMonth" type="month"></label>
-      <button id="printBtn" class="alt" data-i="print"></button>
-      <button id="csvBtn" class="alt" data-i="csv"></button>
-    </div>
+        <select id="fType"><option value="" data-i="all"></option><option value="DEPOSIT" data-i="DEPOSIT"></option><option value="WITHDRAWAL" data-i="WITHDRAWAL"></option><option value="TRANSFER" data-i="TRANSFER"></option></select></label>
+      <label><span data-i="dFrom"></span><input id="fFrom" type="date"></label>
+      <label><span data-i="dTo"></span><input id="fTo" type="date"></label>
+      <label><span data-i="min"></span><input id="fMin" type="number" step="0.01" min="0"></label>
+      <label><span data-i="max"></span><input id="fMax" type="number" step="0.01" min="0"></label>
+      <button data-i="search"></button>
+      <button type="button" id="toStatement" class="alt" data-i="statement"></button>
+    </form>
     <div class="card scroll">
       <table>
-        <thead><tr><th data-i="date"></th><th data-i="type"></th><th data-i="desc"></th><th class="num" data-i="amount"></th><th data-i="status"></th></tr></thead>
-        <tbody id="txBody"></tbody>
+        <thead><tr><th>ID</th><th data-i="date"></th><th data-i="type"></th><th data-i="fromCol"></th><th data-i="toCol"></th><th class="num" data-i="amount"></th><th data-i="status"></th></tr></thead>
+        <tbody id="txBody" class="rows"></tbody>
       </table>
     </div>
     <p class="sums"><span><span data-i="income"></span>: <b id="sumIn" class="in"></b></span>
        <span><span data-i="expense"></span>: <b id="sumOut" class="out"></b></span></p>
   </section>
+
+  <section id="statement" class="view" hidden>
+    <div class="card filters noprint">
+      <label><span data-i="account"></span><select id="sAcc"></select></label>
+      <label><span data-i="period"></span><select id="sPer"><option value="m0" data-i="thisMonth"></option><option value="m1" data-i="lastMonth"></option><option value="m3" data-i="last3"></option><option value="all" data-i="all"></option></select></label>
+      <button type="button" id="printBtn" class="alt" data-i="print"></button>
+      <button type="button" id="csvBtn" class="alt" data-i="csv"></button>
+    </div>
+    <div class="grid sm">
+      <div class="card"><div class="muted" data-i="opening"></div><div class="big" id="sOpen"></div></div>
+      <div class="card"><div class="muted" data-i="income"></div><div class="big in" id="sInc"></div></div>
+      <div class="card"><div class="muted" data-i="expense"></div><div class="big out" id="sExp"></div></div>
+      <div class="card"><div class="muted" data-i="closing"></div><div class="big" id="sClose"></div></div>
+    </div>
+    <div class="card scroll" style="margin-top:1.5rem">
+      <table>
+        <thead><tr><th>ID</th><th data-i="date"></th><th data-i="type"></th><th data-i="fromCol"></th><th data-i="toCol"></th><th class="num" data-i="amount"></th><th data-i="status"></th></tr></thead>
+        <tbody id="sBody" class="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="reports" class="view" hidden>
+    <div class="card filters noprint">
+      <label><span data-i="account"></span><select id="rAcc"></select></label>
+      <label><span data-i="month"></span><input id="rMonth" type="month"></label>
+    </div>
+    <div class="grid sm">
+      <div class="card"><div class="muted" data-i="income"></div><div class="big in" id="rInc"></div></div>
+      <div class="card"><div class="muted" data-i="expense"></div><div class="big out" id="rExp"></div></div>
+      <div class="card"><div class="muted" data-i="net"></div><div class="big" id="rNet"></div></div>
+    </div>
+    <div class="card" style="margin-top:1.5rem"><h3 data-i="incVsExp"></h3><div id="bars" class="bars"></div></div>
+  </section>
+
+  <section id="profile" class="view" hidden>
+    <div class="card narrow" id="profBox"></div>
+  </section>
 </main>
+
+<dialog id="txDlg">
+  <div id="txBox"></div>
+  <div class="acts"><button type="button" class="alt" data-close data-i="close"></button></div>
+</dialog>
+
+<dialog id="accDlg">
+  <form id="accForm">
+    <h3 data-i="newAccount"></h3>
+    <p class="note dmsg" hidden></p>
+    <label><span data-i="accName"></span><input name="name" required></label>
+    <label><span data-i="currency"></span><select name="currency"><option>KZT</option><option>USD</option><option>EUR</option></select></label>
+    <label><span data-i="initial"></span><input name="initialDeposit" type="number" step="0.01" min="0" value="0"></label>
+    <div class="acts"><button type="button" class="alt" data-close data-i="cancel"></button><button data-i="create"></button></div>
+  </form>
+</dialog>
+
+<dialog id="opDlg">
+  <form id="opForm">
+    <select id="opType"><option value="deposit" data-i="deposit"></option><option value="withdraw" data-i="withdraw"></option></select>
+    <p class="note dmsg" hidden></p>
+    <label><span data-i="account"></span><select id="opAcc" required></select></label>
+    <label><span data-i="amount"></span><input id="opAmt" type="number" step="0.01" min="0.01" required></label>
+    <label><span data-i="desc"></span><input id="opDesc" maxlength="100"></label>
+    <div class="acts"><button type="button" class="alt" data-close data-i="cancel"></button><button data-i="confirm"></button></div>
+  </form>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>
