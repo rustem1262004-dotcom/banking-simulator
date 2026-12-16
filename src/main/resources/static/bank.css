@@ -1615,3 +1615,324 @@ div.od-brand { cursor: default; }
   .auth-langs button { min-width: 44px; padding-inline: 7px; }
   .auth-brand { font-size: 18px; }
 }
+
+/* ===================== Платежи и История — единый стиль ===================== */
+:root {
+  --ui-font: Inter, "Segoe UI", system-ui, sans-serif;
+  --ui-page-bg: linear-gradient(180deg, #f3f5fc, #e6eaf8);
+  --ui-blue: #2347d6;
+  --ui-navy: #0e2a78;
+  --ui-gold: #e8b04a;
+  --ui-text: #0f1b3d;
+  --ui-muted: #4a5780;
+  --ui-line: #dde3f4;
+  --ui-row-line: #e8ecf8;
+  --ui-field-bg: #f7f9fe;
+  --ui-soft: #f3f6ff;
+  --ui-card-radius: 20px;
+  --ui-card-pad: 24px;
+  --ui-card-shadow: 0 6px 24px rgba(30, 50, 120, .07);
+  --ui-field-h: 48px;
+  --ui-field-radius: 12px;
+  --ui-btn-h: 52px;
+  --ui-btn-radius: 14px;
+  --ui-btn-gradient: linear-gradient(90deg, #1c3fbf, #2f5bea);
+  --ui-btn2-line: #c7d2f2;
+  --ui-ok-bg: #e3f6ec;    --ui-ok-text: #1c6b45;
+  --ui-wait-bg: #fff3dc;  --ui-wait-text: #8a5a00;
+  --ui-bad-bg: #fdecea;   --ui-bad-text: #a32a1e;
+}
+
+/* Фон страницы и контентная область */
+.od-main:has(> main:is(.payments-flow, .history-page)) { flex: 1; min-width: 0; background: var(--ui-page-bg); }
+
+#app main:is(.payments-flow, .history-page) {
+  color: var(--ui-text);
+  font-family: var(--ui-font);
+  background: transparent;
+}
+
+/* Заголовок страницы */
+#app main:is(.payments-flow, .history-page) h1 {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+}
+#app main.payments-flow .flow-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+#app main.payments-flow .flow-head p { margin: 4px 0 0; color: var(--ui-muted); font-size: 15px; }
+#app main.payments-flow .flow-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ui-navy);
+  font-size: 20px;
+  box-shadow: none;
+}
+#app main.history-page .heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+/* Карточки */
+#app main:is(.payments-flow, .history-page) :is(.payment-catalog, .payment-form-card, .card) {
+  min-width: 0;
+  padding: var(--ui-card-pad);
+  border: 0;
+  border-radius: var(--ui-card-radius);
+  background: #fff;
+  box-shadow: var(--ui-card-shadow);
+}
+#app main:is(.payments-flow, .history-page) h2 {
+  margin: 0 0 18px;
+  color: var(--ui-text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+/* Поля ввода */
+#app main:is(.payments-flow, .history-page) .field { display: grid; gap: 8px; margin: 0 0 16px; }
+#app main:is(.payments-flow, .history-page) .field > span { color: var(--ui-muted); font-size: 13px; font-weight: 600; }
+#app main:is(.payments-flow, .history-page) :is(input:not([type="radio"]), select) {
+  width: 100%;
+  height: var(--ui-field-h);
+  min-height: var(--ui-field-h);
+  padding: 0 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-field-radius);
+  background: var(--ui-field-bg);
+  color: var(--ui-text);
+  font: 500 15px var(--ui-font);
+  box-shadow: none;
+}
+#app main:is(.payments-flow, .history-page) :is(input:not([type="radio"]), select):focus {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: 1px;
+  border-color: var(--ui-blue);
+  background: #fff;
+}
+#app main.payments-flow .money-input { position: relative; display: block; }
+#app main.payments-flow .money-input input { padding-right: 60px; }
+#app main.payments-flow .money-input b {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Кнопки */
+#app main:is(.payments-flow, .history-page) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--ui-btn-h);
+  padding: 0 22px;
+  border: 1px solid var(--ui-btn2-line);
+  border-radius: var(--ui-btn-radius);
+  background: #fff;
+  color: var(--ui-blue);
+  font: 600 15px var(--ui-font);
+  box-shadow: none;
+  cursor: pointer;
+}
+#app main:is(.payments-flow, .history-page) .btn.primary {
+  border: 0;
+  background: var(--ui-btn-gradient);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(35, 71, 214, .25);
+}
+#app main:is(.payments-flow, .history-page) .btn.primary:hover { filter: brightness(1.06); }
+#app main:is(.payments-flow, .history-page) .btn:not(.primary):hover { background: var(--ui-soft); }
+#app main:is(.payments-flow, .history-page) .btn:disabled { opacity: .45; cursor: default; filter: none; }
+#app main:is(.payments-flow, .history-page) .btn:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.payments-flow .pay-submit { width: 100%; margin-top: 18px; }
+
+/* ---------- Платежи ---------- */
+#app main.payments-flow .payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#app main.payments-flow .provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+#app main.payments-flow .provider-grid .pay-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 118px;
+  padding: 18px;
+  border: 2px solid #e3e8f6;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+#app main.payments-flow .provider-grid .pay-tile:hover { border-color: #c7d2f2; }
+#app main.payments-flow .provider-grid .pay-tile:has(input:checked) { border-color: var(--ui-blue); background: var(--ui-soft); box-shadow: none; }
+#app main.payments-flow .provider-grid .pay-tile:has(input:focus-visible) { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+/* Радио-кружок скрыт визуально, но остаётся в форме и доступен с клавиатуры */
+#app main.payments-flow .provider-grid .pay-tile input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+#app main.payments-flow .provider-grid .pay-tile strong { color: var(--ui-text); font-size: 15px; font-weight: 600; line-height: 1.3; }
+#app main.payments-flow .pay-tile-ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+}
+#app main.payments-flow .pay-tile-ic svg { width: 22px; height: 22px; }
+.pay-tile.tone-blue   { --tone-bg: #e9eeff; --tone-ink: #2347d6; }
+.pay-tile.tone-gold   { --tone-bg: #fff3dc; --tone-ink: #b7791f; }
+.pay-tile.tone-green  { --tone-bg: #e3f6ec; --tone-ink: #1c6b45; }
+.pay-tile.tone-red    { --tone-bg: #fdecea; --tone-ink: #c0392b; }
+.pay-tile.tone-teal   { --tone-bg: #e0f5f4; --tone-ink: #127a74; }
+.pay-tile.tone-violet { --tone-bg: #f0ebff; --tone-ink: #6b4fd8; }
+
+#app main.payments-flow .form-kicker { display: none; }
+#app main.payments-flow #paymentProviderTitle { margin-bottom: 20px; font-size: 20px; }
+
+#app main.payments-flow .pay-summary {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--ui-soft);
+  font-size: 14px;
+}
+#app main.payments-flow .pay-summary > div { display: flex; justify-content: space-between; gap: 12px; }
+#app main.payments-flow .pay-summary span { color: var(--ui-muted); }
+#app main.payments-flow .pay-summary b { color: var(--ui-text); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#app main.payments-flow .pay-summary .pay-total { padding-top: 10px; border-top: 1px solid var(--ui-line); font-size: 16px; }
+#app main.payments-flow .pay-summary .pay-total span { color: var(--ui-text); font-weight: 700; }
+#app main.payments-flow .pay-summary .pay-total b { color: var(--ui-blue); font-weight: 700; }
+
+/* ---------- История ---------- */
+#app main.history-page .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ui-soft);
+}
+#app main.history-page .filters .field { flex: 1 1 150px; margin: 0; }
+#app main.history-page .filters .btn { height: var(--ui-field-h); flex: 0 0 auto; }
+
+#app main.history-page .table-wrap { overflow-x: auto; margin: 0; border: 0; border-radius: 0; }
+#app main.history-page table { width: 100%; border-collapse: collapse; }
+#app main.history-page th {
+  padding: 0 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#app main.history-page td {
+  padding: 14px 8px;
+  border: 0;
+  border-top: 1px solid var(--ui-row-line);
+  background: none;
+  color: var(--ui-text);
+  font-size: 14px;
+  vertical-align: middle;
+}
+#app main.history-page tbody tr,
+#app main.history-page tbody tr:nth-child(even),
+#app main.history-page tbody tr:hover { background: none; }
+#app main.history-page :is(th, td).num { text-align: right; }
+#app main.history-page .tx-date { color: var(--ui-muted); white-space: nowrap; }
+
+#app main.history-page .tx-id {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font: 500 13px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: copy;
+}
+#app main.history-page .tx-id:hover { color: var(--ui-blue); text-decoration: underline; }
+#app main.history-page .tx-id:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; border-radius: 4px; }
+
+#app main.history-page .tx-type { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+#app main.history-page .tx-type svg { flex: none; width: 16px; height: 16px; }
+#app main.history-page .tx-type-deposit svg { color: var(--ui-ok-text); }
+#app main.history-page .tx-type-withdrawal svg { color: var(--ui-bad-text); }
+#app main.history-page .tx-type-transfer svg { color: var(--ui-blue); }
+
+#app main.history-page .tx-amount { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#app main.history-page .tx-amount-deposit { color: var(--ui-ok-text); }
+#app main.history-page .tx-amount-withdrawal,
+#app main.history-page .tx-amount-transfer { color: var(--ui-text); }
+#app main.history-page .tx-none { color: #9aa5c4; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.pill-ok   { background: var(--ui-ok-bg);   color: var(--ui-ok-text); }
+.pill-wait { background: var(--ui-wait-bg); color: var(--ui-wait-text); }
+.pill-bad  { background: var(--ui-bad-bg);  color: var(--ui-bad-text); }
+
+#app main.history-page .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+#app main.history-page .pager .note { color: var(--ui-muted); font-size: 14px; }
+#app main.history-page .pager .buttons { display: flex; gap: 8px; }
+#app main.history-page .pager .btn { height: 44px; padding: 0 18px; }
+
+/* ---------- Адаптивность ---------- */
+@media (max-width: 900px) {
+  #app main.payments-flow .payment-layout { grid-template-columns: minmax(0, 1fr); }
+  #app main:is(.payments-flow, .history-page) :is(.payment-catalog, .payment-form-card, .card) { padding: 18px; }
+}
+@media (max-width: 520px) {
+  #app main.payments-flow .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app main.history-page .filters .btn { flex: 1 1 120px; }
+}

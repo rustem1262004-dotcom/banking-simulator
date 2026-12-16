@@ -3,7 +3,20 @@
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const fmt = n => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Единый формат денег во всём кабинете: «1 234,50 ₸». Счёт в другой валюте показывается своим знаком
+  // («120,00 $»), чтобы доллары не выглядели как тенге. Меняет только отображение, данные не трогает.
+  const MONEY_FORMATS = {};
+  const formatMoney = (amount, currency = "KZT") => {
+    const code = String(currency || "KZT").toUpperCase();
+    const value = Number(amount) || 0;
+    try {
+      MONEY_FORMATS[code] ||= new Intl.NumberFormat("ru-RU", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" });
+      return MONEY_FORMATS[code].format(value);
+    } catch {
+      // Неизвестный код валюты: число в том же формате и буквенный код.
+      return MONEY_FORMATS.KZT ? MONEY_FORMATS.KZT.format(value).replace("₸", code.replace(/[^A-Z]/g, "")) : String(value);
+    }
+  };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -309,7 +322,7 @@
       s[a.currency] = (s[a.currency] || 0) + a.balance;
     });
     const e = Object.entries(s);
-    return e.length ? e.map(([c, v]) => `${fmt(v)} ${c}`).join(" · ") : "0.00 KZT";
+    return e.length ? e.map(([c, v]) => formatMoney(v, c)).join(" · ") : formatMoney(0);
   };
 
   const date = x =>
@@ -337,7 +350,7 @@
       .filter(a => a.id !== exclude)
       .map(
         a =>
-          `<option value="${esc(a.id)}" ${a.id === sel ? "selected" : ""}>Account ${esc(a.no)} - ${esc(a.name)} (${fmt(a.balance)} ${esc(a.currency)})</option>`
+          `<option value="${esc(a.id)}" ${a.id === sel ? "selected" : ""}>Account ${esc(a.no)} - ${esc(a.name)} (${formatMoney(a.balance, a.currency)})</option>`
       )
       .join("");
 
@@ -757,9 +770,6 @@
   const uiLocale = () => ({ RU: "ru-RU", KZ: "kk-KZ", EN: "en-GB" }[state.lang] || "ru-RU");
   // Казахстанская запись чисел (434 039,50) совпадает с русской; данные kk в браузерах бывают неполными.
   const numLocale = () => (state.lang === "EN" ? "en-GB" : "ru-RU");
-  const money = (value, currency) =>
-    new Intl.NumberFormat(numLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) +
-    " " + (currency === "KZT" ? "₸" : currency);
   const percent = value =>
     new Intl.NumberFormat(numLocale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
 
@@ -843,7 +853,7 @@
     const primary = currencies.includes("KZT") ? "KZT" : (currencies[0] || "KZT");
     const sumOf = code => state.accounts.filter(a => a.currency === code).reduce((s, a) => s + Number(a.balance), 0);
     const total = sumOf(primary);
-    const others = currencies.filter(c => c !== primary).map(c => money(sumOf(c), c));
+    const others = currencies.filter(c => c !== primary).map(c => formatMoney(sumOf(c), c));
 
     // Один период — текущий календарный месяц — для баланса, диаграммы и процентов.
     const now = new Date();
@@ -868,7 +878,7 @@
     const mask = "••••••";
 
     const trend = `<span class="od-trend ${net < 0 ? "is-down" : ""}">
-        ${navIcon(net < 0 ? "send" : "trend")}${hidden ? mask : `${net >= 0 ? "+" : "−"}${money(Math.abs(net), primary)}`}
+        ${navIcon(net < 0 ? "send" : "trend")}${hidden ? mask : `${net >= 0 ? "+" : "−"}${formatMoney(Math.abs(net), primary)}`}
       </span>
       <span>${t("за месяц", "осы айда", "this month")}${!hidden && start > 0 && net !== 0 ? ` (${net > 0 ? "+" : "−"}${percent(Math.abs(net) / start)})` : ""}</span>`;
 
@@ -881,7 +891,7 @@
             aria-label="${hidden ? t("Показать баланс", "Қалдықты көрсету", "Show balance") : t("Скрыть баланс", "Қалдықты жасыру", "Hide balance")}">
             ${hidden ? EYE_OFF : EYE_ON}</button>
         </div>
-        <strong class="od-balance-amount">${hidden ? `${mask} ${primary === "KZT" ? "₸" : primary}` : money(total, primary)}</strong>
+        <strong class="od-balance-amount">${hidden ? `${mask} ${primary === "KZT" ? "₸" : primary}` : formatMoney(total, primary)}</strong>
         <div class="od-balance-meta">${trend}</div>
         ${others.length ? `<small class="od-balance-other">${hidden ? mask : others.map(esc).join(" · ")}</small>` : ""}
       </article>`;
@@ -959,7 +969,7 @@
       return `<li class="od-op">
           <span class="od-op-ic tone-${tone}">${navIcon(ic)}</span>
           <span class="od-op-text"><b class="od-op-title">${esc(tx.description || typeLabel(tx))}</b><span class="od-op-sub">${esc(sub)}</span></span>
-          <span class="od-op-right"><b class="od-op-amount ${kind === "in" ? "is-in" : ""}">${sign}${money(tx.amount, cur(tx))}</b><span class="od-op-date">${esc(relDate(tx.date))}</span></span>
+          <span class="od-op-right"><b class="od-op-amount ${kind === "in" ? "is-in" : ""}">${sign}${formatMoney(tx.amount, cur(tx))}</b><span class="od-op-date">${esc(relDate(tx.date))}</span></span>
         </li>`;
     }).join("");
 
@@ -992,7 +1002,7 @@
       return arc;
     }).join("");
     const catName = name => name === "Other" ? t("Прочее", "Басқа", "Other") : name;
-    const spentText = money(spent, primary);
+    const spentText = formatMoney(spent, primary);
     const analyticsPanel = `
       <article class="od-panel">
         <div class="od-panel-head">
@@ -1005,7 +1015,7 @@
             <div class="od-donut-center"><strong class="${spentText.length > 13 ? "is-long" : ""}">${spentText}</strong><small>${t("Расходы", "Шығындар", "Spent")}</small></div>
           </div>
           ${spent ? `<ul class="od-legend">${groups.map(([name, value], i) => `
-            <li title="${esc(catName(name))}: ${money(value, primary)}"><i style="background:${colors[i]}"></i><span>${esc(catName(name))}</span><b>${percent(value / spent)}</b></li>`).join("")}
+            <li title="${esc(catName(name))}: ${formatMoney(value, primary)}"><i style="background:${colors[i]}"></i><span>${esc(catName(name))}</span><b>${percent(value / spent)}</b></li>`).join("")}
           </ul>` : `<p class="od-empty-note">${t("В этом месяце расходов пока нет.", "Осы айда әлі шығын жоқ.", "No spending this month yet.")}</p>`}
         </div>
       </article>`;
@@ -1100,26 +1110,42 @@
   }
 
   function myBankPage() {
-    return `<main class="super-page flow-page">${flowHeader("ORDA BANK", "My bank", "Accounts, balances and everyday operations")}<section class="mybank-summary"><span>Total balance</span><strong class="money">${totals()}</strong><button type="button" data-action="new-account">+ Open account</button></section><section class="product-list"><div class="flow-section-title"><h2>My accounts</h2><span>${state.accounts.length}</span></div>${state.accounts.length ? state.accounts.map(a => `<article class="product-account"><div class="product-account-logo">${esc(a.currency)}</div><div><strong>${esc(a.name)}</strong><small>Account •••• ${esc(String(a.no).slice(-4))}</small></div><b class="money">${fmt(a.balance)} ${esc(a.currency)}</b>${badge(a.status)}<div class="product-account-actions"><button type="button" data-route="topup" data-source-id="${esc(a.id)}">Top up</button><button type="button" data-route="transfer" data-source-id="${esc(a.id)}">Transfer</button><button type="button" data-route="cash" data-source-id="${esc(a.id)}">Cash withdrawal</button><button type="button" data-route="statement" data-source-id="${esc(a.id)}">Statement</button></div></article>`).join("") : '<div class="empty-row">No accounts yet</div>'}</section></main>`;
+    return `<main class="super-page flow-page">${flowHeader("ORDA BANK", "My bank", "Accounts, balances and everyday operations")}<section class="mybank-summary"><span>Total balance</span><strong class="money">${totals()}</strong><button type="button" data-action="new-account">+ Open account</button></section><section class="product-list"><div class="flow-section-title"><h2>My accounts</h2><span>${state.accounts.length}</span></div>${state.accounts.length ? state.accounts.map(a => `<article class="product-account"><div class="product-account-logo">${esc(a.currency)}</div><div><strong>${esc(a.name)}</strong><small>Account •••• ${esc(String(a.no).slice(-4))}</small></div><b class="money">${formatMoney(a.balance, a.currency)}</b>${badge(a.status)}<div class="product-account-actions"><button type="button" data-route="topup" data-source-id="${esc(a.id)}">Top up</button><button type="button" data-route="transfer" data-source-id="${esc(a.id)}">Transfer</button><button type="button" data-route="cash" data-source-id="${esc(a.id)}">Cash withdrawal</button><button type="button" data-route="statement" data-source-id="${esc(a.id)}">Statement</button></div></article>`).join("") : '<div class="empty-row">No accounts yet</div>'}</section></main>`;
   }
 
   function topUpPage() {
     const selected = state.fromId && acc(state.fromId) ? state.fromId : (state.accounts[0]?.id || "");
-    return `<main class="super-page flow-page">${flowHeader("ORDA TOP UP", "Top up account", "Choose an account and enter the amount")}<section class="simple-flow-card"><div class="flow-progress"><b>1</b><span></span><i>2</i><span></span><i>3</i></div><div id="topupError"></div><form id="topupPageForm"><label class="field"><span>Account to top up</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Description (optional)</span><input name="description" maxlength="140" placeholder="For example: Personal funds"></label><div class="review-line"><span>Fee</span><strong>0.00 ${esc(acc(selected)?.currency || "KZT")}</strong></div><button class="btn primary full">Continue</button></form></section></main>`;
+    return `<main class="super-page flow-page">${flowHeader("ORDA TOP UP", "Top up account", "Choose an account and enter the amount")}<section class="simple-flow-card"><div class="flow-progress"><b>1</b><span></span><i>2</i><span></span><i>3</i></div><div id="topupError"></div><form id="topupPageForm"><label class="field"><span>Account to top up</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Description (optional)</span><input name="description" maxlength="140" placeholder="For example: Personal funds"></label><div class="review-line"><span>Fee</span><strong>${formatMoney(0, acc(selected)?.currency)}</strong></div><button class="btn primary full">Continue</button></form></section></main>`;
   }
 
   function cashPage() {
     const selected = state.fromId && acc(state.fromId) ? state.fromId : (state.accounts[0]?.id || "");
-    return `<main class="super-page flow-page">${flowHeader("ORDA CASH", "Cash withdrawal", "Record an educational cash withdrawal from your account")}<section class="simple-flow-card"><div class="flow-progress"><b>1</b><span></span><i>2</i><span></span><i>3</i></div><div id="cashError"></div><form id="cashPageForm"><label class="field"><span>Debit account</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Category</span><select name="category" required>${categoryOptions("EXPENSE")}</select></label><label class="field"><span>Description (optional)</span><input name="description" maxlength="140" placeholder="Cash withdrawal"></label><div class="review-line"><span>Available</span><strong>${fmt(acc(selected)?.balance)} ${esc(acc(selected)?.currency || "KZT")}</strong></div><button class="btn primary full">Continue</button></form></section></main>`;
+    return `<main class="super-page flow-page">${flowHeader("ORDA CASH", "Cash withdrawal", "Record an educational cash withdrawal from your account")}<section class="simple-flow-card"><div class="flow-progress"><b>1</b><span></span><i>2</i><span></span><i>3</i></div><div id="cashError"></div><form id="cashPageForm"><label class="field"><span>Debit account</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Category</span><select name="category" required>${categoryOptions("EXPENSE")}</select></label><label class="field"><span>Description (optional)</span><input name="description" maxlength="140" placeholder="Cash withdrawal"></label><div class="review-line"><span>Available</span><strong>${formatMoney(acc(selected)?.balance, acc(selected)?.currency || "KZT")}</strong></div><button class="btn primary full">Continue</button></form></section></main>`;
   }
 
-  const PROVIDERS = [["Mobile phone", "▯"], ["Utilities", "⌂"], ["Transport", "▰"], ["Education", "◇"], ["Internet", "⌁"], ["Government fee", "▣"]];
+  // [значение для платежа, иконка, тон квадрата]. Значение уходит в описание платежа — не менять.
+  const PROVIDERS = [["Mobile phone", "phone", "blue"], ["Utilities", "bolt", "gold"], ["Transport", "bus", "green"], ["Education", "cap", "red"], ["Internet", "wifi", "teal"], ["Government fee", "bank", "violet"]];
+  Object.assign(ICONS, {
+    bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+    bus: '<rect x="4.5" y="3.5" width="15" height="14" rx="2.5"/><path d="M4.5 11h15M8 17.5V20M16 17.5V20"/><circle cx="8.5" cy="14.2" r=".6"/><circle cx="15.5" cy="14.2" r=".6"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a4.8 4.8 0 0 1 6.4 0"/><circle cx="12" cy="19.3" r=".8"/>',
+    arrowIn: '<path d="M12 4v12M6.5 10.5 12 16l5.5-5.5"/><path d="M5 20h14"/>',
+    arrowOut: '<path d="M12 20V8M6.5 13.5 12 8l5.5 5.5"/><path d="M5 4h14"/>',
+  });
+  // Линейная иконка 1.8 px со скруглёнными концами; цвет берётся из currentColor.
+  const lineIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.receipt}</svg>`;
   let paymentProvider = "Mobile phone";
+
+  function paySummary(currency) {
+    const t = creditText;
+    const zero = formatMoney(0, currency);
+    return `<div class="pay-summary" aria-live="polite"><div><span>${t("Сумма платежа", "Төлем сомасы", "Payment amount")}</span><b id="paySumAmount">${zero}</b></div><div><span>${t("Комиссия", "Комиссия", "Fee")}</span><b>${zero}</b></div><div class="pay-total"><span>${t("Итого к списанию", "Барлығы шоттан шегеріледі", "Total to debit")}</span><b id="paySumTotal">${zero}</b></div></div>`;
+  }
 
   function paymentsPage() {
     const provider = PROVIDERS.some(([p]) => p === paymentProvider) ? paymentProvider : "Mobile phone";
     const selected = state.fromId && acc(state.fromId) ? state.fromId : (state.accounts[0]?.id || "");
-    return `<main class="super-page flow-page payments-flow">${flowHeader("ORDA PAYMENTS", "Payments", "Select a service, enter details and confirm the payment")}<section class="payment-layout"><div class="payment-catalog"><h2>Popular services</h2><div class="provider-grid">${PROVIDERS.map(([value, mark]) => `<label><input type="radio" name="providerPick" value="${value}" ${value === provider ? "checked" : ""}><span>${mark}</span><strong>${value}</strong></label>`).join("")}</div></div><div class="payment-form-card"><span class="form-kicker">PAYMENT DETAILS</span><h2 id="paymentProviderTitle">${esc(provider)}</h2><div id="paymentError"></div><form id="paymentPageForm"><input type="hidden" name="provider" value="${esc(provider)}"><label class="field"><span>Account</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Phone or personal account number</span><input name="reference" required placeholder="Enter payment details"></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Expense category</span><select name="category" required>${categoryOptions("EXPENSE")}</select></label><button class="btn primary full">Continue</button></form></div></section></main>`;
+    return `<main class="super-page flow-page payments-flow">${flowHeader("ORDA PAYMENTS", "Payments", "Select a service, enter details and confirm the payment")}<section class="payment-layout"><div class="payment-catalog"><h2>Popular services</h2><div class="provider-grid">${PROVIDERS.map(([value, icon, tone]) => `<label class="pay-tile tone-${tone}"><input type="radio" name="providerPick" value="${value}" ${value === provider ? "checked" : ""}><span class="pay-tile-ic">${lineIcon(icon)}</span><strong>${value}</strong></label>`).join("")}</div></div><div class="payment-form-card"><span class="form-kicker">PAYMENT DETAILS</span><h2 id="paymentProviderTitle">${esc(provider)}</h2><div id="paymentError"></div><form id="paymentPageForm"><input type="hidden" name="provider" value="${esc(provider)}"><label class="field"><span>Account</span><select name="account">${accountOptions(selected)}</select></label><label class="field"><span>Phone or personal account number</span><input name="reference" required placeholder="Enter payment details"></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(selected)?.currency || "KZT")}</b></div></label><label class="field"><span>Expense category</span><select name="category" required>${categoryOptions("EXPENSE")}</select></label>${paySummary(acc(selected)?.currency || "KZT")}<button class="btn primary full pay-submit">${creditText("Оплатить", "Төлеу", "Pay")}</button></form></div></section></main>`;
   }
 
   function openModal(html) {
@@ -1189,13 +1215,23 @@
     });
   }
 
+  const TX_ICONS = { Deposit: "arrowIn", Withdrawal: "arrowOut", Transfer: "transfer" };
+  const shortTxId = id => (String(id).length > 8 ? String(id).slice(0, 8) + "…" : String(id));
+  const txSign = type => (type === "Deposit" ? "+" : type === "Withdrawal" ? "−" : "");
+  const txStatusPill = status => {
+    const kind = status === "Completed" ? "ok" : /pend|process/i.test(status) ? "wait" : "bad";
+    const label = status === "Completed" ? creditText("Выполнено", "Орындалды", "Completed")
+      : status === "Failed" ? creditText("Отклонено", "Қабылданбады", "Declined") : status;
+    return `<span class="pill pill-${kind}">${esc(label)}</span>`;
+  };
+
   function txTable(list) {
     return `<div class="table-wrap"><table><thead><tr><th>Transaction ID</th><th>Date</th><th>Type</th><th>Accounts</th><th class="num">Amount</th><th>Status</th><th>Category</th></tr></thead><tbody>${
       list.length
         ? list
             .map(
               t =>
-                `<tr><td>${esc(t.id)}</td><td>${date(t.date)}</td><td>${esc(t.type)}</td><td>${txAccounts(t)}</td><td class="num">${fmt(t.amount)} ${esc(cur(t))}</td><td>${badge(t.status)}</td><td>${esc(t.category)}</td></tr>`
+                `<tr><td><button type="button" class="tx-id" data-copy="${esc(t.id)}" title="${esc(t.id)}">${esc(shortTxId(t.id))}</button></td><td class="tx-date">${date(t.date)}</td><td><span class="tx-type tx-type-${esc(String(t.type).toLowerCase())}">${lineIcon(TX_ICONS[t.type] || "receipt")}<span>${esc(t.type)}</span></span></td><td>${txAccounts(t)}</td><td class="num tx-amount tx-amount-${esc(String(t.type).toLowerCase())}">${txSign(t.type)}${formatMoney(t.amount, cur(t))}</td><td>${txStatusPill(t.status)}</td><td>${t.category && t.category !== "-" ? esc(t.category) : '<span class="tx-none">—</span>'}</td></tr>`
             )
             .join("")
         : '<tr><td colspan="7" class="muted">No transactions found</td></tr>'
@@ -1205,7 +1241,7 @@
   function history() {
     const all = txFilter();
     const list = all.slice(page * 8, page * 8 + 8);
-    return `<main class="page"><div class="heading"><h1>History</h1><button type="button" class="btn" data-route="statement">Account statement</button></div><section class="card pad"><h2>Transaction history</h2><form id="filters" class="filters"><label class="field"><span>Type</span><select name="type"><option ${filters.type === "All" ? "selected" : ""}>All</option><option ${filters.type === "Transfer" ? "selected" : ""}>Transfer</option><option ${filters.type === "Deposit" ? "selected" : ""}>Deposit</option><option ${filters.type === "Withdrawal" ? "selected" : ""}>Withdrawal</option></select></label><label class="field"><span>Date from</span><input name="from" type="date" value="${esc(filters.from || "")}"></label><label class="field"><span>Date to</span><input name="to" type="date" value="${esc(filters.to || "")}"></label><label class="field"><span>Amount min</span><input name="min" type="number" step=".01" placeholder="0.00" value="${esc(filters.min || "")}"></label><label class="field"><span>Amount max</span><input name="max" type="number" step=".01" placeholder="Any" value="${esc(filters.max || "")}"></label><button class="btn primary">Search</button><button type="reset" class="btn ghost">Reset</button></form>${txTable(
+    return `<main class="page history-page"><div class="heading"><h1>History</h1><button type="button" class="btn secondary" data-route="statement">Account statement</button></div><section class="card pad"><h2>Transaction history</h2><form id="filters" class="filters"><label class="field"><span>Type</span><select name="type"><option ${filters.type === "All" ? "selected" : ""}>All</option><option ${filters.type === "Transfer" ? "selected" : ""}>Transfer</option><option ${filters.type === "Deposit" ? "selected" : ""}>Deposit</option><option ${filters.type === "Withdrawal" ? "selected" : ""}>Withdrawal</option></select></label><label class="field"><span>Date from</span><input name="from" type="date" value="${esc(filters.from || "")}"></label><label class="field"><span>Date to</span><input name="to" type="date" value="${esc(filters.to || "")}"></label><label class="field"><span>Amount min</span><input name="min" type="number" step=".01" placeholder="0.00" value="${esc(filters.min || "")}"></label><label class="field"><span>Amount max</span><input name="max" type="number" step=".01" placeholder="Any" value="${esc(filters.max || "")}"></label><button class="btn primary">Search</button><button type="reset" class="btn ghost">Reset</button></form>${txTable(
       list
     )}<div class="pager"><span class="note">Showing ${list.length ? page * 8 + 1 : 0}-${Math.min(page * 8 + 8, all.length)} of ${all.length}</span><div class="buttons"><button type="button" id="prev" class="btn" ${page === 0 ? "disabled" : ""}>Previous</button><button type="button" id="next" class="btn" ${(page + 1) * 8 >= all.length ? "disabled" : ""}>Next</button></div></div></section></main>`;
   }
@@ -1219,11 +1255,11 @@
     const methods = `<div class="transfer-methods"><button type="button" data-transfer-mode="own" class="${transferMode === "own" ? "active" : ""}"><span>⇄</span><strong>Between my accounts</strong><small>Instantly, no fee</small></button><button type="button" data-transfer-mode="orda" class="${transferMode === "orda" ? "active" : ""}"><span>O</span><strong>ORDA client</strong><small>By account number</small></button></div>`;
     let body;
     if (transferMode === "history") {
-      body = `<section class="transfer-history"><div class="transfer-history-head"><h2>Transfer history</h2><span>${history.length} operations</span></div>${history.length ? history.map(t => `<div class="history-transfer"><span class="tx-symbol">↗</span><span><strong>${esc(t.description || "Transfer")}</strong><small>${date(t.date)} · ${esc(no(t.from))} → ${esc(no(t.to))}</small></span><b class="money">−${fmt(t.amount)} ${esc(cur(t))}</b>${badge(t.status)}</div>`).join("") : '<div class="empty-row">No transactions found</div>'}</section>`;
+      body = `<section class="transfer-history"><div class="transfer-history-head"><h2>Transfer history</h2><span>${history.length} operations</span></div>${history.length ? history.map(t => `<div class="history-transfer"><span class="tx-symbol">↗</span><span><strong>${esc(t.description || "Transfer")}</strong><small>${date(t.date)} · ${esc(no(t.from))} → ${esc(no(t.to))}</small></span><b class="money">−${formatMoney(t.amount, cur(t))}</b>${badge(t.status)}</div>`).join("") : '<div class="empty-row">No transactions found</div>'}</section>`;
     } else if (transferMode === "orda") {
-      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">TRANSFER TO ORDA CLIENT</span><h2>Recipient details</h2><div id="recipientTransferError"></div><form id="recipientTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>Recipient account number</span><input name="recipient" placeholder="Enter full ORDA account number" required></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><label class="field"><span>Message (optional)</span><input name="description" maxlength="140" placeholder="For example: Lunch"></label><div class="transfer-summary"><span>Fee</span><b>0.00 ${esc(acc(from)?.currency || "KZT")}</b></div><button class="btn primary full">Continue</button></form></div><aside class="transfer-note"><span>✓</span><div><strong>Secure ORDA transfer</strong><p>The recipient is found by an exact account number. Currency, account status and available balance are checked by the Java server.</p></div></aside></section>`;
+      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">TRANSFER TO ORDA CLIENT</span><h2>Recipient details</h2><div id="recipientTransferError"></div><form id="recipientTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>Recipient account number</span><input name="recipient" placeholder="Enter full ORDA account number" required></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><label class="field"><span>Message (optional)</span><input name="description" maxlength="140" placeholder="For example: Lunch"></label><div class="transfer-summary"><span>Fee</span><b>${formatMoney(0, acc(from)?.currency)}</b></div><button class="btn primary full">Continue</button></form></div><aside class="transfer-note"><span>✓</span><div><strong>Secure ORDA transfer</strong><p>The recipient is found by an exact account number. Currency, account status and available balance are checked by the Java server.</p></div></aside></section>`;
     } else {
-      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">BETWEEN MY ACCOUNTS</span><h2>Move your money</h2><div id="ownTransferError"></div><form id="ownTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>To account</span><select name="to">${accountOptions(target, from)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><div class="transfer-summary"><span>Available</span><b>${fmt(acc(from)?.balance)} ${esc(acc(from)?.currency || "KZT")}</b><span>Fee</span><b>0.00 ${esc(acc(from)?.currency || "KZT")}</b></div><button class="btn primary full">Transfer</button></form></div><aside class="transfer-note"><span>⇄</span><div><strong>Between your accounts</strong><p>The transfer is completed immediately. Source and destination accounts must use the same currency.</p></div></aside></section>`;
+      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">BETWEEN MY ACCOUNTS</span><h2>Move your money</h2><div id="ownTransferError"></div><form id="ownTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>To account</span><select name="to">${accountOptions(target, from)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><div class="transfer-summary"><span>Available</span><b>${formatMoney(acc(from)?.balance, acc(from)?.currency || "KZT")}</b><span>Fee</span><b>${formatMoney(0, acc(from)?.currency)}</b></div><button class="btn primary full">Transfer</button></form></div><aside class="transfer-note"><span>⇄</span><div><strong>Between your accounts</strong><p>The transfer is completed immediately. Source and destination accounts must use the same currency.</p></div></aside></section>`;
     }
     return `<main class="super-page transfer-super"><div class="transfer-page-head"><div><span>ORDA TRANSFERS</span><h1>Transfers</h1><p>Choose a method and complete the operation securely.</p></div>${tabs}</div>${transferMode === "history" ? "" : methods}${body}</main>`;
   }
@@ -1241,13 +1277,13 @@
       state.accounts.length
         ? `<select id="reportAccount" class="report-account">${accountSimpleOptions(aid)}</select>`
         : ""
-    }<div class="month"><button type="button" class="btn" id="mprev">←</button><b>${esc(label)}</b><button type="button" class="btn" id="mnext">→</button></div></div></div><section class="stats"><article class="card stat"><span class="eyebrow">Income</span><strong class="green money">${fmt(rep.income)} ${esc(curCode)}</strong></article><article class="card stat"><span class="eyebrow">Expenses</span><strong class="red money">${fmt(rep.expenses)} ${esc(curCode)}</strong></article><article class="card stat"><span class="eyebrow">Net balance</span><strong class="blue money">${fmt(rep.net)} ${esc(curCode)}</strong></article></section><section class="card chart-card"><h2>Expenses by category</h2><div class="chart-unit">${esc(curCode)}</div>${
+    }<div class="month"><button type="button" class="btn" id="mprev">←</button><b>${esc(label)}</b><button type="button" class="btn" id="mnext">→</button></div></div></div><section class="stats"><article class="card stat"><span class="eyebrow">Income</span><strong class="green money">${formatMoney(rep.income, curCode)}</strong></article><article class="card stat"><span class="eyebrow">Expenses</span><strong class="red money">${formatMoney(rep.expenses, curCode)}</strong></article><article class="card stat"><span class="eyebrow">Net balance</span><strong class="blue money">${formatMoney(rep.net, curCode)}</strong></article></section><section class="card chart-card"><h2>Expenses by category</h2><div class="chart-unit">${esc(curCode)}</div>${
       cats.length
-        ? `<div class="chart"><div class="axis"><span style="top:0">${Math.round(max).toLocaleString("en-US")}</span><span style="top:33.33%">${Math.round((max * 2) / 3).toLocaleString("en-US")}</span><span style="top:66.66%">${Math.round(max / 3).toLocaleString("en-US")}</span><span style="bottom:0">0</span></div>${cats
+        ? `<div class="chart"><div class="axis"><span style="top:0">${Math.round(max).toLocaleString("ru-RU")}</span><span style="top:33.33%">${Math.round((max * 2) / 3).toLocaleString("ru-RU")}</span><span style="top:66.66%">${Math.round(max / 3).toLocaleString("ru-RU")}</span><span style="bottom:0">0</span></div>${cats
             .map(c => {
               const val = Number(c.amount || 0);
               const h = max > 0 ? (val / max) * 90 : 0;
-              return `<div class="baritem"><span class="barvalue" style="bottom:calc(${h}% + 8px)">${Math.round(val).toLocaleString("en-US")}</span><div class="bar" style="height:${h}%"></div><span class="barlabel">${esc(c.category)}</span></div>`;
+              return `<div class="baritem"><span class="barvalue" style="bottom:calc(${h}% + 8px)">${Math.round(val).toLocaleString("ru-RU")}</span><div class="bar" style="height:${h}%"></div><span class="barlabel">${esc(c.category)}</span></div>`;
             })
             .join("")}</div>`
         : '<p class="note">No expenses for this month</p>'
@@ -1258,7 +1294,7 @@
               const amt = Number(t.amount || 0);
               const isIncome = amt >= 0;
               const desc = t.description || T(t.type);
-              return `<tr><td>${date(t.date)}</td><td>${esc(desc)}</td><td>${esc(t.category || "-")}</td><td>${isIncome ? "Income" : "Expense"}</td><td class="num ${isIncome ? "green" : "red"}">${fmt(Math.abs(amt))} ${esc(curCode)}</td></tr>`;
+              return `<tr><td>${date(t.date)}</td><td>${esc(desc)}</td><td>${esc(t.category || "-")}</td><td>${isIncome ? "Income" : "Expense"}</td><td class="num ${isIncome ? "green" : "red"}">${formatMoney(Math.abs(amt), curCode)}</td></tr>`;
             })
             .join("")
         : '<tr><td colspan="5" class="muted">No operations for this period</td></tr>'
@@ -1273,7 +1309,7 @@
     return `<main class="page"><div class="heading"><h1>Budget and categories</h1><div class="month"><button type="button" class="btn" id="bmprev">←</button><b>${esc(label)}</b><button type="button" class="btn" id="bmnext">→</button></div></div>${exceeded
       .map(
         b =>
-          `<div class="alert warn budget-alert">${esc(b.categoryName)} budget exceeded by ${fmt(Number(b.spent) - Number(b.limit))} KZT</div>`
+          `<div class="alert warn budget-alert">${esc(b.categoryName)} budget exceeded by ${formatMoney(Number(b.spent) - Number(b.limit))}</div>`
       )
       .join("")}<div class="cols"><section class="card pad"><h2>Expense categories</h2><div>${expenseCats
       .map(
@@ -1290,7 +1326,7 @@
         const width = Math.min(100, Math.max(0, pct));
         return `<div class="budgetrow"><div class="budgettop"><div><strong>${esc(b.categoryName)}</strong>${
           over ? '<div class="budget-exceeded">Limit exceeded</div>' : ""
-        }</div><label class="field"><span>Limit (KZT)</span><input type="number" min="0" step=".01" data-cat-id="${b.categoryId}" value="${limit.toFixed(2)}" required></label></div><div class="budgetmeta ${over ? "over" : ""}">${fmt(spent)} / ${fmt(limit)} KZT (${pct}%)</div><div class="progress ${over ? "over" : warn ? "warn" : ""}"><i style="width:${width}%"></i></div></div>`;
+        }</div><label class="field"><span>Limit (KZT)</span><input type="number" min="0" step=".01" data-cat-id="${b.categoryId}" value="${limit.toFixed(2)}" required></label></div><div class="budgetmeta ${over ? "over" : ""}">${formatMoney(spent)} / ${formatMoney(limit)} (${pct}%)</div><div class="progress ${over ? "over" : warn ? "warn" : ""}"><i style="width:${width}%"></i></div></div>`;
       })
       .join("")}<div id="budgeterror"></div><div class="right"><button type="button" id="budgetCancel" class="btn">Cancel</button><button class="btn primary">Save limits</button></div></form></section></div></main>`;
   }
@@ -1315,7 +1351,7 @@
         ? adminAccounts
             .map(a => {
               const blocked = a.status === "Blocked";
-              return `<tr><td>Account ${esc(a.number)}</td><td>${esc(a.owner || "-")}</td><td>${esc(a.name)}</td><td>${esc(a.currency)}</td><td class="num">${fmt(a.balance)} ${esc(a.currency)}</td><td>${badge(a.status)}</td><td class="num"><button type="button" class="btn admin-toggle-acc" data-id="${a.id}" data-action="${blocked ? "unblock" : "block"}">${blocked ? "Unblock" : "Block"}</button></td></tr>`;
+              return `<tr><td>Account ${esc(a.number)}</td><td>${esc(a.owner || "-")}</td><td>${esc(a.name)}</td><td>${esc(a.currency)}</td><td class="num">${formatMoney(a.balance, a.currency)}</td><td>${badge(a.status)}</td><td class="num"><button type="button" class="btn admin-toggle-acc" data-id="${a.id}" data-action="${blocked ? "unblock" : "block"}">${blocked ? "Unblock" : "Block"}</button></td></tr>`;
             })
             .join("")
         : '<tr><td colspan="7" class="muted">No accounts found</td></tr>'
@@ -1324,7 +1360,7 @@
         ? transactions
             .map(
               t =>
-                `<tr><td>${esc(String(t.uuid || t.id).slice(0, 8))}</td><td>${date(t.date)}</td><td>${esc(T(t.type))}</td><td>${esc(t.accounts || "-")}</td><td class="num">${fmt(t.amount)}${t.currency ? " " + esc(t.currency) : ""}</td><td>${badge(T(t.status))}</td><td>${esc(t.category || "-")}</td></tr>`
+                `<tr><td>${esc(String(t.uuid || t.id).slice(0, 8))}</td><td>${date(t.date)}</td><td>${esc(T(t.type))}</td><td>${esc(t.accounts || "-")}</td><td class="num">${formatMoney(t.amount, t.currency)}</td><td>${badge(T(t.status))}</td><td>${esc(t.category || "-")}</td></tr>`
             )
             .join("")
         : '<tr><td colspan="7" class="muted">No transactions found</td></tr>'
@@ -1372,7 +1408,7 @@
         ? rows
             .map(
               t =>
-                `<tr><td>${shortDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(t.category)}</td><td class="num ${t.positive ? "green" : "red"}">${t.positive ? "+" : "-"}${fmt(t.amount)}</td><td class="num">${fmt(t.balance)}</td></tr>`
+                `<tr><td>${shortDate(t.date)}</td><td>${esc(t.description)}</td><td>${esc(t.category)}</td><td class="num ${t.positive ? "green" : "red"}">${t.positive ? "+" : "−"}${formatMoney(t.amount, acc(sid())?.currency)}</td><td class="num">${formatMoney(t.balance, acc(sid())?.currency)}</td></tr>`
             )
             .join("")
         : '<tr><td colspan="5" class="muted">No operations for this period</td></tr>'
@@ -1381,7 +1417,7 @@
 
   function summaryCards(d) {
     const c = acc(sid())?.currency || "KZT";
-    return `<section class="stats four"><article class="card stat"><span class="eyebrow">Opening balance</span><strong class="money">${fmt(d.opening)} ${esc(c)}</strong></article><article class="card stat"><span class="eyebrow">Total income</span><strong class="green money">+${fmt(d.income)} ${esc(c)}</strong></article><article class="card stat"><span class="eyebrow">Total expenses</span><strong class="red money">-${fmt(d.expenses)} ${esc(c)}</strong></article><article class="card stat"><span class="eyebrow">Closing balance</span><strong class="blue money">${fmt(d.closing)} ${esc(c)}</strong></article></section>`;
+    return `<section class="stats four"><article class="card stat"><span class="eyebrow">Opening balance</span><strong class="money">${formatMoney(d.opening, c)}</strong></article><article class="card stat"><span class="eyebrow">Total income</span><strong class="green money">+${formatMoney(d.income, c)}</strong></article><article class="card stat"><span class="eyebrow">Total expenses</span><strong class="red money">−${formatMoney(d.expenses, c)}</strong></article><article class="card stat"><span class="eyebrow">Closing balance</span><strong class="blue money">${formatMoney(d.closing, c)}</strong></article></section>`;
   }
 
   function statement() {
@@ -1396,12 +1432,12 @@
   function preview() {
     const d = statementRows();
     const a = acc(sid()) || {};
-    return `<header class="previewbar"><h1>Statement preview</h1><div class="buttons"><button type="button" id="printpdf" class="btn primary">Download PDF</button><button type="button" id="back" class="btn">Back</button></div></header><main class="preview"><article class="paper"><div class="paperhead"><div class="paperbrand">Banking Simulator</div><div class="papertitle"><h2>Account statement</h2><span class="eyebrow">Generated: ${date(generatedAt)}</span></div></div><div class="metagrid"><div class="meta"><span>Client: </span><strong>${esc(state.session.name)}</strong></div><div class="meta"><span>Currency: </span><strong>${esc(a.currency || "")}</strong></div><div class="meta"><span>Account: </span><strong>Account ${esc(a.no)} - ${esc(a.name)}</strong></div><div class="meta"><span>Period: </span><strong>${shortDate(period.from)} - ${shortDate(period.to)}</strong></div></div><div class="paper-summary"><div class="paper-summary-cell"><span class="eyebrow">Opening balance</span><strong class="money">${fmt(d.opening)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Total income</span><strong class="money">${fmt(d.income)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Total expenses</span><strong class="money">${fmt(d.expenses)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Closing balance</span><strong class="blue money">${fmt(d.closing)}</strong></div></div><h3>Operations</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>${
+    return `<header class="previewbar"><h1>Statement preview</h1><div class="buttons"><button type="button" id="printpdf" class="btn primary">Download PDF</button><button type="button" id="back" class="btn">Back</button></div></header><main class="preview"><article class="paper"><div class="paperhead"><div class="paperbrand">Banking Simulator</div><div class="papertitle"><h2>Account statement</h2><span class="eyebrow">Generated: ${date(generatedAt)}</span></div></div><div class="metagrid"><div class="meta"><span>Client: </span><strong>${esc(state.session.name)}</strong></div><div class="meta"><span>Currency: </span><strong>${esc(a.currency || "")}</strong></div><div class="meta"><span>Account: </span><strong>Account ${esc(a.no)} - ${esc(a.name)}</strong></div><div class="meta"><span>Period: </span><strong>${shortDate(period.from)} - ${shortDate(period.to)}</strong></div></div><div class="paper-summary"><div class="paper-summary-cell"><span class="eyebrow">Opening balance</span><strong class="money">${formatMoney(d.opening, acc(sid())?.currency)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Total income</span><strong class="money">${formatMoney(d.income, acc(sid())?.currency)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Total expenses</span><strong class="money">${formatMoney(d.expenses, acc(sid())?.currency)}</strong></div><div class="paper-summary-cell"><span class="eyebrow">Closing balance</span><strong class="blue money">${formatMoney(d.closing, acc(sid())?.currency)}</strong></div></div><h3>Operations</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>${
       d.rows.length
         ? d.rows
             .map(
               t =>
-                `<tr><td>${shortDate(t.date)}</td><td>${esc(t.description)}</td><td class="num">${t.positive ? "+" : "-"}${fmt(t.amount)}</td><td class="num">${fmt(t.balance)}</td></tr>`
+                `<tr><td>${shortDate(t.date)}</td><td>${esc(t.description)}</td><td class="num">${t.positive ? "+" : "−"}${formatMoney(t.amount, acc(sid())?.currency)}</td><td class="num">${formatMoney(t.balance, acc(sid())?.currency)}</td></tr>`
             )
             .join("")
         : '<tr><td colspan="4" class="muted">No operations for this period</td></tr>'
@@ -1636,7 +1672,7 @@
 
         const options = sources.map(account => `
       <option value="${esc(account.id)}">
-        ${esc(account.name)} · ${esc(account.no)} · ${esc(String(account.balance))} ₸
+        ${esc(account.name)} · ${esc(account.no)} · ${formatMoney(account.balance)}
       </option>
     `).join("");
 
@@ -1788,9 +1824,6 @@
       const estimate = $("#estimate");
       if (estimate) {
           const output = estimate.querySelector("output");
-          const locale = { RU: "ru-KZ", KZ: "kk-KZ", EN: "en-US" }[state.lang];
-          const formatter = new Intl.NumberFormat(locale);
-          const money = value => formatter.format(value) + " ₸";
 
           let timer;
           let revision = 0;
@@ -1828,8 +1861,8 @@
                       const total = creditText("Всего", "Барлығы", "Total");
 
                       output.textContent =
-                          `${payment} · ${money(result.monthlyPayment)} | ` +
-                          `${total} · ${money(result.totalPayment)}`;
+                          `${payment} · ${formatMoney(result.monthlyPayment)} | ` +
+                          `${total} · ${formatMoney(result.totalPayment)}`;
                   } catch {
                       if (current !== revision || !estimate.isConnected) return;
                       output.textContent = creditText(
@@ -1970,6 +2003,14 @@
         state.fromId = e.target.value;
         render();
       };
+      // Только отображение: сводка повторяет введённую сумму, комиссия 0.
+      const amountInput = form.querySelector("[name=amount]");
+      amountInput.addEventListener("input", () => {
+        const value = Number(amountInput.value);
+        const text = formatMoney(Number.isFinite(value) && value > 0 ? value : 0, acc(form.querySelector("[name=account]").value)?.currency || "KZT");
+        $("#paySumAmount").textContent = text;
+        $("#paySumTotal").textContent = text;
+      });
       form.onsubmit = async e => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(form));
@@ -2010,6 +2051,17 @@
         page = 0;
         render();
       };
+      // Только отображение: полный ID операции копируется по клику.
+      $$("[data-copy]").forEach(button => {
+        button.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            toast(creditText("ID операции скопирован", "Операция ID көшірілді", "Transaction ID copied"));
+          } catch {
+            toast(creditText("Не удалось скопировать ID", "ID көшіру мүмкін болмады", "Could not copy the ID"), true);
+          }
+        };
+      });
       $("#prev").onclick = () => { page -= 1; render(); };
       $("#next").onclick = () => { page += 1; render(); };
     }
