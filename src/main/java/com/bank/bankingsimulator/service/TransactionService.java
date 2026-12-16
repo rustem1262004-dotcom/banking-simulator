@@ -1,0 +1,172 @@
+package com.bank.bankingsimulator.service;
+
+import com.bank.bankingsimulator.dto.OperationRequest;
+import com.bank.bankingsimulator.dto.RecipientTransferRequest;
+import com.bank.bankingsimulator.dto.TransactionResponse;
+import com.bank.bankingsimulator.dto.TransferRequest;
+import com.bank.bankingsimulator.entity.Account;
+import com.bank.bankingsimulator.entity.Transaction;
+import com.bank.bankingsimulator.entity.TransactionStatus;
+import com.bank.bankingsimulator.entity.TransactionType;
+import com.bank.bankingsimulator.repository.AccountRepository;
+import com.bank.bankingsimulator.repository.CategoryRepository;
+import com.bank.bankingsimulator.repository.TransactionRepository;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.util.List;
+
+@Service
+public class TransactionService {
+
+    private static final String NO_FUNDS = "Insufficient funds: the amount exceeds the available balance";
+
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
+    private final CategoryRepository categoryRepository;
+
+    public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
+                              CategoryRepository categoryRepository) {
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    @Transactional
+    public TransactionResponse deposit(Long userId, OperationRequest r) {
+        Account account = lockOwned(r.accountId(), userId);
+        checkActive(account);
+        account.setBalance(account.getBalance().add(r.amount()));
+        accountRepository.save(account);
+        return record(TransactionType.DEPOSIT, null, account, r.amount(), r.categoryId(), r.description());
+    }
+
+    @Transactional
+    public TransactionResponse withdraw(Long userId, OperationRequest r) {
+        Account account = lockOwned(r.accountId(), userId);
+        checkActive(account);
+        if (account.getBalance().compareTo(r.amount()) < 0) {
+            throw new IllegalArgumentException(NO_FUNDS);
+        }
+        account.setBalance(account.getBalance().subtract(r.amount()));
+        accountRepository.save(account);
+        return record(TransactionType.WITHDRAWAL, account, null, r.amount(), r.categoryId(), r.description());
+    }
+
+    // Atomic transfer: if anything fails, the whole transaction is rolled back.
+    @Transactional
+    public TransactionResponse transfer(Long userId, TransferRequest r) {
+        if (r.fromAccountId().equals(r.toAccountId())) {
+            throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+        // Lock accounts in a fixed order (by id) to avoid deadlocks.
+        Account first = lock(Math.min(r.fromAccountId(), r.toAccountId()));
+        Account second = lock(Math.max(r.fromAccountId(), r.toAccountId()));
+        Account from = first.getId().equals(r.fromAccountId()) ? first : second;
+        Account to = from == first ? second : first;
+
+        checkOwner(from, userId);
+        checkActive(from);
+        checkActive(to);
+        if (!from.getCurrency().equals(to.getCurrency())) {
+            throw new IllegalArgumentException("Accounts must have the same currency");
+        }
+        if (from.getBalance().compareTo(r.amount()) < 0) {
+            throw new IllegalArgumentException(NO_FUNDS);
+        }
+        from.setBalance(from.getBalance().subtract(r.amount()));
+        to.setBalance(to.getBalance().add(r.amount()));
+        accountRepository.save(from);
+        accountRepository.save(to);
+        return record(TransactionType.TRANSFER, from, to, r.amount(), r.categoryId(), r.description());
+    }
+
+    @Transactional
+    public TransactionResponse transferToRecipient(Long userId, RecipientTransferRequest r) {
+        Account recipientReference = accountRepository.findByNumber(r.recipientAccountNumber().trim())
+                .orElseThrow(() -> new IllegalArgumentException("Recipient account not found"));
+        if (r.fromAccountId().equals(recipientReference.getId())) {
+            throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+        Account first = lock(Math.min(r.fromAccountId(), recipientReference.getId()));
+        Account second = lock(Math.max(r.fromAccountId(), recipientReference.getId()));
+        Account source = first.getId().equals(r.fromAccountId()) ? first : second;
+        Account recipient = source == first ? second : first;
+        checkOwner(source, userId);
+        checkActive(source);
+        checkActive(recipient);
+        if (!source.getCurrency().equals(recipient.getCurrency())) {
+            throw new IllegalArgumentException("Accounts must have the same currency");
+        }
+        if (source.getBalance().compareTo(r.amount()) < 0) {
+            throw new IllegalArgumentException(NO_FUNDS);
+        }
+        source.setBalance(source.getBalance().subtract(r.amount()));
+        recipient.setBalance(recipient.getBalance().add(r.amount()));
+        accountRepository.save(source);
+        accountRepository.save(recipient);
+        String description = r.description() == null || r.description().isBlank()
+                ? "Transfer to ORDA client"
+                : r.description().trim();
+        return record(TransactionType.TRANSFER, source, recipient, r.amount(), null, description);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> history(Long userId, Long accountId) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+        checkOwner(account, userId);
+        return transactionRepository
+                .findByFromAccountIdOrToAccountIdOrderByCreatedAtDesc(accountId, accountId)
+                .stream().map(this::toResponse).toList();
+    }
+
+    private Account lock(Long id) {
+        return accountRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+    }
+
+    private Account lockOwned(Long id, Long userId) {
+        Account account = lock(id);
+        checkOwner(account, userId);
+        return account;
+    }
+
+    private void checkOwner(Account account, Long userId) {
+        if (!account.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("This account does not belong to you");
+        }
+    }
+
+    private void checkActive(Account account) {
+        if (!account.isActive()) {
+            throw new IllegalArgumentException("Account is blocked");
+        }
+    }
+
+    private TransactionResponse record(TransactionType type, Account from, Account to, BigDecimal amount,
+                                       Long categoryId, String description) {
+        Transaction t = new Transaction();
+        t.setType(type);
+        t.setFromAccount(from);
+        t.setToAccount(to);
+        t.setAmount(amount);
+        t.setStatus(TransactionStatus.COMPLETED);
+        t.setDescription(description);
+        if (categoryId != null) {
+            t.setCategory(categoryRepository.findById(categoryId)
+                    .orElseThrow(() -> new IllegalArgumentException("Category not found")));
+        }
+        return toResponse(transactionRepository.save(t));
+    }
+
+    private TransactionResponse toResponse(Transaction t) {
+        return new TransactionResponse(t.getId(), t.getUuid(), t.getType().name(), t.getAmount(),
+                t.getStatus().name(),
+                t.getFromAccount() == null ? null : t.getFromAccount().getId(),
+                t.getToAccount() == null ? null : t.getToAccount().getId(),
+                t.getDescription(), t.getCreatedAt(),
+                t.getCategory() == null ? null : t.getCategory().getName());
+    }
+}

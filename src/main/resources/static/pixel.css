@@ -1,0 +1,207 @@
+/* ORDA Digital — главная по макету. Холст 1182×725, масштаб --od-z задаёт app.js.
+   Декоративная графика вырезается из макета img/orda-art.webp (1600 px). */
+
+.od-menu { position: relative; }
+.od-menu > summary { list-style: none; cursor: pointer; }
+.od-menu > summary::-webkit-details-marker { display: none; }
+.od-profile > .nav-icon { width: 17px; height: 17px; flex: none; }
+.od-menu-box {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
+  display: grid; gap: 2px; width: 240px; max-height: 480px; overflow: auto; padding: 10px;
+  border: 1px solid var(--od-line); border-radius: 14px; background: white;
+  box-shadow: 0 18px 44px rgb(20 40 90 / 18%);
+}
+.od-menu-box > button, .od-tools .od-menu-box .od-logout {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  width: 100%; height: auto; padding: 7px 8px; border: 0; border-radius: 8px;
+  background: none; color: var(--od-ink); font-size: 13px; text-align: left;
+}
+.od-menu-box > button:hover { background: #f1f4fc; }
+.od-menu-box .nav-icon { width: 17px; height: 17px; }
+.od-menu-box .orda-search { max-width: none; flex: none; margin-bottom: 6px; }
+.od-menu-box .langs { justify-content: space-between; margin: 6px 0; }
+.od-bell {
+  position: relative; display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0;
+  border: 0; border-radius: 50%; background: white; color: var(--od-ink);
+  box-shadow: 0 3px 12px rgb(24 42 92 / 9%);
+}
+.od-bell .nav-icon { width: 20px; height: 20px; }
+.od-bell::after { content: ""; position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f0574a; }
+.od-loan-label { color: #6c5f45; }
+.od-loan-sum { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.od-loan-sum span { color: #6c5f45; font-size: 11px; }
+
+@media screen and (min-width: 1000px) {
+  :root { --od-ink: #0d1b3f; --od-muted: #56627f; --od-line: #e9ecf5; --od-blue: #1f4fd6; --od-shadow: 0 4px 16px rgb(30 50 110 / 7%); }
+  body { font-family: Inter, "Segoe UI", system-ui, sans-serif; background: #f7f8fd; }
+  .od-shell { grid-template-columns: calc(198px * var(--od-z, 1)) minmax(0, 1fr); background: #f7f8fd; }
+
+  /* --- боковая панель --- */
+  .od-sidebar {
+    zoom: var(--od-z, 1); height: calc(100vh / var(--od-z, 1)); display: block;
+    background: radial-gradient(130px 210px at 0% 100%, rgb(36 82 205 / 70%), transparent 75%),
+      linear-gradient(180deg, #0a1842 0%, #0b1b49 60%, #0d1f52 100%);
+  }
+  .od-side-wave { display: none; }
+  .od-sidebar::before, .od-sidebar::after {
+    content: ""; position: absolute; left: 0; width: 198px; z-index: -1; pointer-events: none;
+    background: url(img/orda-art.webp) no-repeat;
+  }
+  .od-sidebar::before {
+    top: 105px; height: 73px; background-position: -25px -152px;
+    -webkit-mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
+    mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
+  }
+  .od-sidebar::after {
+    bottom: 0; height: 76px; background-position: -28px -692px;
+    -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%);
+  }
+  .od-brand { position: absolute; top: 30px; left: 26px; padding: 0; gap: 11px; }
+  .od-brand .od-logo { width: 43px; height: 41px; }
+  .od-brand-name { font-size: 20.5px; line-height: 21.5px; letter-spacing: -.01em; }
+  .od-brand-name b { font-weight: 700; }
+  .od-brand-sub { position: absolute; top: 87px; left: 27px; margin: 0; width: 150px; max-width: none; font-size: 11.6px; line-height: 15.5px; }
+  .od-sidebar .bank-nav {
+    position: absolute; top: 179px; left: 11px; right: 9px; bottom: 6px; margin: 0; padding: 0; gap: 1.7px;
+  }
+  .od-sidebar .bank-nav button { min-height: 42px; height: 42px; padding: 0 0 0 14px; gap: 19px; border-radius: 9px; font-size: 12.6px; font-weight: 500; }
+  .od-sidebar .bank-nav button[aria-current="page"] { background: linear-gradient(100deg, #173fb4, #1d4cc4); }
+  .od-sidebar .nav-icon { width: 20px; height: 20px; }
+  .od-nav-sep { margin: 8px 11px 9px 14px; }
+
+  /* --- шапка --- */
+  .od-main { background: #f7f8fd; }
+  .od-main > .bank-header.od-topbar {
+    zoom: var(--od-z, 1); position: relative; z-index: 20; flex-wrap: nowrap; max-width: none; height: 89px;
+    padding: 0 24px 0 25px; border-bottom: 1px solid var(--od-line); gap: 16px;
+  }
+  .od-greet { align-self: flex-start; padding-top: 23px; }
+  .od-greet-title { font-size: 20.3px; font-weight: 700; line-height: 26px; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .od-greet-sub { margin-top: 0; font-size: 12.9px; line-height: 20px; white-space: nowrap; }
+  .od-tools { gap: 32px; }
+  .od-profile { max-width: 215px; gap: 13px; }
+  .od-profile-name { font-size: 12.3px; font-weight: 600; margin-right: 0; }
+  .od-avatar { width: 38px; height: 38px; font-size: 14px; font-weight: 600; }
+
+  /* --- главная --- */
+  .od-main > main.od-home, .bank-frame main.od-home {
+    zoom: var(--od-z, 1); width: 100%; max-width: none; margin: 0; padding: 19px 19px 20px 22px;
+    display: flex; flex-direction: column; gap: 19px;
+  }
+  .od-row1 { grid-template-columns: minmax(0, 449fr) minmax(0, 355fr) 139px; gap: 0; height: 174px; }
+  .od-balance { min-height: 0; height: 172px; margin-top: 1px; margin-right: 0; display: block; padding: 0; border-radius: 15px;
+    background: radial-gradient(230px 90px at 62% 108%, rgb(45 100 235 / 55%), transparent 75%), linear-gradient(108deg, #0a1a48 0%, #102766 55%, #1b3983 100%); }
+  .od-baiterek { display: none; }
+  .od-balance::before {
+    content: ""; position: absolute; right: 0; bottom: 0; width: 189px; height: 172px; z-index: -1;
+    background: url(img/orda-art.webp) -500px -156px no-repeat;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%);
+  }
+  .od-balance-head { position: absolute; left: 31px; top: 24px; gap: 14px; font-size: 13.4px; color: white; }
+  .od-eye { width: 22px; height: 26px; background: none; }
+  .od-balance-amount { position: absolute; left: 30px; top: 57px; max-width: 300px; font-size: 31.5px; font-weight: 700; line-height: 42px; white-space: nowrap; letter-spacing: -.005em; }
+  .od-balance-meta { position: absolute; left: 30px; top: 115px; max-width: none; flex-wrap: nowrap; gap: 9px; font-size: 12.4px; color: white; white-space: nowrap; }
+  .od-trend { height: 27px; padding: 0 10px; font-size: 12px; font-weight: 600; background: rgb(32 160 130 / 28%); }
+  .od-balance-other { display: none; }
+
+  .od-row1 > .od-vcard { min-height: 0; height: 174px; margin: 0 17px 0 20px; display: block; padding: 0; border-radius: 14px;
+    background: radial-gradient(190px 120px at 100% 100%, #f4545f 0%, rgb(240 90 110 / 80%) 45%, transparent 100%),
+      radial-gradient(150px 80px at 52% 108%, rgb(225 90 150 / 75%), transparent 100%),
+      linear-gradient(112deg, #0d2372 0%, #17369c 36%, #3a46ad 62%, #7b57a8 82%, #c06a86 100%); }
+  .od-vcard::after { padding: 1px; }
+  .od-vcard-top { display: block; }
+  .od-vcard-brand { position: absolute; left: 27px; top: 19px; gap: 10px; }
+  .od-vcard-brand .orda-logo { width: 32px; height: 30px; }
+  .od-vcard-brand > span { font-size: 13.6px; line-height: 15.5px; }
+  .od-vcard-tag { position: absolute; right: 18px; top: 20px; padding: 0 9px; line-height: 20px; font-size: 9.6px; }
+  .od-vcard-pan { display: block; }
+  .od-pan { position: absolute; left: 27px; top: 83px; font-size: 17.6px; line-height: 26px; font-weight: 500; letter-spacing: .055em; }
+  .od-vcard-pan .nav-icon { position: absolute; right: 17px; top: 70px; width: 35px; height: 35px; }
+  .od-vcard-foot { display: block; }
+  .od-vcard-name { position: absolute; left: 27px; bottom: 18px; font-size: 11.6px; }
+  .od-vcard-foot > b { position: absolute; right: 18px; bottom: 14px; font-size: 22px; line-height: 26px; letter-spacing: -.01em; }
+  .od-vcard-switch { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; opacity: 0; transition: opacity .15s; }
+  .od-vcard:hover .od-vcard-switch, .od-vcard-switch:focus-within { opacity: 1; }
+  .od-vcard-empty { display: flex !important; justify-content: center; padding: 20px !important; }
+  .od-vcard-empty .od-vcard-brand { position: static; }
+
+  .od-card-actions { grid-column: auto; grid-template-columns: none; grid-template-rows: repeat(3, 44px); gap: 8px; padding-top: 12px; }
+  .od-card-actions button { flex-direction: row; justify-content: flex-start; min-height: 0; height: 44px; gap: 19px; padding: 0 0 0 12px; border: 0; border-radius: 11px; background: #f1f4fc; box-shadow: none; font-size: 11.8px; font-weight: 600; text-align: left; white-space: nowrap; }
+  .od-card-actions .nav-icon { width: 20px; height: 20px; color: #10245c; }
+
+  /* быстрые действия */
+  .od-quick-panel { height: 128px; flex: none; padding: 0; margin: 0 -2px 0 1px; border-radius: 15px; position: relative; }
+  .od-home h2 { font-size: 14.6px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+  .od-quick-panel h2 { position: absolute; left: 18px; top: 14px; line-height: 22px; margin: 0; }
+  .od-quick { position: absolute; left: 17px; right: 8px; top: 50px; display: grid; grid-template-columns: 143fr 143fr 143fr 143fr 143fr 130fr; column-gap: 18px; row-gap: 0; }
+  .od-qa { flex-direction: row; justify-content: flex-start; height: 56px; padding: 0 0 0 7px; gap: 14px; border-radius: 10px; background: #f9faff; font-size: 11.8px; font-weight: 600; line-height: 17.5px; text-align: left; white-space: nowrap; }
+  .od-qa > span:last-child { overflow-wrap: normal; }
+  .od-qa:nth-child(3) { background: #fdeeee; }
+  .od-qa:nth-child(3) .od-qa-ic { background: none; }
+  .od-qa:last-child { background: none; gap: 15px; padding-left: 9px; }
+  .od-qa-ic { width: 44px; height: 42px; border-radius: 11px; }
+  .od-qa-ic .nav-icon { width: 25px; height: 25px; }
+  .tone-blue { background: #e9eeff; color: #1f47c4; }
+
+  /* нижний ряд */
+  .od-bottom { grid-template-columns: 329fr 319fr 262fr; gap: 17px; margin: -1px -2px 0 1px; height: 256px; }
+  .od-bottom > :last-child { grid-column: auto; }
+  .od-bottom .od-panel { position: relative; height: 256px; padding: 0; border-radius: 13px; overflow: hidden; }
+  .od-panel-head { height: 46px; margin: 0; padding: 0 11px 0 16px; gap: 6px; }
+  .od-link { font-size: 11px; font-weight: 600; }
+  .od-chip { padding: 0 9px; line-height: 21px; font-size: 10.8px; font-weight: 500; color: var(--od-ink); border-radius: 12px; }
+  .od-chip::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 2px 7px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; rotate: 45deg; }
+
+  .od-ops { padding: 3px 11px 0 16px; }
+  .od-op, .od-op:first-child { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 11px; height: 49.6px; padding: 0; border-top: 1px solid #eef0f7; }
+  .od-op:first-child { border-top: 0; }
+  .od-op-ic { width: 37px; height: 37px; border-radius: 10px; }
+  .od-op-ic .nav-icon { width: 21px; height: 21px; }
+  .od-op-text, .od-op-right { gap: 0; line-height: 17px; }
+  .od-op-title, .od-op-amount { font-size: 11.6px; font-weight: 600; }
+  .od-op-sub, .od-op-date { font-size: 10.4px; }
+
+  .od-analytics { display: block; padding: 0; }
+  .od-donut { position: absolute; left: 7px; top: 71px; width: 158px; height: 158px; }
+  .od-donut circle { stroke-width: 5.1; r: 18.4px; }
+  .od-donut-center strong { font-size: 14.6px; font-weight: 700; }
+  .od-donut-center strong.is-long { font-size: 12px; }
+  .od-donut-center small { font-size: 10.6px; }
+  .od-legend { position: absolute; left: 178px; right: 13px; top: 76px; gap: 0; }
+  .od-legend li { grid-template-columns: 9px minmax(0, 1fr) auto; gap: 8px; height: 28.8px; font-size: 11px; }
+  .od-legend b { font-weight: 500; }
+  .od-empty-note { position: absolute; left: 180px; top: 125px; right: 14px; }
+  .od-empty { padding-top: 40px; }
+
+  .od-loan { position: absolute; left: 12px; right: 10px; top: 50px; height: 193px; display: block; padding: 0; border-radius: 11px; isolation: isolate; overflow: hidden;
+    background: linear-gradient(160deg, #fdf3e0 0%, #fbefdc 55%, #fdf7ee 100%); }
+  .od-loan::before {
+    content: ""; position: absolute; right: 0; top: 45px; width: 125px; height: 65px; z-index: -1;
+    background: url(img/orda-art.webp) -1050px -590px no-repeat;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 45%); mask: linear-gradient(90deg, transparent, #000 45%);
+  }
+  .od-loan-head { position: absolute; left: 11px; top: 10px; gap: 12px; }
+  .od-loan-head .od-op-ic { width: 39px; height: 39px; background: #fbe6bd; }
+  .od-loan h3 { margin-top: 3px; font-size: 12px; white-space: nowrap; }
+  .od-loan p { margin: 2px 0 0; font-size: 10.5px; white-space: nowrap; }
+  .od-loan-bar { position: absolute; left: 11px; right: 12px; top: 85px; height: 5px; }
+  .od-loan-label { position: absolute; left: 11px; top: 96px; font-size: 10px; }
+  .od-loan-sum { position: absolute; left: 11px; right: 11px; top: 114px; flex-wrap: nowrap; white-space: nowrap; }
+  .od-loan-sum strong { font-size: 14.4px; }
+  .od-loan-sum span { font-size: 9.6px; }
+  .od-loan-btn { position: absolute; left: 11px; right: 12px; bottom: 8px; width: auto; height: 36px; padding: 0; border-radius: 9px; font-size: 11.8px; background: #dfe6fb; color: #122f8f; }
+}
+
+@media screen and (min-width: 1000px) {
+  /* логотип берём из макета */
+  .od-brand .od-logo { visibility: hidden; }
+  .od-brand::before { content: ""; position: absolute; left: -1px; top: 0; width: 46px; height: 42px;
+    background: url(img/orda-art.webp) -45px -77px no-repeat; mix-blend-mode: lighten; }
+}
+
+/* вырезки боковых волн без белой рамки планшета */
+@media screen and (min-width: 1000px) {
+  .od-sidebar::before { width: 191px; transform-origin: left; scale: 1.037 1; }
+  .od-sidebar::after { width: 189px; transform-origin: left; scale: 1.048 1; }
+}
+@media (max-width: 999px) { .od-tools .od-menu { margin-left: auto; } }

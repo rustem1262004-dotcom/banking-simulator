@@ -1,0 +1,44 @@
+package com.bank.bankingsimulator.repository;
+
+import com.bank.bankingsimulator.entity.Transaction;
+import com.bank.bankingsimulator.entity.TransactionStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+
+    List<Transaction> findByFromAccountIdOrToAccountIdOrderByCreatedAtDesc(Long fromId, Long toId);
+
+    List<Transaction> findTop50ByOrderByCreatedAtDesc();
+
+    boolean existsByCategoryId(Long categoryId);
+
+    // РћРїРµСЂР°С†РёРё РІС‹Р±СЂР°РЅРЅРѕРіРѕ СЃС‡С‘С‚Р° Р·Р° РїРѕР»СѓРѕС‚РєСЂС‹С‚С‹Р№ РёРЅС‚РµСЂРІР°Р» [from, to).
+    @Query("select t from Transaction t where t.status = :status and t.createdAt >= :from and t.createdAt < :to "
+            + "and (t.fromAccount.id = :accountId or t.toAccount.id = :accountId) "
+            + "order by t.createdAt asc, t.id asc")
+    List<Transaction> findForAccountInPeriod(@Param("accountId") Long accountId,
+                                             @Param("status") TransactionStatus status,
+                                             @Param("from") LocalDateTime from,
+                                             @Param("to") LocalDateTime to);
+
+    // Р’СЃРµ Р·Р°РІРµСЂС€С‘РЅРЅС‹Рµ РѕРїРµСЂР°С†РёРё СЃС‡С‘С‚Р°, РїРѕСЂСЏРґРѕРє РѕС‚ СЃС‚Р°СЂС‹С… Рє РЅРѕРІС‹Рј РЅСѓР¶РµРЅ РґР»СЏ РІС‹РїРёСЃРєРё.
+    @Query("select t from Transaction t where t.status = :status "
+            + "and (t.fromAccount.id = :accountId or t.toAccount.id = :accountId) "
+            + "order by t.createdAt asc, t.id asc")
+    List<Transaction> findCompletedForAccount(@Param("accountId") Long accountId,
+                                              @Param("status") TransactionStatus status);
+
+    // Р Р°СЃС…РѕРґС‹ РїРѕ РєР°С‚РµРіРѕСЂРёРё, РІ РєРѕС‚РѕСЂС‹С… СЃС‡С‘С‚ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СѓС‡Р°СЃС‚РІСѓРµС‚ РєР°Рє РёСЃС‚РѕС‡РЅРёРє РёР»Рё РїРѕР»СѓС‡Р°С‚РµР»СЊ.
+    @Query("select t from Transaction t where t.status = :status and t.category.id = :categoryId "
+            + "and t.createdAt >= :from and t.createdAt < :to "
+            + "and (t.fromAccount.id in :accountIds or t.toAccount.id in :accountIds)")
+    List<Transaction> findForAccountsAndCategoryInPeriod(@Param("accountIds") List<Long> accountIds,
+                                                         @Param("categoryId") Long categoryId,
+                                                         @Param("status") TransactionStatus status,
+                                                         @Param("from") LocalDateTime from,
+                                                         @Param("to") LocalDateTime to);
+}
