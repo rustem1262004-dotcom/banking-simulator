@@ -3,11 +3,13 @@ package com.bank.bankingsimulator.service;
 import com.bank.bankingsimulator.dto.AccountResponse;
 import com.bank.bankingsimulator.dto.CreateAccountRequest;
 import com.bank.bankingsimulator.entity.Account;
+import com.bank.bankingsimulator.entity.Card;
 import com.bank.bankingsimulator.entity.Transaction;
 import com.bank.bankingsimulator.entity.TransactionStatus;
 import com.bank.bankingsimulator.entity.TransactionType;
 import com.bank.bankingsimulator.entity.User;
 import com.bank.bankingsimulator.repository.AccountRepository;
+import com.bank.bankingsimulator.repository.CardRepository;
 import com.bank.bankingsimulator.repository.TransactionRepository;
 import com.bank.bankingsimulator.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -19,15 +21,20 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 public class AccountService {
 
+    /** Название, под которым открывается накопительный счёт (см. SavingsController). */
+    public static final String SAVINGS_NAME = "ORDA Savings";
+
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
+    private final CardRepository cardRepository;
 
     public AccountService(AccountRepository accountRepository, UserRepository userRepository,
-                          TransactionRepository transactionRepository) {
+                          TransactionRepository transactionRepository, CardRepository cardRepository) {
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
+        this.cardRepository = cardRepository;
     }
 
     @Transactional
@@ -44,6 +51,13 @@ public class AccountService {
         account.setNumber(generateNumber());
         account.setBalance(initial);
         Account saved = accountRepository.save(account);
+
+        // У каждого счёта есть виртуальная карта: по её номеру работает перевод «По номеру карты».
+        Card card = new Card();
+        card.setAccount(saved);
+        card.setNumber(DemoIdentifiers.cardNumberFor(saved));
+        card.setExpiry(DemoIdentifiers.expiryFrom(java.time.LocalDate.now()));
+        cardRepository.save(card);
 
         if (initial.compareTo(BigDecimal.ZERO) > 0) {
             Transaction deposit = new Transaction();
@@ -70,7 +84,12 @@ public class AccountService {
     }
 
     private AccountResponse toResponse(Account a) {
+        Card card = cardRepository.findByAccountId(a.getId()).orElse(null);
+        String number = card == null ? null : card.getNumber();
         return new AccountResponse(a.getId(), a.getNumber(), a.getName(), a.getCurrency(), a.getBalance(),
-                a.isActive() ? "Active" : "Blocked");
+                a.isActive() ? "Active" : "Blocked",
+                number == null ? null : number.substring(number.length() - 4),
+                card == null ? null : card.getExpiry(),
+                SAVINGS_NAME.equals(a.getName()) ? "SAVINGS" : "CURRENT");
     }
 }

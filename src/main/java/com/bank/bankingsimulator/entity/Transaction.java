@@ -28,9 +28,19 @@ public class Transaction {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    // varchar, а не MySQL enum: новые типы операций не требуют менять схему (см. SchemaUpgrade).
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 32, columnDefinition = "varchar(32)")
     private TransactionType type;
+
+    /** Способ перевода; null у пополнений, снятий и старых переводов. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16, columnDefinition = "varchar(16)")
+    private TransferMethod channel;
+
+    /** Реквизит получателя, который ввёл клиент: телефон, номер карты или счёта. */
+    @Column(length = 64)
+    private String counterparty;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
@@ -100,6 +110,22 @@ public class Transaction {
 
     public void setType(TransactionType type) {
         this.type = type;
+    }
+
+    public TransferMethod getChannel() {
+        return channel;
+    }
+
+    public void setChannel(TransferMethod channel) {
+        this.channel = channel;
+    }
+
+    public String getCounterparty() {
+        return counterparty;
+    }
+
+    public void setCounterparty(String counterparty) {
+        this.counterparty = counterparty;
     }
 
     public BigDecimal getAmount() {

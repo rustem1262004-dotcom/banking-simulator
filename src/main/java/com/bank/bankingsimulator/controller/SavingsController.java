@@ -41,7 +41,7 @@ public class SavingsController {
             @Valid @RequestBody OpenSavings request) {
 
         AccountResponse savings = accounts.create(userId,
-                new CreateAccountRequest("ORDA Savings", "KZT", BigDecimal.ZERO));
+                new CreateAccountRequest(AccountService.SAVINGS_NAME, "KZT", BigDecimal.ZERO));
 
         transactions.transfer(userId, new TransferRequest(
                 request.sourceId(), savings.id(), request.amount(),

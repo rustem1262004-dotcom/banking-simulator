@@ -1165,7 +1165,7 @@ div.od-brand { cursor: default; }
 
 /* --- Быстрые действия --- */
 .od-quick-panel h2 { margin-bottom: 12px; }
-.od-quick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.od-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .od-qa {
   display: flex;
   align-items: center;
@@ -1343,7 +1343,7 @@ div.od-brand { cursor: default; }
 
 @media (max-width: 1240px) {
   .od-balance { padding: 22px 24px; }
-  .od-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .od-quick { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .od-qa { flex-direction: column; align-items: center; gap: 7px; text-align: center; font-size: 12.5px; }
   .od-bottom { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, .86fr); gap: 16px; }
   .od-bottom .od-panel { padding: 16px 18px; }
@@ -1397,7 +1397,9 @@ div.od-brand { cursor: default; }
   .od-profile { margin-left: auto; }
   .od-row1, .od-bottom { grid-template-columns: minmax(0, 1fr); }
   .od-bottom > :last-child { grid-column: auto; }
-  .od-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  .od-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
+  .od-quick > :nth-child(-n + 3) { grid-column: span 2; }
+  .od-quick > :nth-child(n + 4) { grid-column: span 3; }
   .od-balance-amount, .od-balance-meta, .od-balance-other { max-width: 70%; }
   .od-card-actions button { flex-direction: column; justify-content: center; gap: 5px; padding: 10px 6px; font-size: 12.5px; text-align: center; }
 }
@@ -1644,16 +1646,16 @@ div.od-brand { cursor: default; }
 }
 
 /* Фон страницы и контентная область */
-.od-main:has(> main:is(.payments-flow, .history-page)) { flex: 1; min-width: 0; background: var(--ui-page-bg); }
+.od-main:has(> main:is(.payments-flow, .history-page, .transfers-page, .mybank-page)) { flex: 1; min-width: 0; background: var(--ui-page-bg); }
 
-#app main:is(.payments-flow, .history-page) {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) {
   color: var(--ui-text);
   font-family: var(--ui-font);
   background: transparent;
 }
 
 /* Заголовок страницы */
-#app main:is(.payments-flow, .history-page) h1 {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) h1 {
   margin: 0;
   color: var(--ui-text);
   font-size: 26px;
@@ -1687,7 +1689,7 @@ div.od-brand { cursor: default; }
 }
 
 /* Карточки */
-#app main:is(.payments-flow, .history-page) :is(.payment-catalog, .payment-form-card, .card) {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) :is(.payment-catalog, .payment-form-card, .card) {
   min-width: 0;
   padding: var(--ui-card-pad);
   border: 0;
@@ -1695,7 +1697,7 @@ div.od-brand { cursor: default; }
   background: #fff;
   box-shadow: var(--ui-card-shadow);
 }
-#app main:is(.payments-flow, .history-page) h2 {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) h2 {
   margin: 0 0 18px;
   color: var(--ui-text);
   font-size: 18px;
@@ -1704,9 +1706,9 @@ div.od-brand { cursor: default; }
 }
 
 /* Поля ввода */
-#app main:is(.payments-flow, .history-page) .field { display: grid; gap: 8px; margin: 0 0 16px; }
-#app main:is(.payments-flow, .history-page) .field > span { color: var(--ui-muted); font-size: 13px; font-weight: 600; }
-#app main:is(.payments-flow, .history-page) :is(input:not([type="radio"]), select) {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .field { display: grid; gap: 8px; margin: 0 0 16px; }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .field > span { color: var(--ui-muted); font-size: 13px; font-weight: 600; }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) :is(input:not([type="radio"]), select) {
   width: 100%;
   height: var(--ui-field-h);
   min-height: var(--ui-field-h);
@@ -1718,7 +1720,7 @@ div.od-brand { cursor: default; }
   font: 500 15px var(--ui-font);
   box-shadow: none;
 }
-#app main:is(.payments-flow, .history-page) :is(input:not([type="radio"]), select):focus {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) :is(input:not([type="radio"]), select):focus {
   outline: 2px solid var(--ui-blue);
   outline-offset: 1px;
   border-color: var(--ui-blue);
@@ -1738,7 +1740,7 @@ div.od-brand { cursor: default; }
 }
 
 /* Кнопки */
-#app main:is(.payments-flow, .history-page) .btn {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1753,16 +1755,16 @@ div.od-brand { cursor: default; }
   box-shadow: none;
   cursor: pointer;
 }
-#app main:is(.payments-flow, .history-page) .btn.primary {
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn.primary {
   border: 0;
   background: var(--ui-btn-gradient);
   color: #fff;
   box-shadow: 0 8px 18px rgba(35, 71, 214, .25);
 }
-#app main:is(.payments-flow, .history-page) .btn.primary:hover { filter: brightness(1.06); }
-#app main:is(.payments-flow, .history-page) .btn:not(.primary):hover { background: var(--ui-soft); }
-#app main:is(.payments-flow, .history-page) .btn:disabled { opacity: .45; cursor: default; filter: none; }
-#app main:is(.payments-flow, .history-page) .btn:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn.primary:hover { filter: brightness(1.06); }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn:not(.primary):hover { background: var(--ui-soft); }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn:disabled { opacity: .45; cursor: default; filter: none; }
+#app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) .btn:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
 #app main.payments-flow .pay-submit { width: 100%; margin-top: 18px; }
 
 /* ---------- Платежи ---------- */
@@ -1930,9 +1932,569 @@ div.od-brand { cursor: default; }
 /* ---------- Адаптивность ---------- */
 @media (max-width: 900px) {
   #app main.payments-flow .payment-layout { grid-template-columns: minmax(0, 1fr); }
-  #app main:is(.payments-flow, .history-page) :is(.payment-catalog, .payment-form-card, .card) { padding: 18px; }
+  #app main:is(.payments-flow, .history-page, .transfers-page, .mybank-page) :is(.payment-catalog, .payment-form-card, .card) { padding: 18px; }
 }
 @media (max-width: 520px) {
   #app main.payments-flow .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #app main.history-page .filters .btn { flex: 1 1 120px; }
+}
+
+/* ===================== Переводы ===================== */
+/* Тоны иконок и аватаров — те же цвета, что у плиток «Платежей» */
+:is(.tf-method, .tf-avatar).tone-blue   { --tone-bg: #e9eeff; --tone-ink: #2347d6; }
+:is(.tf-method, .tf-avatar).tone-gold   { --tone-bg: #fff3dc; --tone-ink: #b7791f; }
+:is(.tf-method, .tf-avatar).tone-green  { --tone-bg: #e3f6ec; --tone-ink: #1c6b45; }
+:is(.tf-method, .tf-avatar).tone-red    { --tone-bg: #fdecea; --tone-ink: #c0392b; }
+:is(.tf-method, .tf-avatar).tone-violet { --tone-bg: #f0ebff; --tone-ink: #6b4fd8; }
+
+#app main.transfers-page { max-width: 1240px; }
+#app main.transfers-page .tf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+#app main.transfers-page .tf-head p { margin: 6px 0 0; color: var(--ui-muted); font-size: 15px; }
+#app main.transfers-page .tf-tabs { display: flex; gap: 10px; }
+#app main.transfers-page .tf-tabs .btn { height: 48px; min-width: 112px; }
+
+/* Способы перевода */
+#app main.transfers-page .tf-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+#app main.transfers-page .tf-method {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px;
+  border: 2px solid #e3e8f6;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--ui-card-shadow);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+#app main.transfers-page .tf-method:hover { border-color: #c7d2f2; }
+#app main.transfers-page .tf-method[aria-pressed="true"] { border-color: var(--ui-blue); background: var(--ui-soft); }
+#app main.transfers-page .tf-method:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.transfers-page .tf-method-ic {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+}
+#app main.transfers-page .tf-method-ic svg { width: 22px; height: 22px; }
+#app main.transfers-page .tf-method strong { font-size: 15px; font-weight: 700; line-height: 1.3; }
+#app main.transfers-page .tf-method small { color: var(--ui-muted); font-size: 12px; line-height: 1.45; }
+#app main.transfers-page .tf-badge {
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#app main.transfers-page .tf-badge.ok   { background: var(--ui-ok-bg);   color: var(--ui-ok-text); }
+#app main.transfers-page .tf-badge.warn { background: var(--ui-wait-bg); color: var(--ui-wait-text); }
+
+/* Две колонки: форма и сводка */
+#app main.transfers-page .tf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#app main.transfers-page .tf-card {
+  min-width: 0;
+  padding: var(--ui-card-pad);
+  border-radius: var(--ui-card-radius);
+  background: #fff;
+  box-shadow: var(--ui-card-shadow);
+}
+#app main.transfers-page .tf-form h2 { font-size: 20px; margin-bottom: 18px; }
+#app main.transfers-page .tf-label { margin: 0 0 8px; color: var(--ui-muted); font-size: 13px; font-weight: 600; }
+
+/* Счета списания */
+#app main.transfers-page .tf-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+#app main.transfers-page .tf-account {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid #e3e8f6;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+}
+#app main.transfers-page .tf-account:has(input:checked) { border-color: var(--ui-blue); background: var(--ui-soft); }
+#app main.transfers-page .tf-account:has(input:focus-visible) { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.transfers-page .tf-account input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+#app main.transfers-page .tf-mini { flex: none; width: 54px; height: 34px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%); }
+#app main.transfers-page .tf-mini.v0 { background: linear-gradient(135deg, #2c3f8f 15%, #e2b35c); }
+#app main.transfers-page .tf-mini.v1 { background: linear-gradient(135deg, #1b2f86, #4a6be0); }
+#app main.transfers-page .tf-account-text { display: grid; gap: 2px; min-width: 0; }
+#app main.transfers-page .tf-account-text strong { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+#app main.transfers-page .tf-account-text small { color: var(--ui-muted); font-size: 13px; }
+#app main.transfers-page .tf-account-text b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+/* «На счёт» и поменять местами */
+#app main.transfers-page .tf-to { margin-bottom: 18px; }
+#app main.transfers-page .tf-to-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+#app main.transfers-page .tf-to-head .tf-label { margin: 0; }
+#app main.transfers-page .tf-swap {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ui-btn2-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ui-blue);
+  cursor: pointer;
+}
+#app main.transfers-page .tf-swap svg { width: 20px; height: 20px; }
+#app main.transfers-page .tf-swap:hover { background: var(--ui-soft); }
+#app main.transfers-page .tf-swap:disabled { opacity: .4; cursor: default; }
+#app main.transfers-page .tf-swap:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.transfers-page .tf-to-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 2px dashed #c7d2f2;
+  border-radius: 16px;
+  background: var(--ui-field-bg);
+}
+#app main.transfers-page .tf-to-empty { flex-wrap: wrap; color: var(--ui-muted); font-size: 14px; }
+#app main.transfers-page .tf-link { padding: 0; border: 0; background: none; color: var(--ui-blue); font: 600 14px var(--ui-font); cursor: pointer; }
+
+/* Получатель и недавние */
+#app main.transfers-page .tf-recipient { margin-bottom: 6px; }
+#app main.transfers-page .tf-recipient input { height: 52px; min-height: 52px; font-size: 16px; }
+#app main.transfers-page .tf-hint { margin: 0 0 16px; color: var(--ui-muted); font-size: 13px; }
+#app main.transfers-page .tf-recent { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+#app main.transfers-page .tf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-text);
+  font: 600 14px var(--ui-font);
+  cursor: pointer;
+}
+#app main.transfers-page .tf-chip:hover { border-color: #c7d2f2; background: var(--ui-soft); }
+#app main.transfers-page .tf-chip:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.transfers-page .tf-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Сумма */
+#app main.transfers-page .tf-amount { position: relative; }
+#app main.transfers-page .tf-amount input {
+  height: 64px;
+  min-height: 64px;
+  padding: 0 72px 0 22px;
+  font: 700 26px var(--ui-font);
+}
+#app main.transfers-page .tf-amount b {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ui-muted);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+#app main.transfers-page .tf-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: -6px 0 18px; }
+#app main.transfers-page .tf-quick-chip {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-btn2-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-blue);
+  font: 600 14px var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#app main.transfers-page .tf-quick-chip:hover { background: var(--ui-soft); }
+#app main.transfers-page .tf-quick-chip:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+
+/* Детали операции */
+#app main.transfers-page .tf-side { display: grid; gap: 20px; position: sticky; top: 16px; }
+#app main.transfers-page .tf-summary dl { display: grid; gap: 14px; margin: 0; }
+#app main.transfers-page .tf-summary dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+#app main.transfers-page .tf-summary dt { color: var(--ui-muted); font-size: 15px; }
+#app main.transfers-page .tf-summary dd { margin: 0; color: var(--ui-text); font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+#app main.transfers-page .tf-summary .tf-total { padding-top: 16px; border-top: 1px solid var(--ui-row-line); }
+#app main.transfers-page .tf-summary .tf-total dt { color: var(--ui-text); font-size: 16px; font-weight: 700; }
+#app main.transfers-page .tf-summary .tf-total dd { color: var(--ui-blue); font-size: 20px; font-weight: 700; }
+#app main.transfers-page .tf-funds {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ui-bad-bg);
+  color: var(--ui-bad-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+#app main.transfers-page .tf-funds[hidden] { display: none; }
+#app main.transfers-page .tf-submit {
+  width: 100%;
+  height: 54px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: var(--ui-btn-radius);
+  background: var(--ui-btn-gradient);
+  color: #fff;
+  font: 700 16px var(--ui-font);
+  box-shadow: 0 8px 18px rgba(35, 71, 214, .25);
+  cursor: pointer;
+}
+#app main.transfers-page .tf-submit:hover:not(:disabled) { filter: brightness(1.06); }
+#app main.transfers-page .tf-submit:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+#app main.transfers-page .tf-submit:disabled { background: #9aa6cc; box-shadow: none; cursor: not-allowed; }
+#app main.transfers-page .tf-safe {
+  display: flex;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--ui-card-radius);
+  background: #fff8e8;
+  color: #5c4410;
+}
+#app main.transfers-page .tf-safe svg { flex: none; width: 24px; height: 24px; color: #b7791f; }
+#app main.transfers-page .tf-safe strong { font-size: 15px; }
+#app main.transfers-page .tf-safe p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+
+/* Вкладка «История» */
+#app main.transfers-page .tf-history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+#app main.transfers-page .tf-history-head h2 { margin: 0; }
+#app main.transfers-page .tf-history-head span { min-width: 28px; padding: 2px 10px; border-radius: 999px; background: var(--ui-soft); color: var(--ui-blue); font-weight: 600; text-align: center; }
+#app main.transfers-page .tf-history-list { margin: 0; padding: 0; list-style: none; }
+#app main.transfers-page .tf-history-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border-top: 1px solid var(--ui-row-line);
+}
+#app main.transfers-page .tf-history-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ui-soft); color: var(--ui-blue); }
+#app main.transfers-page .tf-history-ic svg { width: 20px; height: 20px; }
+#app main.transfers-page .tf-history-text { display: grid; gap: 2px; min-width: 0; }
+#app main.transfers-page .tf-history-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app main.transfers-page .tf-history-text small { color: var(--ui-muted); font-size: 13px; }
+#app main.transfers-page .tf-history-sum { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#app main.transfers-page .tf-history-sum.in { color: var(--ui-ok-text); }
+#app main.transfers-page .tf-empty, #app main.transfers-page .tf-empty-text { color: var(--ui-muted); }
+#app main.transfers-page .tf-empty { display: grid; justify-items: start; gap: 12px; }
+
+@media (max-width: 999px) {
+  #app main.transfers-page .tf-layout { grid-template-columns: minmax(0, 1fr); }
+  #app main.transfers-page .tf-side { position: static; }
+}
+@media (max-width: 560px) {
+  #app main.transfers-page .tf-tabs { width: 100%; }
+  #app main.transfers-page .tf-tabs .btn { flex: 1; }
+  #app main.transfers-page .tf-card { padding: 18px; }
+  #app main.transfers-page .tf-history-list li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #app main.transfers-page .tf-history-list li .pill { grid-column: 2 / -1; justify-self: start; }
+}
+#app main.transfers-page .tf-hint-warn { margin: 10px 0 0; color: var(--ui-bad-text); font-weight: 600; }
+/* Входящий перевод от другого клиента — зелёный, как пополнение */
+#app main.history-page .tx-amount.tx-amount-in { color: var(--ui-ok-text); }
+/* Пять способов в один ряд, когда хватает места (на 1280 px 5×190 + 4×14 чуть не влезает) */
+@media (min-width: 1200px) {
+  #app main.transfers-page .tf-methods { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* ===================== Карты / «Мой банк» ===================== */
+#app main.mybank-page { max-width: 1240px; }
+#app main.mybank-page .mb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+#app main.mybank-page .mb-head p { margin: 6px 0 0; color: var(--ui-muted); font-size: 15px; }
+#app main.mybank-page .mb-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #e8b04a, #f3cb7a);
+  color: #3a2a05;
+  font: 700 15px var(--ui-font);
+  box-shadow: 0 8px 18px rgba(232, 176, 74, .28);
+  cursor: pointer;
+}
+#app main.mybank-page .mb-open svg { width: 20px; height: 20px; }
+#app main.mybank-page .mb-open:hover { filter: brightness(1.04); }
+#app main.mybank-page :is(button, .mb-tab):focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+
+/* Верхний ряд: баланс + карта */
+#app main.mybank-page .mb-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+#app main.mybank-page .mb-balance {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 260px;
+  padding: 28px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #0e2a78, #1b3fa8 55%, #2f5bea);
+  color: #fff;
+  box-shadow: 0 16px 34px rgba(14, 42, 120, .25);
+}
+#app main.mybank-page .mb-waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 45%; opacity: .35; pointer-events: none; }
+#app main.mybank-page .mb-balance > :not(.mb-waves) { position: relative; }
+#app main.mybank-page .mb-balance-head { display: flex; align-items: center; gap: 10px; font-size: 16px; color: rgba(255, 255, 255, .86); }
+#app main.mybank-page .mb-eye {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  cursor: pointer;
+}
+#app main.mybank-page .mb-eye svg { width: 20px; height: 20px; }
+#app main.mybank-page .mb-eye:focus-visible { outline-color: #fff; }
+#app main.mybank-page .mb-balance-amount { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -.5px; overflow-wrap: anywhere; }
+#app main.mybank-page .mb-balance-other { color: rgba(255, 255, 255, .78); font-size: 14px; }
+#app main.mybank-page .mb-balance-pill { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .16); font-size: 14px; font-weight: 500; }
+
+#app main.mybank-page .mb-card-box {
+  min-width: 0;
+  padding: 24px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--ui-card-shadow);
+}
+#app main.mybank-page .mb-card-empty { display: grid; align-content: center; justify-items: start; gap: 14px; color: var(--ui-muted); }
+#app main.mybank-page .mb-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+#app main.mybank-page .mb-tab {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-soft);
+  color: var(--ui-blue);
+  font: 600 15px var(--ui-font);
+  cursor: pointer;
+}
+#app main.mybank-page .mb-tab[aria-pressed="true"] { background: var(--ui-blue); color: #fff; }
+
+/* Визуальная карта */
+#app main.mybank-page .mb-vcard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: min(100%, 440px);
+  aspect-ratio: 1.75 / 1;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #10298a 0%, #2f5bea 68%, #e2b35c 100%);
+  color: #fff;
+  box-shadow: 0 14px 30px rgba(30, 50, 140, .28);
+}
+#app main.mybank-page .mb-vcard .od-vcard-waves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#app main.mybank-page .mb-vcard > :not(.od-vcard-waves) { position: relative; }
+#app main.mybank-page .mb-vcard-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#app main.mybank-page .mb-vcard-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; }
+#app main.mybank-page .mb-vcard-brand .orda-logo { width: 28px; height: 26px; fill: #e8b04a; }
+#app main.mybank-page .mb-vcard-kind { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-size: 13px; font-weight: 600; }
+#app main.mybank-page .mb-vcard-pan { font-size: 22px; font-weight: 600; letter-spacing: 2.5px; white-space: nowrap; }
+#app main.mybank-page .mb-vcard-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+#app main.mybank-page .mb-vcard-foot span { display: grid; gap: 2px; font-size: 14px; }
+#app main.mybank-page .mb-vcard-foot b { font-weight: 600; letter-spacing: .4px; }
+#app main.mybank-page .mb-vcard-foot i { font-size: 28px; font-weight: 800; font-style: italic; letter-spacing: -.5px; }
+#app main.mybank-page .mb-vcard.is-frozen { filter: saturate(.35); }
+#app main.mybank-page .mb-vcard-lock {
+  position: absolute !important;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  background: rgba(10, 20, 60, .58);
+  font-size: 18px;
+  font-weight: 700;
+}
+#app main.mybank-page .mb-vcard-lock svg { width: 30px; height: 30px; }
+#app main.mybank-page .mb-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+#app main.mybank-page .mb-card-actions button {
+  height: 52px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-btn2-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ui-blue);
+  font: 600 15px var(--ui-font);
+  cursor: pointer;
+}
+#app main.mybank-page .mb-card-actions button:hover:not(:disabled) { background: var(--ui-soft); }
+#app main.mybank-page .mb-card-actions button:disabled { color: #9aa6cc; cursor: not-allowed; }
+
+/* Быстрые действия */
+#app main.mybank-page .mb-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
+#app main.mybank-page .mb-qa {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--ui-card-shadow);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#app main.mybank-page .mb-qa:hover { box-shadow: 0 10px 28px rgba(30, 50, 120, .12); }
+#app main.mybank-page .mb-qa > span:last-child { display: grid; gap: 3px; }
+#app main.mybank-page .mb-qa strong { font-size: 15px; font-weight: 700; }
+#app main.mybank-page .mb-qa small { color: var(--ui-muted); font-size: 12px; }
+#app main.mybank-page .mb-qa-ic { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; }
+#app main.mybank-page .mb-qa-ic svg { width: 24px; height: 24px; }
+#app main.mybank-page .mb-qa-ic.tone-green { background: #e3f6ec; color: #1c6b45; }
+#app main.mybank-page .mb-qa-ic.tone-gold { background: #fff3dc; color: #b7791f; }
+
+/* Нижний ряд */
+#app main.mybank-page .mb-bottom { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+#app main.mybank-page .mb-panel { min-width: 0; padding: var(--ui-card-pad); border-radius: var(--ui-card-radius); background: #fff; box-shadow: var(--ui-card-shadow); }
+#app main.mybank-page .mb-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#app main.mybank-page .mb-panel-head h2 { margin: 0; font-size: 20px; }
+#app main.mybank-page .mb-panel-head:has(.mb-count) { justify-content: flex-start; }
+#app main.mybank-page .mb-count { min-width: 30px; padding: 2px 10px; border-radius: 999px; background: var(--ui-soft); color: var(--ui-blue); font-weight: 600; text-align: center; }
+#app main.mybank-page .mb-panel-sub { margin: -8px 0 6px; color: var(--ui-muted); font-size: 14px; }
+#app main.mybank-page .mb-link { padding: 0; border: 0; background: none; color: var(--ui-blue); font: 600 15px var(--ui-font); cursor: pointer; }
+#app main.mybank-page .mb-empty { margin: 0; color: var(--ui-muted); }
+#app main.mybank-page .mb-acc-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+#app main.mybank-page .mb-acc { border: 2px solid #e3e8f6; border-radius: 18px; background: #fff; }
+#app main.mybank-page .mb-acc.is-selected { border-color: var(--ui-blue); background: var(--ui-soft); }
+#app main.mybank-page .mb-acc-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 18px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#app main.mybank-page .mb-acc-ic { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: #2c3d7f; color: #fff; font-size: 13px; font-weight: 700; }
+#app main.mybank-page .mb-acc-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+#app main.mybank-page .mb-acc-text strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+#app main.mybank-page .mb-acc-text small { color: var(--ui-muted); font-size: 14px; }
+#app main.mybank-page .mb-acc-right { display: grid; justify-items: end; gap: 6px; }
+#app main.mybank-page .mb-acc-right b { font-size: 18px; font-weight: 700; white-space: nowrap; }
+#app main.mybank-page .mb-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+#app main.mybank-page .mb-pill.ok { background: var(--ui-ok-bg); color: var(--ui-ok-text); }
+#app main.mybank-page .mb-pill.bad { background: var(--ui-bad-bg); color: var(--ui-bad-text); }
+#app main.mybank-page .mb-acc-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px 82px; }
+#app main.mybank-page .mb-acc-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-btn2-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ui-blue);
+  font: 600 13px var(--ui-font);
+  cursor: pointer;
+}
+#app main.mybank-page .mb-acc-actions svg { width: 16px; height: 16px; }
+#app main.mybank-page .mb-acc-actions button:hover { background: var(--ui-soft); }
+#app main.mybank-page .mb-ops { margin: 0; padding: 0; list-style: none; }
+#app main.mybank-page .mb-ops li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ui-row-line); }
+#app main.mybank-page .mb-op-text { display: grid; gap: 2px; min-width: 0; }
+#app main.mybank-page .mb-op-text strong { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app main.mybank-page .mb-op-text small { color: var(--ui-muted); font-size: 14px; }
+#app main.mybank-page .mb-op-sum { font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#app main.mybank-page .mb-op-sum.in { color: var(--ui-ok-text); }
+
+@media (max-width: 999px) {
+  #app main.mybank-page .mb-top, #app main.mybank-page .mb-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  #app main.mybank-page .mb-open { width: 100%; justify-content: center; }
+  #app main.mybank-page .mb-balance { padding: 22px; min-height: 0; }
+  #app main.mybank-page .mb-balance-amount { font-size: 34px; }
+  #app main.mybank-page .mb-card-box, #app main.mybank-page .mb-panel { padding: 18px; }
+  #app main.mybank-page .mb-vcard { padding: 16px 18px; }
+  #app main.mybank-page .mb-vcard-pan { font-size: 17px; letter-spacing: 1.5px; }
+  #app main.mybank-page .mb-card-actions { gap: 8px; }
+  #app main.mybank-page .mb-card-actions button { font-size: 13px; }
+  #app main.mybank-page .mb-quick { gap: 12px; }
+  #app main.mybank-page .mb-qa { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; }
+  #app main.mybank-page .mb-acc-main { flex-wrap: wrap; }
+  #app main.mybank-page .mb-acc-right { justify-items: start; width: 100%; padding-left: 64px; }
+  #app main.mybank-page .mb-acc-actions { padding-left: 18px; }
+}
+#app main.mybank-page .mb-vcard-foot small { color: rgba(255, 255, 255, .86); font-size: 13px; }
+@media (max-width: 560px) {
+  #app main.mybank-page .mb-waves { height: 28%; }
 }

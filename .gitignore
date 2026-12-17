@@ -39,3 +39,7 @@ application-*-local.properties
 *.iml
 .DS_Store
 Thumbs.db
+
+ai-studio-import/
+graphify-out/
+screenshots/

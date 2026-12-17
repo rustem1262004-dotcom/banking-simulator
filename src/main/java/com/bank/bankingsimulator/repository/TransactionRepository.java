@@ -14,6 +14,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findTop50ByOrderByCreatedAtDesc();
 
+    // Исходящие переводы клиента, новые сверху: из них собираются «Недавние получатели».
+    @Query("select t from Transaction t where t.fromAccount.user.id = :userId and t.status = :status "
+            + "and t.type in :types order by t.createdAt desc, t.id desc")
+    List<Transaction> findOutgoingByUser(@Param("userId") Long userId,
+                                         @Param("types") List<com.bank.bankingsimulator.entity.TransactionType> types,
+                                         @Param("status") TransactionStatus status,
+                                         org.springframework.data.domain.Pageable page);
+
     boolean existsByCategoryId(Long categoryId);
 
     // РћРїРµСЂР°С†РёРё РІС‹Р±СЂР°РЅРЅРѕРіРѕ СЃС‡С‘С‚Р° Р·Р° РїРѕР»СѓРѕС‚РєСЂС‹С‚С‹Р№ РёРЅС‚РµСЂРІР°Р» [from, to).

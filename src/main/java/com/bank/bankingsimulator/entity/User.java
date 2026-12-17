@@ -75,6 +75,18 @@ public class User {
     @Column(length = 2)
     private String language = "en";
 
+    /** Телефон в формате +7XXXXXXXXXX; по нему ищется получатель перевода «По номеру телефона». */
+    @Column(unique = true, length = 16)
+    private String phone;
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
     @ColumnDefault("true")
     @Column(nullable = false)
     private boolean active = true;

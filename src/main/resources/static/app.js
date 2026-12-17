@@ -6,12 +6,16 @@
   // Единый формат денег во всём кабинете: «1 234,50 ₸». Счёт в другой валюте показывается своим знаком
   // («120,00 $»), чтобы доллары не выглядели как тенге. Меняет только отображение, данные не трогает.
   const MONEY_FORMATS = {};
-  const formatMoney = (amount, currency = "KZT") => {
+  const formatMoney = (amount, currency = "KZT", { whole = false } = {}) => {
     const code = String(currency || "KZT").toUpperCase();
     const value = Number(amount) || 0;
+    const key = whole ? code + ":whole" : code;
     try {
-      MONEY_FORMATS[code] ||= new Intl.NumberFormat("ru-RU", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" });
-      return MONEY_FORMATS[code].format(value);
+      MONEY_FORMATS[key] ||= new Intl.NumberFormat("ru-RU", {
+        style: "currency", currency: code, currencyDisplay: "narrowSymbol",
+        ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
+      });
+      return MONEY_FORMATS[key].format(value);
     } catch {
       // Неизвестный код валюты: число в том же формате и буквенный код.
       return MONEY_FORMATS.KZT ? MONEY_FORMATS.KZT.format(value).replace("₸", code.replace(/[^A-Z]/g, "")) : String(value);
@@ -46,7 +50,8 @@
 
   let authMode = "login";
   let transferMode = "own";
-  let balanceVisible = true;
+  const BALANCE_KEY = "orda.balanceHidden";
+  let balanceVisible = (() => { try { return localStorage.getItem(BALANCE_KEY) !== "1"; } catch { return true; } })();
   let filters = { type: "All", from: "", to: "", min: "", max: "" };
   let page = 0;
   let statementId = "";
@@ -118,6 +123,9 @@
       currency: x.currency,
       balance: Number(x.balance),
       status: x.status || "Active",
+      cardLast4: x.cardLast4 || "",
+      cardExpiry: x.cardExpiry || "",
+      kind: x.kind || "CURRENT",
     }));
     state.categories = categories;
     const historyLists = await Promise.all(
@@ -143,6 +151,8 @@
           status: T(t.status),
           category: t.categoryName || "-",
           description: t.description || "",
+          fromNo: t.fromAccountNumber || "",
+          toNo: t.toAccountNumber || "",
         };
       })
       .sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -308,6 +318,7 @@
     if (state.route === "reports") await loadReport();
     else if (state.route === "budget") await loadBudget();
     else if (state.route === "statement" || state.route === "preview") await loadStatement();
+    else if (state.route === "transfer") await loadTransferData();
   }
 
   const acc = x => state.accounts.find(a => a.id === String(x));
@@ -367,7 +378,7 @@
     );
   };
 
-  const txAccounts = t => (t.type === "Transfer" ? `${esc(no(t.from))} > ${esc(no(t.to))}` : esc(no(t.from || t.to)));
+  const txAccounts = t => (t.type === "Transfer" ? `${esc(t.fromNo || no(t.from))} > ${esc(t.toNo || no(t.to))}` : esc(no(t.from || t.to)));
   const langBtns = () => ["RU", "KZ", "EN"].map(l => `<button type="button" data-lang="${l}" class="${state.lang === l ? "active" : ""}" aria-pressed="${state.lang === l}">${l}</button>`).join("");
 
   // Единый набор контурных иконок 24×24 (обводка 1.7).
@@ -577,7 +588,7 @@
       location.assign(INVEST_URL);
       return;
     }
-    const views = { accounts, branches, lending, transfer: superTransfer, reports, budget, history, statement, services, mybank: myBankPage, about: javaPageView, offers: javaPageView, rates: javaPageView, savings, topup: topUpPage, cash: cashPage, payments: paymentsPage };
+    const views = { accounts, branches, lending, transfer: transfersPage, reports, budget, history, statement, services, mybank: myBankPage, about: javaPageView, offers: javaPageView, rates: javaPageView, savings, topup: topUpPage, cash: cashPage, payments: paymentsPage };
     if (!isAdmin && !views[state.route]) state.route = "accounts";
     $("#app").innerHTML = appShell(isAdmin ? adminPanel() : views[state.route]());
     bindCommon();
@@ -912,10 +923,10 @@
           <span class="od-vcard-tag">${blocked ? t("Заблокирована", "Бұғатталған", "Blocked") : t("Виртуальная карта", "Виртуалды карта", "Virtual card")}</span>
         </div>
         <div class="od-vcard-pan">
-          <span class="od-pan">**** **** **** ${esc(last4(card.no))}</span>${navIcon("contactless")}
+          <span class="od-pan">**** **** **** ${esc(card.cardLast4 || last4(card.no))}</span>${navIcon("contactless")}
         </div>
         <div class="od-vcard-foot">
-          <span class="od-vcard-name">12/28</span>${switcher}<b>VISA</b>
+          <span class="od-vcard-name">${esc(card.cardExpiry || "")}</span>${switcher}<b>VISA</b>
         </div>
       </article>` : `
       <article class="od-vcard od-vcard-empty">
@@ -945,7 +956,6 @@
           ${qa('data-route="payments" data-provider="Mobile phone"', "phone", "blue", t("Пополнить<br>телефон", "Телефонды<br>толықтыру", "Top up<br>phone"))}
           ${qa('data-route="payments" data-provider="Education"', "cap", "coral", t("Оплатить<br>обучение", "Оқуға<br>төлеу", "Pay for<br>education"))}
           ${qa('data-route="payments" data-provider="Utilities"', "doc", "blue", t("Оплатить<br>услуги", "Қызметтерге<br>төлеу", "Pay<br>bills"))}
-          ${qa('data-qr', "qr", "blue", t("Оплата<br>по QR", "QR<br>төлемі", "Pay<br>by QR"))}
           ${qa('data-route="services"', "plus", "blue", t("Ещё", "Тағы", "More"))}
         </div>
       </section>`;
@@ -1053,7 +1063,8 @@
       [t("Банк", "Банк", "Bank"), "ORDA Bank"],
       [t("Владелец", "Иесі", "Holder"), state.session.name],
       [t("Номер счёта", "Шот нөмірі", "Account number"), card.no],
-      [t("Карта", "Карта", "Card"), `**** **** **** ${last4(card.no)}`],
+      [t("Карта", "Карта", "Card"), `**** **** **** ${card.cardLast4 || last4(card.no)}`],
+      [t("Срок действия", "Жарамдылық мерзімі", "Expiry"), card.cardExpiry || "—"],
       [t("Название счёта", "Шот атауы", "Account name"), card.name],
       [t("Валюта", "Валюта", "Currency"), card.currency],
       [t("Статус", "Мәртебе", "Status"), card.status === "Active" ? t("Активна", "Белсенді", "Active") : t("Заблокирована", "Бұғатталған", "Blocked")],
@@ -1076,7 +1087,7 @@
     const blocked = card.status !== "Active";
     openModal(`<div class="modalhead"><h2>${t("Заморозка карты", "Картаны тоқтату", "Freeze card")}</h2><button type="button" class="close modal-close" aria-label="${t("Закрыть", "Жабу", "Close")}">×</button></div>
       <div class="od-freeze ${blocked ? "is-blocked" : ""}">
-        <p class="od-freeze-status">${navIcon(blocked ? "lock" : "card")} <span>${t("Карта", "Карта", "Card")} **** ${esc(last4(card.no))}: <b>${blocked
+        <p class="od-freeze-status">${navIcon(blocked ? "lock" : "card")} <span>${t("Карта", "Карта", "Card")} **** ${esc(card.cardLast4 || last4(card.no))}: <b>${blocked
           ? t("заблокирована", "бұғатталған", "blocked") : t("активна", "белсенді", "active")}</b></span></p>
         <p>${blocked
           ? t("Карту заблокировал банк. Операции по ней недоступны. Чтобы разблокировать карту, обратитесь в отделение.",
@@ -1109,8 +1120,147 @@
     return `<div class="flow-head"><button type="button" data-route="accounts" class="flow-back">←</button><div><span>${esc(kicker)}</span><h1>${esc(title)}</h1><p>${esc(text)}</p></div></div>`;
   }
 
+  // ===== «Карты» / «Мой банк» =====
+  // Выбранный во вкладках счёт; с ним работают карта, быстрые действия и последние операции.
+  let myBankId = "";
+  // Заморозка карты пока только на фронтенде: на сервере нет эндпоинта, выбор хранится в браузере.
+  const FROZEN_KEY = "orda.frozenCards";
+  const frozenCards = () => {
+    try { return new Set(JSON.parse(localStorage.getItem(FROZEN_KEY) || "[]").map(String)); } catch { return new Set(); }
+  };
+  const setFrozen = (id, frozen) => {
+    const set = frozenCards();
+    if (frozen) set.add(String(id)); else set.delete(String(id));
+    try { localStorage.setItem(FROZEN_KEY, JSON.stringify([...set])); } catch {}
+  };
+  const myBankAccount = () => acc(myBankId) || state.accounts[0] || null;
+
+  // «2 активных счёта», «5 активных счетов», «1 активный счёт».
+  function activeAccountsText(n) {
+    const mod10 = n % 10, mod100 = n % 100;
+    const ru = mod10 === 1 && mod100 !== 11 ? "активный счёт"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? "активных счёта" : "активных счетов";
+    return creditText(`${n} ${ru}`, `${n} белсенді шот`, `${n} active account${n === 1 ? "" : "s"}`);
+  }
+
+  // Имя на карте: «АЙГЕРИМ С.» — имя и первая буква фамилии.
+  const cardHolder = () => {
+    const parts = String(state.session?.name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "ORDA CLIENT";
+    return (parts.length > 1 ? `${parts[0]} ${parts[1][0]}.` : parts[0]).toUpperCase();
+  };
+
+  const MB_WAVES = `<svg class="mb-waves" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 150C120 95 230 185 360 130S540 70 600 95V200H0Z" fill="#e8b04a"/>
+      <path d="M0 175C140 130 250 205 390 160S560 120 600 140V200H0Z" fill="#f3cb7a"/>
+    </svg>`;
+
   function myBankPage() {
-    return `<main class="super-page flow-page">${flowHeader("ORDA BANK", "My bank", "Accounts, balances and everyday operations")}<section class="mybank-summary"><span>Total balance</span><strong class="money">${totals()}</strong><button type="button" data-action="new-account">+ Open account</button></section><section class="product-list"><div class="flow-section-title"><h2>My accounts</h2><span>${state.accounts.length}</span></div>${state.accounts.length ? state.accounts.map(a => `<article class="product-account"><div class="product-account-logo">${esc(a.currency)}</div><div><strong>${esc(a.name)}</strong><small>Account •••• ${esc(String(a.no).slice(-4))}</small></div><b class="money">${formatMoney(a.balance, a.currency)}</b>${badge(a.status)}<div class="product-account-actions"><button type="button" data-route="topup" data-source-id="${esc(a.id)}">Top up</button><button type="button" data-route="transfer" data-source-id="${esc(a.id)}">Transfer</button><button type="button" data-route="cash" data-source-id="${esc(a.id)}">Cash withdrawal</button><button type="button" data-route="statement" data-source-id="${esc(a.id)}">Statement</button></div></article>`).join("") : '<div class="empty-row">No accounts yet</div>'}</section></main>`;
+    const t = creditText;
+    const hidden = !balanceVisible;
+    const active = state.accounts.filter(a => a.status === "Active");
+    const currencies = [...new Set(state.accounts.map(a => a.currency))];
+    const primary = currencies.includes("KZT") ? "KZT" : (currencies[0] || "KZT");
+    const sumOf = code => state.accounts.filter(a => a.currency === code).reduce((s, a) => s + Number(a.balance), 0);
+    const others = currencies.filter(c => c !== primary).map(c => formatMoney(sumOf(c), c));
+    const mask = "•••••••";
+    const symbol = formatMoney(0, primary).replace(/[\d\s,.  ]/g, "");
+
+    const balance = `<article class="mb-balance">
+        ${MB_WAVES}
+        <div class="mb-balance-head"><span>${t("Общий баланс", "Жалпы қалдық", "Total balance")}</span>
+          <button type="button" class="balance-toggle mb-eye" aria-pressed="${hidden}"
+            aria-label="${hidden ? t("Показать баланс", "Қалдықты көрсету", "Show balance") : t("Скрыть баланс", "Қалдықты жасыру", "Hide balance")}">${hidden ? EYE_OFF : EYE_ON}</button></div>
+        <strong class="mb-balance-amount">${hidden ? `${mask} ${esc(symbol)}` : formatMoney(sumOf(primary), primary)}</strong>
+        ${others.length ? `<small class="mb-balance-other">${hidden ? mask : others.map(esc).join(" · ")}</small>` : ""}
+        <span class="mb-balance-pill">${activeAccountsText(active.length)} · ${esc([...new Set(active.map(a => a.currency))].join(", ") || primary)}</span>
+      </article>`;
+
+    const sel = myBankAccount();
+    let cardBox;
+    if (!sel) {
+      cardBox = `<article class="mb-card-box mb-card-empty">
+          <p>${t("У вас пока нет счетов. Откройте счёт — к нему выпустим виртуальную карту.",
+            "Сізде әлі шот жоқ. Шот ашыңыз — оған виртуалды карта шығарамыз.",
+            "You have no accounts yet. Open an account to get a virtual card.")}</p>
+          <button type="button" class="mb-open" data-action="new-account">${lineIcon("plus")}${t("Открыть счёт", "Шот ашу", "Open account")}</button>
+        </article>`;
+    } else {
+      const frozen = frozenCards().has(sel.id);
+      const blocked = sel.status !== "Active";
+      const tabs = state.accounts.map(a => `<button type="button" class="mb-tab" data-mybank-account="${esc(a.id)}" aria-pressed="${a.id === sel.id}">${esc(a.name)}</button>`).join("");
+      const kind = sel.kind === "SAVINGS" ? t("Накопительный", "Жинақ", "Savings") : t("Виртуальная", "Виртуалды", "Virtual");
+      const state_ = blocked ? t("Карта заблокирована банком", "Картаны банк бұғаттады", "Card blocked by the bank")
+        : frozen ? t("Карта заморожена", "Карта тоқтатылды", "Card frozen") : "";
+      cardBox = `<article class="mb-card-box">
+          <div class="mb-tabs" role="group" aria-label="${t("Выбор счёта", "Шотты таңдау", "Choose account")}">${tabs}</div>
+          <div class="mb-vcard ${frozen || blocked ? "is-frozen" : ""}" role="img"
+            aria-label="${t("Карта ORDA Visa", "ORDA Visa картасы", "ORDA Visa card")} •••• ${esc(sel.cardLast4 || last4(sel.no))}${state_ ? ". " + state_ : ""}">
+            ${CARD_WAVES}
+            <div class="mb-vcard-top"><span class="mb-vcard-brand">${ORDA_LOGO}<b>ORDA</b></span><span class="mb-vcard-kind">${kind}</span></div>
+            <div class="mb-vcard-pan">•••• •••• •••• ${esc(sel.cardLast4 || last4(sel.no))}</div>
+            <div class="mb-vcard-foot"><span><b>${esc(cardHolder())}</b><small>${esc(sel.cardExpiry || "—")}</small></span><i>VISA</i></div>
+            ${state_ ? `<div class="mb-vcard-lock">${lineIcon(blocked ? "lock" : "snow")}<span>${state_}</span></div>` : ""}
+          </div>
+          <div class="mb-card-actions">
+            <button type="button" data-mybank-freeze ${blocked ? "disabled" : ""}>${frozen ? t("Разморозить", "Қайта қосу", "Unfreeze") : t("Заморозить", "Тоқтату", "Freeze")}</button>
+            <button type="button" data-route="budget" title="${t("Лимиты расходов по категориям", "Санаттар бойынша шығыс лимиттері", "Spending limits by category")}">${t("Лимиты", "Лимиттер", "Limits")}</button>
+            <button type="button" data-mybank-details>${t("Реквизиты", "Деректемелер", "Details")}</button>
+          </div>
+        </article>`;
+    }
+
+    const src = sel ? `data-source-id="${esc(sel.id)}"` : "";
+    const quick = `<section class="mb-quick">
+        <button type="button" class="mb-qa" data-route="topup" ${src}><span class="mb-qa-ic tone-green">${lineIcon("plus")}</span>
+          <span><strong>${t("Пополнить", "Толықтыру", "Top up")}</strong><small>${t("Мгновенно, с карты", "Лезде, картадан", "Instantly, from a card")}</small></span></button>
+        <button type="button" class="mb-qa" data-route="cash" ${src}><span class="mb-qa-ic tone-gold">${lineIcon("cash")}</span>
+          <span><strong>${t("Снятие наличных", "Қолма-қол ақша алу", "Cash withdrawal")}</strong><small>${t("В банкомате или кассе", "Банкоматта немесе кассада", "At an ATM or cash desk")}</small></span></button>
+      </section>`;
+
+    const accountsList = state.accounts.map(a => {
+      const statusPill = a.status === "Active"
+        ? `<span class="mb-pill ok">${t("Активен", "Белсенді", "Active")}</span>`
+        : `<span class="mb-pill bad">${t("Заблокирован", "Бұғатталған", "Blocked")}</span>`;
+      return `<li class="mb-acc ${sel && a.id === sel.id ? "is-selected" : ""}">
+          <button type="button" class="mb-acc-main" data-mybank-account="${esc(a.id)}" aria-pressed="${!!sel && a.id === sel.id}">
+            <span class="mb-acc-ic">${esc(a.currency)}</span>
+            <span class="mb-acc-text"><strong>${esc(a.name)}</strong><small>${t("Счёт", "Шот", "Account")} •••• ${esc(last4(a.no))}</small></span>
+            <span class="mb-acc-right"><b>${formatMoney(a.balance, a.currency)}</b>${statusPill}</span>
+          </button>
+          <div class="mb-acc-actions">
+            <button type="button" data-route="transfer" data-source-id="${esc(a.id)}">${lineIcon("transfer")}${t("Перевод", "Аударым", "Transfer")}</button>
+            <button type="button" data-route="statement" data-source-id="${esc(a.id)}">${lineIcon("doc")}${t("Выписка", "Үзінді", "Statement")}</button>
+          </div>
+        </li>`;
+    }).join("");
+
+    const typeLabel = tx => ({
+      Deposit: t("Пополнение", "Толықтыру", "Top up"),
+      Withdrawal: t("Платёж", "Төлем", "Payment"),
+      Transfer: t("Перевод", "Аударым", "Transfer"),
+    })[tx.type] || txTypeLabel(tx.type);
+    const ops = sel ? state.transactions.filter(x => x.from === sel.id || x.to === sel.id).slice(0, 4).map(x => {
+      const incoming = x.to === sel.id && x.from !== sel.id;
+      return `<li><span class="mb-op-text"><strong>${esc(x.description || typeLabel(x))}</strong><small>${esc(relDate(x.date))}</small></span>
+          <b class="mb-op-sum ${incoming ? "in" : ""}">${incoming ? "+" : "−"} ${formatMoney(x.amount, cur(x))}</b></li>`;
+    }).join("") : "";
+
+    return `<main class="super-page mybank-page">
+      <div class="mb-head"><div><h1>${t("Мой банк", "Менің банкім", "My bank")}</h1>
+        <p>${t("Счета, карты и ежедневные операции в одном месте", "Шоттар, карталар және күнделікті операциялар бір жерде", "Accounts, cards and everyday operations in one place")}</p></div>
+        <button type="button" class="mb-open" data-action="new-account">${lineIcon("plus")}${t("Открыть счёт", "Шот ашу", "Open account")}</button></div>
+      <section class="mb-top">${balance}${cardBox}</section>
+      ${quick}
+      <section class="mb-bottom">
+        <article class="mb-panel"><div class="mb-panel-head"><h2>${t("Мои счета", "Менің шоттарым", "My accounts")}</h2><span class="mb-count">${state.accounts.length}</span></div>
+          ${accountsList ? `<ul class="mb-acc-list">${accountsList}</ul>` : `<p class="mb-empty">${t("Счетов пока нет", "Әзірге шот жоқ", "No accounts yet")}</p>`}</article>
+        <article class="mb-panel"><div class="mb-panel-head"><h2>${t("Последние операции", "Соңғы операциялар", "Recent transactions")}</h2>
+            <button type="button" class="mb-link" data-route="history">${t("Все", "Барлығы", "All")}</button></div>
+          ${sel ? `<p class="mb-panel-sub">${t("Счёт", "Шот", "Account")} •••• ${esc(last4(sel.no))}</p>` : ""}
+          ${ops ? `<ul class="mb-ops">${ops}</ul>` : `<p class="mb-empty">${t("По этому счёту операций пока нет", "Бұл шот бойынша әзірге операция жоқ", "No transactions on this account yet")}</p>`}</article>
+      </section>
+    </main>`;
   }
 
   function topUpPage() {
@@ -1131,6 +1281,9 @@
     wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a4.8 4.8 0 0 1 6.4 0"/><circle cx="12" cy="19.3" r=".8"/>',
     arrowIn: '<path d="M12 4v12M6.5 10.5 12 16l5.5-5.5"/><path d="M5 20h14"/>',
     arrowOut: '<path d="M12 20V8M6.5 13.5 12 8l5.5 5.5"/><path d="M5 4h14"/>',
+    swapV: '<path d="M8 20V4M4.5 7.5 8 4l3.5 3.5"/><path d="M16 4v16M12.5 16.5 16 20l3.5-3.5"/>',
+    cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+    shield: '<path d="M12 3 5 6v5.5c0 4.3 2.9 7.7 7 9.5 4.1-1.8 7-5.2 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
   });
   // Линейная иконка 1.8 px со скруглёнными концами; цвет берётся из currentColor.
   const lineIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.receipt}</svg>`;
@@ -1162,7 +1315,8 @@
   }
 
   function newModal() {
-    openModal(`<div class="modalhead"><h2>Create new account</h2><button type="button" class="close modal-close">×</button></div><form id="newform"><label class="field"><span>Account name</span><input name="name" required></label><label class="field"><span>Currency</span><select name="currency"><option>KZT</option><option>USD</option><option>EUR</option></select></label><label class="field"><span>Initial deposit</span><input name="balance" type="number" min="0" step=".01" value="0.00" required><small class="help">Optional. Must be 0 or more</small></label><div id="newerror"></div><div class="modalactions"><button type="button" class="btn modal-close">Cancel</button><button class="btn primary">Create account</button></div></form>`);
+    const t = creditText;
+    openModal(`<div class="modalhead"><h2>${t("Открыть новый счёт", "Жаңа шот ашу", "Open a new account")}</h2><button type="button" class="close modal-close" aria-label="${t("Закрыть", "Жабу", "Close")}">×</button></div><form id="newform"><label class="field"><span>${t("Название счёта", "Шот атауы", "Account name")}</span><input name="name" required placeholder="${t("Например, Копилка", "Мысалы, Жинақ", "For example, Savings")}"></label><label class="field"><span>${t("Валюта", "Валюта", "Currency")}</span><select name="currency"><option>KZT</option><option>USD</option><option>EUR</option></select></label><label class="field"><span>${t("Первоначальный взнос", "Бастапқы жарна", "Initial deposit")}</span><input name="balance" type="number" min="0" step=".01" value="0.00" required><small class="help">${t("Необязательно. Значение должно быть 0 или больше", "Міндетті емес. Мәні 0 немесе одан көп болуы керек", "Optional. Must be 0 or more")}</small></label><div id="newerror"></div><div class="modalactions"><button type="button" class="btn modal-close">${t("Отмена", "Болдырмау", "Cancel")}</button><button class="btn primary">${t("Открыть счёт", "Шот ашу", "Open account")}</button></div></form>`);
     $("#newform").onsubmit = async e => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
@@ -1175,7 +1329,7 @@
         await loadCustomer();
         $("#modal").innerHTML = "";
         render();
-        toast("Account created");
+        toast(t("Счёт открыт", "Шот ашылды", "Account opened"));
       } catch (x) {
         $("#newerror").innerHTML = `<p class="error">${esc(x.message)}</p>`;
       }
@@ -1215,9 +1369,20 @@
     });
   }
 
-  const TX_ICONS = { Deposit: "arrowIn", Withdrawal: "arrowOut", Transfer: "transfer" };
+  const TX_ICONS = { Deposit: "arrowIn", Withdrawal: "arrowOut", Transfer: "transfer", External_transfer: "bank", Fee: "receipt" };
+  // Новые типы с сервера (EXTERNAL_TRANSFER, FEE) подписываем сами; остальные переводит i18n.
+  const txTypeLabel = type => ({
+    External_transfer: creditText("Перевод в другой банк", "Басқа банкке аударым", "Transfer to another bank"),
+    Fee: creditText("Комиссия", "Комиссия", "Fee"),
+  }[type] || type);
   const shortTxId = id => (String(id).length > 8 ? String(id).slice(0, 8) + "…" : String(id));
-  const txSign = type => (type === "Deposit" ? "+" : type === "Withdrawal" ? "−" : "");
+  const txSign = type => (type === "Deposit" ? "+" : ["Withdrawal", "External_transfer", "Fee"].includes(type) ? "−" : "");
+  // Перевод: «−» если ушёл к другому клиенту, «+» если пришёл от другого, без знака — между своими счетами.
+  const txDirection = t => {
+    if (t.type !== "Transfer") return txSign(t.type);
+    const mine = id => state.accounts.some(a => a.id === id);
+    return mine(t.from) && !mine(t.to) ? "−" : !mine(t.from) && mine(t.to) ? "+" : "";
+  };
   const txStatusPill = status => {
     const kind = status === "Completed" ? "ok" : /pend|process/i.test(status) ? "wait" : "bad";
     const label = status === "Completed" ? creditText("Выполнено", "Орындалды", "Completed")
@@ -1231,7 +1396,7 @@
         ? list
             .map(
               t =>
-                `<tr><td><button type="button" class="tx-id" data-copy="${esc(t.id)}" title="${esc(t.id)}">${esc(shortTxId(t.id))}</button></td><td class="tx-date">${date(t.date)}</td><td><span class="tx-type tx-type-${esc(String(t.type).toLowerCase())}">${lineIcon(TX_ICONS[t.type] || "receipt")}<span>${esc(t.type)}</span></span></td><td>${txAccounts(t)}</td><td class="num tx-amount tx-amount-${esc(String(t.type).toLowerCase())}">${txSign(t.type)}${formatMoney(t.amount, cur(t))}</td><td>${txStatusPill(t.status)}</td><td>${t.category && t.category !== "-" ? esc(t.category) : '<span class="tx-none">—</span>'}</td></tr>`
+                `<tr><td><button type="button" class="tx-id" data-copy="${esc(t.id)}" title="${esc(t.id)}">${esc(shortTxId(t.id))}</button></td><td class="tx-date">${date(t.date)}</td><td><span class="tx-type tx-type-${esc(String(t.type).toLowerCase())}">${lineIcon(TX_ICONS[t.type] || "receipt")}<span>${esc(txTypeLabel(t.type))}</span></span></td><td>${txAccounts(t)}</td><td class="num tx-amount tx-amount-${esc(String(t.type).toLowerCase())}${txDirection(t) === "+" ? " tx-amount-in" : ""}">${txDirection(t)}${formatMoney(t.amount, cur(t))}</td><td>${txStatusPill(t.status)}</td><td>${t.category && t.category !== "-" ? esc(t.category) : '<span class="tx-none">—</span>'}</td></tr>`
             )
             .join("")
         : '<tr><td colspan="7" class="muted">No transactions found</td></tr>'
@@ -1241,29 +1406,250 @@
   function history() {
     const all = txFilter();
     const list = all.slice(page * 8, page * 8 + 8);
-    return `<main class="page history-page"><div class="heading"><h1>History</h1><button type="button" class="btn secondary" data-route="statement">Account statement</button></div><section class="card pad"><h2>Transaction history</h2><form id="filters" class="filters"><label class="field"><span>Type</span><select name="type"><option ${filters.type === "All" ? "selected" : ""}>All</option><option ${filters.type === "Transfer" ? "selected" : ""}>Transfer</option><option ${filters.type === "Deposit" ? "selected" : ""}>Deposit</option><option ${filters.type === "Withdrawal" ? "selected" : ""}>Withdrawal</option></select></label><label class="field"><span>Date from</span><input name="from" type="date" value="${esc(filters.from || "")}"></label><label class="field"><span>Date to</span><input name="to" type="date" value="${esc(filters.to || "")}"></label><label class="field"><span>Amount min</span><input name="min" type="number" step=".01" placeholder="0.00" value="${esc(filters.min || "")}"></label><label class="field"><span>Amount max</span><input name="max" type="number" step=".01" placeholder="Any" value="${esc(filters.max || "")}"></label><button class="btn primary">Search</button><button type="reset" class="btn ghost">Reset</button></form>${txTable(
+    return `<main class="page history-page"><div class="heading"><h1>History</h1><button type="button" class="btn secondary" data-route="statement">Account statement</button></div><section class="card pad"><h2>Transaction history</h2><form id="filters" class="filters"><label class="field"><span>Type</span><select name="type"><option ${filters.type === "All" ? "selected" : ""}>All</option><option ${filters.type === "Transfer" ? "selected" : ""}>Transfer</option><option ${filters.type === "Deposit" ? "selected" : ""}>Deposit</option><option ${filters.type === "Withdrawal" ? "selected" : ""}>Withdrawal</option><option value="External_transfer" ${filters.type === "External_transfer" ? "selected" : ""}>${txTypeLabel("External_transfer")}</option><option value="Fee" ${filters.type === "Fee" ? "selected" : ""}>${txTypeLabel("Fee")}</option></select></label><label class="field"><span>Date from</span><input name="from" type="date" value="${esc(filters.from || "")}"></label><label class="field"><span>Date to</span><input name="to" type="date" value="${esc(filters.to || "")}"></label><label class="field"><span>Amount min</span><input name="min" type="number" step=".01" placeholder="0.00" value="${esc(filters.min || "")}"></label><label class="field"><span>Amount max</span><input name="max" type="number" step=".01" placeholder="Any" value="${esc(filters.max || "")}"></label><button class="btn primary">Search</button><button type="reset" class="btn ghost">Reset</button></form>${txTable(
       list
     )}<div class="pager"><span class="note">Showing ${list.length ? page * 8 + 1 : 0}-${Math.min(page * 8 + 8, all.length)} of ${all.length}</span><div class="buttons"><button type="button" id="prev" class="btn" ${page === 0 ? "disabled" : ""}>Previous</button><button type="button" id="next" class="btn" ${(page + 1) * 8 >= all.length ? "disabled" : ""}>Next</button></div></div></section></main>`;
   }
 
-  function superTransfer() {
-    const from = state.fromId && acc(state.fromId) ? state.fromId : (state.accounts[0]?.id || "");
-    const target = state.accounts.find(a => a.id !== from)?.id || "";
-    state.fromId = from;
-    const history = state.transactions.filter(t => t.type === "Transfer").slice(0, 20);
-    const tabs = `<div class="transfer-tabs"><button type="button" data-transfer-mode="own" class="${transferMode === "own" ? "active" : ""}">Transfer</button><button type="button" data-transfer-mode="history" class="${transferMode === "history" ? "active" : ""}">History</button></div>`;
-    const methods = `<div class="transfer-methods"><button type="button" data-transfer-mode="own" class="${transferMode === "own" ? "active" : ""}"><span>⇄</span><strong>Between my accounts</strong><small>Instantly, no fee</small></button><button type="button" data-transfer-mode="orda" class="${transferMode === "orda" ? "active" : ""}"><span>O</span><strong>ORDA client</strong><small>By account number</small></button></div>`;
-    let body;
-    if (transferMode === "history") {
-      body = `<section class="transfer-history"><div class="transfer-history-head"><h2>Transfer history</h2><span>${history.length} operations</span></div>${history.length ? history.map(t => `<div class="history-transfer"><span class="tx-symbol">↗</span><span><strong>${esc(t.description || "Transfer")}</strong><small>${date(t.date)} · ${esc(no(t.from))} → ${esc(no(t.to))}</small></span><b class="money">−${formatMoney(t.amount, cur(t))}</b>${badge(t.status)}</div>`).join("") : '<div class="empty-row">No transactions found</div>'}</section>`;
-    } else if (transferMode === "orda") {
-      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">TRANSFER TO ORDA CLIENT</span><h2>Recipient details</h2><div id="recipientTransferError"></div><form id="recipientTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>Recipient account number</span><input name="recipient" placeholder="Enter full ORDA account number" required></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><label class="field"><span>Message (optional)</span><input name="description" maxlength="140" placeholder="For example: Lunch"></label><div class="transfer-summary"><span>Fee</span><b>${formatMoney(0, acc(from)?.currency)}</b></div><button class="btn primary full">Continue</button></form></div><aside class="transfer-note"><span>✓</span><div><strong>Secure ORDA transfer</strong><p>The recipient is found by an exact account number. Currency, account status and available balance are checked by the Java server.</p></div></aside></section>`;
-    } else {
-      body = `<section class="transfer-workspace"><div class="transfer-form-card"><span class="form-kicker">BETWEEN MY ACCOUNTS</span><h2>Move your money</h2><div id="ownTransferError"></div><form id="ownTransferForm"><label class="field"><span>From account</span><select name="from">${accountOptions(from)}</select></label><label class="field"><span>To account</span><select name="to">${accountOptions(target, from)}</select></label><label class="field"><span>Amount</span><div class="money-input"><input name="amount" type="number" min=".01" step=".01" placeholder="0.00" required><b>${esc(acc(from)?.currency || "KZT")}</b></div></label><div class="transfer-summary"><span>Available</span><b>${formatMoney(acc(from)?.balance, acc(from)?.currency || "KZT")}</b><span>Fee</span><b>${formatMoney(0, acc(from)?.currency)}</b></div><button class="btn primary full">Transfer</button></form></div><aside class="transfer-note"><span>⇄</span><div><strong>Between your accounts</strong><p>The transfer is completed immediately. Source and destination accounts must use the same currency.</p></div></aside></section>`;
-    }
-    return `<main class="super-page transfer-super"><div class="transfer-page-head"><div><span>ORDA TRANSFERS</span><h1>Transfers</h1><p>Choose a method and complete the operation securely.</p></div>${tabs}</div>${transferMode === "history" ? "" : methods}${body}</main>`;
+  // ---------- Переводы: пять способов, сводка с комиссией от сервера ----------
+  const TRANSFER_METHODS = ["own", "phone", "card", "account", "external"];
+  const TRANSFER_API = { own: "OWN", phone: "PHONE", card: "CARD", account: "ACCOUNT", external: "EXTERNAL" };
+  // Состояние формы живёт между перерисовками: смена способа или счёта не стирает сумму и получателя.
+  const tf = { method: "own", toId: "", recipient: { phone: "", card: "", account: "", external: "" }, amount: "", description: "" };
+  let transferData = { recent: [], tariffs: [] };
+  let feeRevision = 0;
+  let transferBusy = false;
+
+  async function loadTransferData() {
+    const [recent, tariffs] = await Promise.all([
+      api("/api/transfers/recent").catch(() => []),
+      api("/api/transfers/tariffs").catch(() => []),
+    ]);
+    transferData = { recent: recent || [], tariffs: tariffs || [] };
   }
 
+  const groupCard = value => String(value || "").replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+  const percentText = value => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value) + "%";
+  const transferTariff = id => transferData.tariffs.find(x => x.method === TRANSFER_API[id]);
+
+  function transferMethodInfo(id) {
+    const t = creditText;
+    const external = transferTariff("external");
+    return {
+      own: {
+        icon: "transfer", tone: "blue",
+        title: t("Между своими счетами", "Өз шоттарым арасында", "Between my accounts"),
+        sub: t("Мгновенно между вашими счетами", "Шоттарыңыз арасында лезде", "Instantly between your accounts"),
+        heading: t("Перевод между своими счетами", "Өз шоттарым арасында аудару", "Transfer between my accounts"),
+      },
+      phone: {
+        icon: "phone", tone: "green", inputmode: "tel", placeholder: "+7 7__ ___ __ __",
+        title: t("По номеру телефона", "Телефон нөмірі бойынша", "By phone number"),
+        sub: t("Клиенту ORDA по номеру телефона", "ORDA клиентіне телефон нөмірі бойынша", "To an ORDA client by phone number"),
+        heading: t("Перевод по номеру телефона", "Телефон нөмірі бойынша аудару", "Transfer by phone number"),
+        label: t("Номер телефона получателя", "Алушының телефон нөмірі", "Recipient's phone number"),
+        hint: t("Получатель должен быть клиентом ORDA Digital", "Алушы ORDA Digital клиенті болуы керек", "The recipient must be an ORDA Digital client"),
+      },
+      card: {
+        icon: "card", tone: "gold", inputmode: "numeric", placeholder: "0000 0000 0000 0000",
+        title: t("По номеру карты", "Карта нөмірі бойынша", "By card number"),
+        sub: t("Клиенту ORDA по номеру карты", "ORDA клиентіне карта нөмірі бойынша", "To an ORDA client by card number"),
+        heading: t("Перевод по номеру карты", "Карта нөмірі бойынша аудару", "Transfer by card number"),
+        label: t("Номер карты получателя", "Алушының карта нөмірі", "Recipient's card number"),
+        hint: t("Достаточно 16 цифр на лицевой стороне карты", "Картаның алдыңғы бетіндегі 16 сан жеткілікті", "The 16 digits on the front of the card are enough"),
+      },
+      account: {
+        icon: "doc", tone: "violet", inputmode: "text", placeholder: "ACC00000000",
+        title: t("По номеру счёта", "Шот нөмірі бойынша", "By account number"),
+        sub: t("Клиенту ORDA по номеру счёта", "ORDA клиентіне шот нөмірі бойынша", "To an ORDA client by account number"),
+        heading: t("Перевод по номеру счёта", "Шот нөмірі бойынша аудару", "Transfer by account number"),
+        label: t("Номер счёта получателя", "Алушының шот нөмірі", "Recipient's account number"),
+        hint: t("Номер счёта указан в разделе «Карты»", "Шот нөмірі «Карталар» бөлімінде көрсетілген", "The account number is shown in the Cards section"),
+      },
+      external: {
+        icon: "bank", tone: "red", inputmode: "numeric", placeholder: "0000 0000 0000 0000",
+        title: t("В другой банк", "Басқа банкке", "To another bank"),
+        sub: t("По номеру карты стороннего банка", "Басқа банк картасының нөмірі бойынша", "By another bank's card number"),
+        heading: t("Перевод в другой банк", "Басқа банкке аудару", "Transfer to another bank"),
+        label: t("Номер карты получателя", "Алушының карта нөмірі", "Recipient's card number"),
+        hint: external
+          ? t(`Комиссия ${percentText(external.percent)} от суммы, минимум ${formatMoney(external.minimum, "KZT", { whole: true })} (учебная ставка)`,
+              `Комиссия сомадан ${percentText(external.percent)}, кемінде ${formatMoney(external.minimum, "KZT", { whole: true })} (оқу тарифі)`,
+              `Fee ${percentText(external.percent)} of the amount, minimum ${formatMoney(external.minimum, "KZT", { whole: true })} (training rate)`)
+          : t("Перевод на карту другого банка, только со счёта в тенге", "Тек теңгедегі шоттан басқа банк картасына", "To another bank's card, from a tenge account only"),
+      },
+    }[id];
+  }
+
+  function transferFeeBadge(id) {
+    const t = creditText;
+    const tariff = transferTariff(id);
+    if (!tariff) return "";
+    return Number(tariff.percent) || Number(tariff.minimum)
+      ? `<span class="tf-badge warn">${t("Комиссия", "Комиссия", "Fee")} ${percentText(tariff.percent)}</span>`
+      : `<span class="tf-badge ok">${t("Без комиссии", "Комиссиясыз", "No fee")}</span>`;
+  }
+
+  // Счёт зачисления для «Между своими»: выбранный ранее, иначе первый другой счёт в той же валюте.
+  function ownTransferTarget(fromId) {
+    const others = state.accounts.filter(a => a.id !== fromId);
+    return others.find(a => a.id === tf.toId) ||
+      others.find(a => a.currency === acc(fromId)?.currency) || others[0] || null;
+  }
+
+  function transfersPage() {
+    const t = creditText;
+    const isHistory = transferMode === "history";
+    const head = `<div class="tf-head"><div><h1>${t("Переводы", "Аударымдар", "Transfers")}</h1><p>${t(
+      "Выберите способ, укажите получателя и сумму — перевод выполнится мгновенно",
+      "Тәсілді таңдап, алушы мен соманы көрсетіңіз — аударым лезде орындалады",
+      "Choose a method, enter the recipient and amount — the transfer is instant")}</p></div>
+      <div class="tf-tabs" role="group" aria-label="${t("Раздел переводов", "Аударымдар бөлімі", "Transfers section")}">
+        <button type="button" data-transfer-mode="own" class="btn ${isHistory ? "" : "primary"}" aria-pressed="${!isHistory}">${t("Перевод", "Аударым", "Transfer")}</button>
+        <button type="button" data-transfer-mode="history" class="btn ${isHistory ? "primary" : ""}" aria-pressed="${isHistory}">${t("История", "Тарих", "History")}</button>
+      </div></div>`;
+    return `<main class="super-page transfers-page">${head}${isHistory ? transferHistoryBody() : transferFormBody()}</main>`;
+  }
+
+  function transferFormBody() {
+    const t = creditText;
+    if (!state.accounts.length) {
+      return `<section class="tf-card tf-empty"><p>${t("Чтобы переводить деньги, откройте счёт.", "Ақша аудару үшін шот ашыңыз.", "Open an account to make transfers.")}</p>
+        <button type="button" class="btn primary" data-action="new-account">${t("Открыть счёт", "Шот ашу", "Open account")}</button></section>`;
+    }
+    const fromId = acc(state.fromId) ? state.fromId : state.accounts[0].id;
+    state.fromId = fromId;
+    const from = acc(fromId);
+    if (!TRANSFER_METHODS.includes(tf.method)) tf.method = "own";
+    const info = transferMethodInfo(tf.method);
+
+    const methods = TRANSFER_METHODS.map(id => {
+      const m = transferMethodInfo(id);
+      return `<button type="button" class="tf-method tone-${m.tone}" data-transfer-method="${id}" aria-pressed="${id === tf.method}">
+        <span class="tf-method-ic">${lineIcon(m.icon)}</span><strong>${m.title}</strong><small>${m.sub}</small>${transferFeeBadge(id)}</button>`;
+    }).join("");
+
+    const accounts = state.accounts.map((a, i) => `<label class="tf-account">
+        <input type="radio" name="from" value="${esc(a.id)}" ${a.id === fromId ? "checked" : ""}>
+        <span class="tf-mini v${i % 2}" aria-hidden="true"></span>
+        <span class="tf-account-text"><strong>${esc(a.name)}</strong><small>${esc(a.no)}</small><b>${formatMoney(a.balance, a.currency)}</b></span>
+      </label>`).join("");
+
+    let target;
+    if (tf.method === "own") {
+      const dest = ownTransferTarget(fromId);
+      tf.toId = dest?.id || "";
+      const swapLabel = t("Поменять счета местами", "Шоттардың орнын ауыстыру", "Swap accounts");
+      target = `<div class="tf-to"><div class="tf-to-head"><span class="tf-label">${t("На счёт", "Шотқа", "To account")}</span>
+          <button type="button" class="tf-swap" data-transfer-swap ${dest ? "" : "disabled"} aria-label="${swapLabel}" title="${swapLabel}">${lineIcon("swapV")}</button></div>
+        ${dest
+          ? `<div class="tf-to-box"><span class="tf-mini v${state.accounts.indexOf(dest) % 2}" aria-hidden="true"></span>
+              <span class="tf-account-text"><strong>${esc(dest.name)}</strong><small>${esc(dest.no)} · ${formatMoney(dest.balance, dest.currency)}</small></span></div>
+            ${dest.currency !== from.currency ? `<p class="tf-hint tf-hint-warn">${t("Счета в разных валютах — перевод между ними недоступен", "Шоттар әртүрлі валютада — олардың арасында аудару мүмкін емес", "The accounts are in different currencies — transfer is unavailable")}</p>` : ""}`
+          : `<div class="tf-to-box tf-to-empty">${t("Для перевода между своими счетами нужен второй счёт.", "Өз шоттарыңыз арасында аудару үшін екінші шот қажет.", "You need a second account for this transfer.")}
+              <button type="button" class="tf-link" data-action="new-account">${t("Открыть счёт", "Шот ашу", "Open account")}</button></div>`}
+      </div>`;
+    } else {
+      const recent = transferData.recent || [];
+      const tones = ["blue", "gold", "green", "violet"];
+      target = `<label class="field tf-recipient"><span>${info.label}</span>
+          <input name="recipient" autocomplete="off" inputmode="${info.inputmode}" placeholder="${esc(info.placeholder)}" value="${esc(tf.recipient[tf.method])}" aria-describedby="tfRecipientHint"></label>
+        <p class="tf-hint" id="tfRecipientHint">${info.hint}</p>
+        ${recent.length ? `<div class="tf-label">${t("Недавние получатели", "Соңғы алушылар", "Recent recipients")}</div>
+          <div class="tf-recent">${recent.map((r, i) => `<button type="button" class="tf-chip" data-recent-method="${esc(String(r.method).toLowerCase())}" data-recent-value="${esc(r.value)}">
+            <span class="tf-avatar tone-${tones[i % tones.length]}" aria-hidden="true">${esc(r.initials)}</span>${esc(r.name)}</button>`).join("")}</div>` : ""}`;
+    }
+
+    const quick = [5000, 10000, 25000, 50000].map(v =>
+      `<button type="button" class="tf-quick-chip" data-amount="${v}">${formatMoney(v, from.currency, { whole: true })}</button>`).join("");
+    const zero = formatMoney(0, from.currency);
+
+    return `<section class="tf-methods" aria-label="${t("Способ перевода", "Аудару тәсілі", "Transfer method")}">${methods}</section>
+      <section class="tf-layout">
+        <form id="transferForm" class="tf-card tf-form" novalidate>
+          <h2>${info.heading}</h2>
+          <div class="tf-label" id="tfFromLabel">${t("Со счёта", "Шоттан", "From account")}</div>
+          <div class="tf-accounts" role="radiogroup" aria-labelledby="tfFromLabel">${accounts}</div>
+          ${target}
+          <label class="field"><span>${t("Сумма перевода", "Аударым сомасы", "Amount")}</span>
+            <div class="tf-amount"><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" value="${esc(tf.amount)}"><b>${esc(from.currency)}</b></div></label>
+          <div class="tf-quick">${quick}</div>
+          <label class="field"><span>${t("Комментарий (необязательно)", "Түсініктеме (міндетті емес)", "Comment (optional)")}</span>
+            <input name="description" maxlength="140" placeholder="${t("Например, за обед", "Мысалы, түскі ас үшін", "For example, for lunch")}" value="${esc(tf.description)}"></label>
+        </form>
+        <aside class="tf-side">
+          <section class="tf-card tf-summary" aria-live="polite">
+            <h2>${t("Детали операции", "Операция мәліметтері", "Transaction details")}</h2>
+            <dl>
+              <div><dt>${t("Способ", "Тәсіл", "Method")}</dt><dd>${info.title}</dd></div>
+              <div><dt>${t("Списание с", "Шоттан", "Debit from")}</dt><dd>${esc(from.no)}</dd></div>
+              <div><dt>${t("Сумма", "Сома", "Amount")}</dt><dd id="tfSumAmount">${zero}</dd></div>
+              <div><dt>${t("Комиссия", "Комиссия", "Fee")}</dt><dd id="tfSumFee">${zero}</dd></div>
+              <div class="tf-total"><dt>${t("Итого", "Барлығы", "Total")}</dt><dd id="tfSumTotal">${zero}</dd></div>
+            </dl>
+            <div id="tfFunds" class="tf-funds" role="alert" hidden>${t("Недостаточно средств на выбранном счёте", "Таңдалған шотта қаражат жеткіліксіз", "Insufficient funds in the selected account")}</div>
+            <button type="submit" form="transferForm" id="tfSubmit" class="tf-submit" disabled>${t("Перевести", "Аудару", "Transfer")}</button>
+          </section>
+          <section class="tf-safe">${lineIcon("shield")}<div><strong>${t("Безопасный перевод", "Қауіпсіз аударым", "Secure transfer")}</strong>
+            <p>${t("Списание и зачисление выполняются одной транзакцией: если что-то пойдёт не так, деньги вернутся на счёт.",
+              "Есептен шығару мен есепке алу бір транзакцияда орындалады: бірдеңе дұрыс болмаса, ақша шотқа қайтады.",
+              "The debit and the credit run as one transaction: if anything goes wrong, the money returns to your account.")}</p></div></section>
+        </aside>
+      </section>`;
+  }
+
+  function transferHistoryBody() {
+    const t = creditText;
+    const own = new Set(state.accounts.map(a => a.id));
+    const list = state.transactions.filter(x => ["Transfer", "External_transfer"].includes(x.type)).slice(0, 20);
+    const side = (id, number, fallback) => (number ? esc(number) : id && acc(id) ? esc(no(id)) : fallback);
+    const rows = list.map(x => {
+      const kind = txKind(x, own);
+      const sign = kind === "in" ? "+" : kind === "out" ? "−" : "";
+      const to = x.type === "External_transfer" ? t("другой банк", "басқа банк", "another bank") : side(x.to, x.toNo, t("клиент ORDA", "ORDA клиенті", "ORDA client"));
+      return `<li><span class="tf-history-ic">${lineIcon(x.type === "External_transfer" ? "bank" : "transfer")}</span>
+        <span class="tf-history-text"><strong>${esc(x.description || t("Перевод", "Аударым", "Transfer"))}</strong>
+          <small>${date(x.date)} · ${side(x.from, x.fromNo, t("клиент ORDA", "ORDA клиенті", "ORDA client"))} → ${to}</small></span>
+        <b class="tf-history-sum ${kind}">${sign}${formatMoney(x.amount, cur(x))}</b>${txStatusPill(x.status)}</li>`;
+    }).join("");
+    return `<section class="tf-card tf-history"><div class="tf-history-head"><h2>${t("История переводов", "Аударымдар тарихы", "Transfer history")}</h2>
+        <span>${list.length}</span></div>
+      ${list.length ? `<ul class="tf-history-list">${rows}</ul>` : `<p class="tf-empty-text">${t("Переводов пока нет", "Әзірге аударым жоқ", "No transfers yet")}</p>`}</section>`;
+  }
+
+  // Сводка: комиссию и итог считает сервер (тот же calculateFee, что и при переводе).
+  async function updateTransferSummary() {
+    if (!$("#transferForm")) return;
+    const t = creditText;
+    const from = acc(state.fromId);
+    const currency = from?.currency || "KZT";
+    const amount = Number(tf.amount);
+    const valid = tf.amount !== "" && Number.isFinite(amount) && amount > 0;
+    const revision = ++feeRevision;
+    let fee = 0;
+    let total = valid ? amount : 0;
+    if (valid) {
+      try {
+        const quote = await api(`/api/transfers/fee?method=${TRANSFER_API[tf.method]}&amount=${encodeURIComponent(amount)}`);
+        if (revision !== feeRevision || !$("#transferForm")) return;
+        fee = Number(quote.fee);
+        total = Number(quote.total);
+      } catch {
+        if (revision !== feeRevision || !$("#transferForm")) return;
+      }
+    }
+    $("#tfSumAmount").textContent = formatMoney(valid ? amount : 0, currency);
+    $("#tfSumFee").textContent = formatMoney(fee, currency);
+    $("#tfSumTotal").textContent = formatMoney(total, currency);
+    const short = valid && !!from && total > from.balance;
+    $("#tfFunds").hidden = !short;
+    const button = $("#tfSubmit");
+    const ownBlocked = tf.method === "own" && (!tf.toId || acc(tf.toId)?.currency !== currency);
+    button.disabled = !valid || short || transferBusy || ownBlocked;
+    button.textContent = valid
+      ? `${t("Перевести", "Аудару", "Transfer")} ${formatMoney(total, currency)}`
+      : t("Перевести", "Аудару", "Transfer");
+  }
   function reports() {
     const aid = reportAccountId();
     const curCode = acc(aid)?.currency || "KZT";
@@ -1461,8 +1847,6 @@
     });
     $(".od-bell")?.addEventListener("click", () =>
       toast(creditText("Новых уведомлений нет", "Жаңа хабарлама жоқ", "No new notifications")));
-    $("[data-qr]")?.addEventListener("click", () =>
-      toast(creditText("Оплата по QR пока не доступна в симуляторе", "QR төлемі симуляторда әзірге қолжетімсіз", "QR payment is not available in the simulator yet")));
     $$("[data-route]").forEach(b => {
       b.onclick = async () => {
         const target = b.dataset.route;
@@ -1470,6 +1854,7 @@
         if (b.dataset.sourceId) {
           state.fromId = b.dataset.sourceId;
           if (target === "statement") statementId = b.dataset.sourceId;
+          if (target === "transfer") transferMode = "own";
         }
         state.route = target;
         if (state.session.role === "Admin") {
@@ -1520,7 +1905,28 @@
     });
     $(".balance-toggle")?.addEventListener("click", () => {
       balanceVisible = !balanceVisible;
+      try { localStorage.setItem(BALANCE_KEY, balanceVisible ? "0" : "1"); } catch {}
       render();
+    });
+    $$("[data-mybank-account]").forEach(b => {
+      b.onclick = () => {
+        myBankId = b.dataset.mybankAccount;
+        render();
+      };
+    });
+    $("[data-mybank-freeze]")?.addEventListener("click", () => {
+      const card = myBankAccount();
+      if (!card) return;
+      const frozen = !frozenCards().has(card.id);
+      setFrozen(card.id, frozen);
+      render();
+      toast(frozen
+        ? creditText("Карта заморожена", "Карта тоқтатылды", "Card frozen")
+        : creditText("Карта разморожена", "Карта қайта қосылды", "Card unfrozen"));
+    });
+    $("[data-mybank-details]")?.addEventListener("click", () => {
+      const card = myBankAccount();
+      if (card) cardDetailsModal(card);
     });
     $("#serviceSearch")?.addEventListener("input", e => {
       const value = e.target.value.trim().toLowerCase();
@@ -1883,60 +2289,100 @@
     }
 
     if (state.route === "transfer") {
-      const own = $("#ownTransferForm");
-      if (own) {
-        own.querySelector("[name=from]").onchange = e => {
-          state.fromId = e.target.value;
+      $$("[data-transfer-method]").forEach(button => {
+        button.onclick = () => {
+          tf.method = button.dataset.transferMethod;
           render();
         };
-        own.onsubmit = async e => {
-          e.preventDefault();
-          const d = Object.fromEntries(new FormData(own));
-          $("#ownTransferError").innerHTML = "";
-          try {
-            if (!d.to || d.from === d.to) throw new Error("Choose different accounts");
-            await api("/api/transactions/transfer", "POST", {
-              fromAccountId: Number(d.from),
-              toAccountId: Number(d.to),
-              amount: Number(d.amount),
-              categoryId: null,
-              description: "Transfer between own accounts",
-            });
-            if (javaPageRoutes.has(state.route)) return;
-            await loadCustomer();
-            transferMode = "history";
+      });
+      const form = $("#transferForm");
+      if (form) {
+        form.querySelectorAll("[name=from]").forEach(radio => {
+          radio.onchange = () => {
+            state.fromId = radio.value;
             render();
-            toast("Transfer completed");
-          } catch (x) {
-            $("#ownTransferError").innerHTML = `<div class="alert bad">${esc(x.message)}</div>`;
-          }
-        };
-      }
-      const recipient = $("#recipientTransferForm");
-      if (recipient) {
-        recipient.querySelector("[name=from]").onchange = e => {
-          state.fromId = e.target.value;
+          };
+        });
+        $("[data-transfer-swap]")?.addEventListener("click", () => {
+          if (!tf.toId) return;
+          const to = tf.toId;
+          tf.toId = state.fromId;
+          state.fromId = to;
           render();
-        };
-        recipient.onsubmit = async e => {
-          e.preventDefault();
-          const d = Object.fromEntries(new FormData(recipient));
-          $("#recipientTransferError").innerHTML = "";
-          try {
-            await api("/api/transactions/transfer/recipient", "POST", {
-              fromAccountId: Number(d.from),
-              recipientAccountNumber: d.recipient.trim(),
-              amount: Number(d.amount),
-              description: d.description || null,
-            });
-            await loadCustomer();
-            transferMode = "history";
+        });
+        const recipient = form.querySelector("[name=recipient]");
+        recipient?.addEventListener("input", () => {
+          if (tf.method === "card" || tf.method === "external") {
+            const grouped = groupCard(recipient.value);
+            if (grouped !== recipient.value) recipient.value = grouped;
+          }
+          tf.recipient[tf.method] = recipient.value;
+        });
+        $$("[data-recent-method]").forEach(button => {
+          button.onclick = () => {
+            const method = button.dataset.recentMethod;
+            if (!TRANSFER_METHODS.includes(method) || method === "own") return;
+            tf.method = method;
+            tf.recipient[method] = method === "card" || method === "external"
+              ? groupCard(button.dataset.recentValue) : button.dataset.recentValue;
             render();
-            toast("Transfer completed");
+          };
+        });
+        const amount = form.querySelector("[name=amount]");
+        amount.addEventListener("input", () => {
+          tf.amount = amount.value;
+          updateTransferSummary();
+        });
+        $$("[data-amount]").forEach(button => {
+          button.onclick = () => {
+            tf.amount = button.dataset.amount;
+            amount.value = tf.amount;
+            updateTransferSummary();
+          };
+        });
+        form.querySelector("[name=description]").addEventListener("input", e => {
+          tf.description = e.target.value;
+        });
+        form.onsubmit = async e => {
+          e.preventDefault();
+          const t = creditText;
+          const value = Number(tf.amount);
+          if (!(value > 0)) {
+            toast(t("Укажите сумму перевода больше 0", "0-ден асатын соманы көрсетіңіз", "Enter an amount greater than 0"), true);
+            amount.focus();
+            return;
+          }
+          if (tf.method !== "own" && !tf.recipient[tf.method].trim()) {
+            toast(t("Укажите получателя", "Алушыны көрсетіңіз", "Enter the recipient"), true);
+            recipient?.focus();
+            return;
+          }
+          transferBusy = true;
+          $("#tfSubmit").disabled = true;
+          try {
+            const result = await api("/api/transfers", "POST", {
+              method: TRANSFER_API[tf.method],
+              fromAccountId: Number(state.fromId),
+              toAccountId: tf.method === "own" ? Number(tf.toId) : null,
+              recipient: tf.method === "own" ? null : tf.recipient[tf.method].trim(),
+              amount: value,
+              description: tf.description.trim() || null,
+            });
+            tf.amount = "";
+            tf.description = "";
+            if (tf.method !== "own") tf.recipient[tf.method] = "";
+            await loadCustomer();
+            await loadTransferData();
+            transferBusy = false;
+            render();
+            toast(`${t("Перевод выполнен", "Аударым орындалды", "Transfer completed")}: ${formatMoney(result.total, result.currency)}${result.recipientName ? " — " + result.recipientName : ""}`);
           } catch (x) {
-            $("#recipientTransferError").innerHTML = `<div class="alert bad">${esc(x.message)}</div>`;
+            transferBusy = false;
+            toast(x.message, true);
+            updateTransferSummary();
           }
         };
+        updateTransferSummary();
       }
     }
 

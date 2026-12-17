@@ -9,6 +9,7 @@ import com.bank.bankingsimulator.entity.Role;
 import com.bank.bankingsimulator.entity.User;
 import com.bank.bankingsimulator.repository.AccountRepository;
 import com.bank.bankingsimulator.repository.BudgetLimitRepository;
+import com.bank.bankingsimulator.repository.CardRepository;
 import com.bank.bankingsimulator.repository.TransactionRepository;
 import com.bank.bankingsimulator.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ class TransactionServiceTest {
     @Autowired private AccountRepository accountRepository;
     @Autowired private TransactionRepository transactionRepository;
     @Autowired private BudgetLimitRepository budgetLimitRepository;
+    @Autowired private CardRepository cardRepository;
 
     private User alice;
     private User bob;
@@ -54,6 +56,7 @@ class TransactionServiceTest {
     void cleanDatabase() {
         transactionRepository.deleteAll();
         budgetLimitRepository.deleteAll();
+        cardRepository.deleteAll();
         accountRepository.deleteAll();
         userRepository.deleteAll();
         alice = user("alice@test.local");

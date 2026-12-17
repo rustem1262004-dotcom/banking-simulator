@@ -1,7 +1,61 @@
 (() => {
   "use strict";
 
-  const messages = window.bankCatalog.messages.map(message => [
+  // Строки интерфейса и сообщения сервера, которых нет в каталоге /api/catalog/bank.
+  // Ключ — английский текст (en), как он стоит в шаблоне или приходит с сервера.
+  const LOCAL_MESSAGES = [
+    // формы «Пополнить» и «Снятие наличных»
+    { en: "Description (optional)", ru: "Описание (необязательно)", kk: "Сипаттама (міндетті емес)" },
+    { en: "For example: Personal funds", ru: "Например: личные средства", kk: "Мысалы: жеке қаражат" },
+    { en: "Fee", ru: "Комиссия", kk: "Комиссия" },
+    { en: "Available", ru: "Доступно", kk: "Қолжетімді" },
+    { en: "Continue", ru: "Продолжить", kk: "Жалғастыру" },
+    { en: "+ Open account", ru: "+ Открыть счёт", kk: "+ Шот ашу" },
+    // «Сервисы»
+    { en: "Banking", ru: "Банковские услуги", kk: "Банк қызметтері" },
+    { en: "Information", ru: "Информация", kk: "Ақпарат" },
+    { en: "Own accounts and ORDA clients", ru: "Свои счета и клиенты ORDA", kk: "Өз шоттарыңыз және ORDA клиенттері" },
+    { en: "Mobile, utilities and transport", ru: "Связь, коммунальные услуги и транспорт", kk: "Байланыс, коммуналдық қызметтер және көлік" },
+    { en: "Accounts and products", ru: "Счета и продукты", kk: "Шоттар мен өнімдер" },
+    { en: "Monthly income and expenses", ru: "Доходы и расходы за месяц", kk: "Айлық кірістер мен шығыстар" },
+    { en: "Operations and statements", ru: "Операции и выписки", kk: "Операциялар мен үзінділер" },
+    // данные, которые создаёт сам банк
+    { en: "Uncategorized", ru: "Без категории", kk: "Санатсыз" },
+    { en: "ORDA Savings", ru: "ORDA Накопительный", kk: "ORDA Жинақ" },
+    // сообщения сервера об ошибках (валидация и сервисы)
+    { en: "Invalid request body", ru: "Некорректный запрос", kk: "Сұрау дұрыс емес" },
+    { en: "Account name is required", ru: "Укажите название счёта", kk: "Шот атауын көрсетіңіз" },
+    { en: "Currency is required", ru: "Выберите валюту", kk: "Валютаны таңдаңыз" },
+    { en: "Initial deposit must be 0 or more", ru: "Начальный взнос должен быть не меньше 0", kk: "Бастапқы жарна 0-ден кем болмауы керек" },
+    { en: "Account id is required", ru: "Выберите счёт", kk: "Шотты таңдаңыз" },
+    { en: "Amount is required", ru: "Укажите сумму", kk: "Соманы көрсетіңіз" },
+    { en: "Amount must be greater than 0", ru: "Сумма должна быть больше 0", kk: "Сома 0-ден үлкен болуы керек" },
+    { en: "Amount must have at most 2 decimal places", ru: "В сумме не больше двух знаков после запятой", kk: "Сомада үтірден кейін екі таңбадан артық болмауы керек" },
+    { en: "Source account is required", ru: "Выберите счёт списания", kk: "Есептен шығару шотын таңдаңыз" },
+    { en: "Destination account is required", ru: "Выберите счёт зачисления", kk: "Есепке алу шотын таңдаңыз" },
+    { en: "Recipient account number is required", ru: "Укажите номер счёта получателя", kk: "Алушының шот нөмірін көрсетіңіз" },
+    { en: "Recipient account not found", ru: "Счёт получателя не найден", kk: "Алушының шоты табылмады" },
+    { en: "Account not found", ru: "Счёт не найден", kk: "Шот табылмады" },
+    { en: "This account does not belong to you", ru: "Этот счёт вам не принадлежит", kk: "Бұл шот сізге тиесілі емес" },
+    { en: "Category id is required", ru: "Выберите категорию", kk: "Санатты таңдаңыз" },
+    { en: "Category name is required", ru: "Укажите название категории", kk: "Санат атауын көрсетіңіз" },
+    { en: "Category not found", ru: "Категория не найдена", kk: "Санат табылмады" },
+    { en: "Category is used by transactions", ru: "Категория используется в операциях", kk: "Санат операцияларда қолданылады" },
+    { en: "Limit is required", ru: "Укажите лимит", kk: "Лимитті көрсетіңіз" },
+    { en: "Month is required", ru: "Укажите месяц", kk: "Айды көрсетіңіз" },
+    { en: "Month must be in YYYY-MM format", ru: "Месяц должен быть в формате ГГГГ-ММ", kk: "Ай ЖЖЖЖ-АА пішімінде болуы керек" },
+    { en: "Budget limits are only allowed for expense categories", ru: "Лимиты бюджета можно задать только для категорий расходов", kk: "Бюджет лимиттерін тек шығыс санаттарына орнатуға болады" },
+    { en: "Invalid statement period", ru: "Неверный период выписки", kk: "Үзінді кезеңі қате" },
+    { en: "Password is required", ru: "Введите пароль", kk: "Құпиясөзді енгізіңіз" },
+    { en: "Invalid email", ru: "Некорректный email", kk: "Email қате" },
+    { en: "User not found", ru: "Пользователь не найден", kk: "Пайдаланушы табылмады" },
+    { en: "Language is required", ru: "Выберите язык", kk: "Тілді таңдаңыз" },
+    { en: "Unsupported language", ru: "Язык не поддерживается", kk: "Тіл қолдау көрсетілмейді" },
+  ];
+
+  // Каталог сервера главнее: локальная строка используется, только если её там нет.
+  const catalogKeys = new Set(window.bankCatalog.messages.map(message => message.en));
+  const messages = [...window.bankCatalog.messages, ...LOCAL_MESSAGES.filter(m => !catalogKeys.has(m.en))].map(message => [
     message.en,
     message.ru,
     message.kk
@@ -87,6 +141,9 @@
       translated = language === "RU"
         ? `Превышен бюджет категории «${cat}» на ${match[2]} KZT`
         : `"${cat}" санатының бюджеті ${match[2]} KZT-ге асып кетті`;
+    } else if (!translated && (match = text.match(/^([A-Z][A-Za-z ]+): (.+)$/)) && dictionary.get(match[1])) {
+      // «Food: 192 560,50 ₸», «Education: оплата обучения» — категория перед двоеточием.
+      translated = `${dictionary.get(match[1])}: ${match[2]}`;
     } else if (!translated && (match = text.match(/^(.+) - (.+)$/))) {
       const type = dictionary.get(match[1]);
       const category = dictionary.get(match[2]);

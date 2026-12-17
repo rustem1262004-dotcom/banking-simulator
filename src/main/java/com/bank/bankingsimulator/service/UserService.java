@@ -36,7 +36,10 @@ public class UserService {
         user.setFullName(request.fullName().trim());
         user.setRole(Role.CUSTOMER);
         user.setLanguage(language);
-        return toResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        // Учебный телефон для переводов «По номеру телефона» (зависит от id, поэтому после сохранения).
+        saved.setPhone(DemoIdentifiers.phoneFor(saved.getId()));
+        return toResponse(userRepository.save(saved));
     }
 
     public UserResponse authenticate(LoginRequest request) {
