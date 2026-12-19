@@ -1,78 +1,103 @@
-# Banking Simulator
+# ORDA Digital — Banking Simulator
 
-Educational banking and personal finance simulator built as a Java Programming exam project.
-No real financial systems or real payment data are used.
+Учебный цифровой банк (экзаменационный проект по Java). Реальные финансовые системы и платёжные данные
+не используются, все деньги, карты и номера вымышленные.
 
-## Features
-- Registration and login (roles: Customer, Admin)
-- Virtual accounts for each client
-- Deposits, withdrawals and transfers between accounts
-- Atomic transfers (@Transactional, BigDecimal)
-- Transaction history with search by type, date and amount
-- Expense categories and budget limits
-- Monthly income and expense reports
+## Возможности
+- Регистрация и вход по email, роли `CUSTOMER` и `ADMIN`
+- Счета в KZT/USD/EUR, у каждого счёта виртуальная карта
+- Пополнение, снятие, переводы пятью способами (между своими счетами, по телефону, по карте, по номеру счёта, в другой банк с комиссией)
+- Карты: заморозка и дневной лимит, проверка **на сервере** при снятии, переводах и платежах
+- Платежи услуг, категории расходов, месячные лимиты бюджета, аналитика расходов (переводы между своими счетами и накопления расходом не считаются)
+- Накопления: вклады (гибкий и срочные) и копилки с целью; деньги между счётом и накоплением двигаются в одной транзакции БД
+- Все суммы — `BigDecimal` / `DECIMAL(19,2)`, переводы и операции с накоплениями — `@Transactional`
 
-## Tech stack
-Java 21, Maven, Spring Boot, Spring Security, Spring Data JPA, MySQL,
-HTML/CSS/JavaScript, JUnit 5
+Разделы на мок-данных (хранятся в браузере, в БД не пишутся): кредиты, оплата обучения, бонусы.
+Скрыты из меню (моки): инвестиции, безопасность, ИИ-помощник, поддержка, админ-панель и аналитика-аудит.
 
-## How to run
-1. Install Java 21 and MySQL (Maven is not required — use the wrapper)
-2. Create a database: `banking_simulator`
-3. Put the MySQL password in `src/main/resources/application-local.properties`
-   (`spring.datasource.password=...`, the file is gitignored) or in the `DB_PASSWORD` environment variable
-4. Run: `.\mvnw.cmd spring-boot:run` (Windows) or `./mvnw spring-boot:run`
-5. Open: http://localhost:8080
+## Технологии
+Java 21, Maven Wrapper, Spring Boot, Spring Security (сессии), Spring Data JPA, MySQL (H2 в тестах),
+HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 
-## API endpoints
-All `/api/**` endpoints except login and registration require an authenticated session.
-Admin endpoints additionally require the `ADMIN` role.
+## Запуск
+1. Установите Java 21 и MySQL (Maven ставить не нужно — есть wrapper).
+2. Создайте базу `banking_simulator`.
+3. Пароль MySQL — в `src/main/resources/application-local.properties`
+   (`spring.datasource.password=...`, файл в `.gitignore`) или в переменной окружения `DB_PASSWORD`.
+4. Запуск: `.\mvnw.cmd spring-boot:run` (Windows) или `./mvnw spring-boot:run`.
+5. Откройте http://localhost:8080 — таблицы создаст Hibernate (`ddl-auto=update`).
 
-| Method | Endpoint | Description |
+Тесты (не трогают рабочую MySQL, используют H2 в памяти): `.\mvnw.cmd test`
+
+## Демо-вход
+| Email | Пароль | Что внутри |
 | --- | --- | --- |
-| POST | `/api/auth/register` | Register a new customer |
-| POST | `/api/auth/login` | Log in and create a session |
-| POST | `/api/auth/logout` | Invalidate the session |
-| GET | `/api/auth/me` | Current user |
-| GET/POST | `/api/accounts` | List own accounts / create an account |
-| GET | `/api/transactions?accountId={id}` | Account transaction history |
-| POST | `/api/transactions/deposit` | Deposit to own account |
-| POST | `/api/transactions/withdraw` | Withdraw from own account |
-| POST | `/api/transactions/transfer` | Atomic transfer between own accounts |
-| GET/POST | `/api/categories` | List / add categories |
-| DELETE | `/api/categories/{id}` | Delete a category |
-| GET/PUT | `/api/budget?month=YYYY-MM` | Get / save monthly budget limits |
-| GET | `/api/reports/monthly?accountId={id}&month=YYYY-MM` | Monthly income and expenses |
-| GET | `/api/statements?accountId={id}&from=YYYY-MM-DD&to=YYYY-MM-DD` | Account statement |
-| GET | `/api/admin/summary` | Counts of users, accounts and transactions |
-| GET | `/api/admin/users` | Users list |
-| GET | `/api/admin/accounts` | All accounts |
-| GET | `/api/admin/transactions` | Latest transactions |
-| POST | `/api/admin/accounts/{id}/block` | Block an account |
-| POST | `/api/admin/accounts/{id}/unblock` | Unblock an account |
+| `demo@orda.kz` | `Orda2026!demo` | несколько счетов, карты, категории, лимиты бюджета, история операций, вклад и копилка |
 
-## Database
-![ER diagram](er-diagram.png)
+Данные демо-клиента вымышленные. Новых клиентов можно зарегистрировать на странице входа (пароль от 8 символов).
 
-## Tests
-Run: `.\mvnw.cmd test` (Windows) or `./mvnw test`
+## API
+Все `/api/**` требуют авторизованной сессии, кроме регистрации и входа. `/api/admin/**` — только роль `ADMIN`.
+Ошибки приходят как `{"error": "..."}` (400 — неверные данные или бизнес-правило, 401 — нет сессии, 403 — чужой объект).
 
-## UI mockups
-![Login](1%20Login.png)
-![Register](1a%20Register.png)
-![Accounts](2%20Accounts.png)
-![New Account Dialog](2a%20New%20Account%20Dialog.png)
-![Deposit Withdraw Dialog](2b%20Deposit%20Withdraw%20Dialog.png)
-![Transfer and History](3%20Transfer%20and%20History.png)
-![Monthly Report](4%20Monthly%20Report.png)
-![Budget and Categories](5%20Budget%20and%20Categories.png)
-![Admin Panel](6%20Admin%20Panel.png)
-![Statement](7%20Statement.png)
-![Statement PDF Preview](7a%20Statement%20PDF%20Preview.png)
+| Метод | Endpoint | Описание |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Регистрация `{email, password, fullName, language}` |
+| POST | `/api/auth/login` | Вход `{email, password}` |
+| POST | `/api/auth/logout` | Выход |
+| GET | `/api/auth/me` | Текущий пользователь |
+| PUT | `/api/auth/language` | Язык интерфейса |
+| GET / POST | `/api/accounts` | Свои счета / открыть счёт (вместе с картой) |
+| GET | `/api/transactions?accountId=` | История операций счёта |
+| POST | `/api/transactions/deposit` · `/withdraw` | Пополнение · снятие (с категорией) |
+| POST | `/api/transactions/transfer` · `/transfer/recipient` | Перевод между счетами · по номеру счёта |
+| POST | `/api/transfers` | Перевод любым из 5 способов (комиссия считается на сервере) |
+| GET | `/api/transfers/fee` · `/tariffs` · `/recent` | Расчёт комиссии · тарифы · недавние получатели |
+| GET | `/api/cards` | Карты клиента (последние 4 цифры, статус, лимит, потрачено сегодня) |
+| PUT | `/api/cards/{id}/status` | Заморозка / разморозка `{"status":"FROZEN"\|"ACTIVE"}` |
+| PUT | `/api/cards/{id}/limit` | Дневной лимит `{"dailyLimit":"50000.00"}` |
+| GET / POST | `/api/categories` · PUT / DELETE `/api/categories/{id}` | Категории |
+| GET / PUT | `/api/budget?month=YYYY-MM` | Лимиты бюджета и траты за месяц |
+| GET | `/api/reports/monthly?accountId=&month=YYYY-MM` | Доходы и расходы за месяц |
+| GET | `/api/statements?accountId=&from=&to=` | Выписка по счёту |
+| GET | `/api/deposits/products` | Каталог вкладов |
+| GET / POST | `/api/deposits` | Мои вклады / открыть вклад `{productId, sourceAccountId, amount, termMonths}` |
+| POST | `/api/deposits/{id}/top-up` · `/withdraw` | Пополнить со счёта / вывести на счёт `{accountId, amount}` |
+| GET / POST | `/api/savings/goals` | Копилки / создать `{title, category, targetAmount}` |
+| POST | `/api/savings/goals/{id}/top-up` · `/withdraw` | Пополнить / вывести `{accountId, amount}` |
+| GET | `/api/admin/summary` · `/users` · `/accounts` · `/transactions` | Админ: сводка и списки |
+| POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
-## Roles
-- Customer: own accounts, transfers, history, budget limits, reports
-- Admin: view all users and accounts
+## Схема БД
+8 таблиц. Подробная диаграмма — в [docs/er-diagram.md](docs/er-diagram.md).
 
-## Authors
+```mermaid
+erDiagram
+    users ||--o{ accounts : владеет
+    accounts ||--o| cards : "имеет карту (status, daily_limit)"
+    users ||--o{ deposits : "вклады"
+    users ||--o{ savings_goals : "копилки"
+    users ||--o{ budget_limits : "лимиты"
+    categories ||--o{ budget_limits : ""
+    accounts |o--o{ transactions : "from / to"
+    categories |o--o{ transactions : ""
+```
+
+| Таблица | Назначение | Ключевые поля |
+| --- | --- | --- |
+| `users` | клиенты и админы | `email` (уникален), `password_hash` (BCrypt), `role`, `phone`, `active` |
+| `accounts` | счета | `user_id` → users, `number`, `currency`, `balance DECIMAL(19,2)`, `active` |
+| `cards` | виртуальные карты | `account_id` → accounts (1:1), `number`, `expiry`, **`status`** (ACTIVE/FROZEN), **`daily_limit DECIMAL(19,2)`** |
+| `categories` | категории доходов/расходов | `name`, `type` |
+| `budget_limits` | лимиты на месяц | `user_id`, `category_id`, `month`, `limit_amount DECIMAL(19,2)` |
+| `transactions` | все операции | `from_account_id`, `to_account_id`, `type`, `amount DECIMAL(19,2)`, `status`, `created_at` |
+| `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
+| `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
+
+## Структура проекта
+- `src/main/java/.../controller` — REST-контроллеры, `service` — бизнес-логика и транзакции, `entity` / `repository` — JPA
+- `src/main/resources/static` — фронтенд (страницы `*.html`, `js/api.js` — единый клиент API, `js/layout.js` — оболочка)
+- `src/test` — JUnit 5 на H2 (переводы, откат, пополнение/снятие, лимиты бюджета, заморозка карты, накопления, отчёты)
+
+## Авторы
 Rustem Aitbay, Urgesh Sarbinaz, Zharasbai Nunbek

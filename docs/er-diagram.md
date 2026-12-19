@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Построена по JPA-сущностям (`@Entity`) из `src/main/java/com/bank/bankingsimulator/entity`. Всего 6 таблиц.
+Построена по JPA-сущностям (`@Entity`) из `src/main/java/com/bank/bankingsimulator/entity`. Всего 8 таблиц.
 
 ```mermaid
 erDiagram
@@ -30,6 +30,32 @@ erDiagram
         BIGINT account_id FK, UK "NOT NULL"
         VARCHAR16 number UK "NOT NULL"
         VARCHAR5 expiry "MM/YY"
+        VARCHAR16 status "enum CardStatus: ACTIVE, FROZEN; NOT NULL, default ACTIVE"
+        DECIMAL19_2 daily_limit "NOT NULL, default 250000.00"
+    }
+
+    deposits {
+        BIGINT id PK
+        BIGINT user_id FK "NOT NULL, ON DELETE CASCADE"
+        VARCHAR32 product_id "NOT NULL"
+        VARCHAR name "NOT NULL"
+        VARCHAR16 number UK "NOT NULL"
+        DECIMAL19_2 balance "NOT NULL"
+        DECIMAL5_2 annual_rate "NOT NULL"
+        INT term_months "nullable"
+        BOOLEAN flexible "NOT NULL"
+        DATETIME opened_at "NOT NULL"
+    }
+
+    savings_goals {
+        BIGINT id PK
+        BIGINT user_id FK "NOT NULL, ON DELETE CASCADE"
+        VARCHAR120 title "NOT NULL"
+        VARCHAR64 category
+        VARCHAR16 number UK "NOT NULL"
+        DECIMAL19_2 target_amount "NOT NULL"
+        DECIMAL19_2 saved_amount "NOT NULL"
+        DATETIME created_at "NOT NULL"
     }
 
     categories {
@@ -63,6 +89,8 @@ erDiagram
 
     users ||--o{ accounts : "владеет"
     accounts ||--o| cards : "имеет виртуальную карту"
+    users ||--o{ deposits : "открывает вклады"
+    users ||--o{ savings_goals : "копит на цели"
     users ||--o{ budget_limits : "задаёт лимиты"
     categories ||--o{ budget_limits : "ограничивается"
     accounts |o--o{ transactions : "from_account_id (списание)"
@@ -76,7 +104,8 @@ erDiagram
 |---|---|
 | `Role` | `CUSTOMER`, `ADMIN` |
 | `CategoryType` | `INCOME`, `EXPENSE` |
-| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `FEE` |
+| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `FEE`, `SAVINGS` |
+| `CardStatus` | `ACTIVE`, `FROZEN` |
 | `TransferMethod` | `OWN`, `PHONE`, `CARD`, `ACCOUNT`, `EXTERNAL` |
 | `TransactionStatus` | `COMPLETED`, `FAILED` |
 
@@ -85,4 +114,5 @@ erDiagram
 - `cards.account_id` уникален, поэтому связь со счётом один к одному: у счёта не больше одной карты.
 - В `transactions` внешние ключи `from_account_id`, `to_account_id` и `category_id` необязательны. Пополнение не имеет счёта списания, снятие не имеет счёта зачисления, а перевод в другой банк не имеет счёта зачисления внутри системы.
 - `budget_limits` хранит лимит на пару «пользователь и категория» за месяц (`month`, строка вида `YYYY-MM`). Уникальности пары в сущности не объявлено.
+- `SAVINGS` — движение денег между счётом и вкладом/копилкой: задан ровно один из `from_account_id` / `to_account_id`. В отчёты и бюджет такие операции, как и переводы между своими счетами, не попадают.
 - Типы колонок указаны по аннотациям JPA. В MySQL реальные типы определяет Hibernate (`ddl-auto=update`).
