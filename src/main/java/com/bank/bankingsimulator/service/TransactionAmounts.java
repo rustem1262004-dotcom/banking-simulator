@@ -9,6 +9,19 @@ public final class TransactionAmounts {
     private TransactionAmounts() {
     }
 
+    /**
+     * Перемещение собственных денег клиента: перевод между его счетами или движение в/из вклада и копилки.
+     * Это не доход и не расход, поэтому в отчёты и бюджет оно не попадает.
+     */
+    public static boolean isOwnMovement(Transaction transaction) {
+        if (transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.SAVINGS) {
+            return true;
+        }
+        return transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.TRANSFER
+                && transaction.getFromAccount() != null && transaction.getToAccount() != null
+                && transaction.getFromAccount().getUser().getId().equals(transaction.getToAccount().getUser().getId());
+    }
+
     public static BigDecimal signed(Transaction transaction, Long accountId) {
         boolean incoming = transaction.getToAccount() != null
                 && accountId.equals(transaction.getToAccount().getId());

@@ -54,7 +54,9 @@ public class ReportService {
         for (Transaction transaction : transactions) {
             BigDecimal amount = TransactionAmounts.signed(transaction, accountId);
             String categoryName = transaction.getCategory() == null ? null : transaction.getCategory().getName();
-            if (amount.signum() >= 0) {
+            if (TransactionAmounts.isOwnMovement(transaction)) {
+                // Переводы между своими счетами и накопления — не доход и не расход.
+            } else if (amount.signum() >= 0) {
                 income = income.add(amount);
             } else {
                 expenses = expenses.add(amount.abs());
