@@ -18,8 +18,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           com.bank.bankingsimulator.service.SecurityService securityService) throws Exception {
         http.csrf(csrf -> csrf.disable()) // simplified for the educational project
+                .addFilterAfter(new SessionRevocationFilter(securityService),
+                        org.springframework.security.web.context.SecurityContextHolderFilter.class)
                 // Раздел «Акции» встраивает /invest/ в кабинет через iframe того же сайта.
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .authorizeHttpRequests(auth -> auth

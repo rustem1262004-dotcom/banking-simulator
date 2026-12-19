@@ -16,10 +16,12 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SecurityService securityService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, SecurityService securityService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.securityService = securityService;
     }
 
     public UserResponse register(RegisterRequest request) {
@@ -43,13 +45,16 @@ public class UserService {
     }
 
     public UserResponse authenticate(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email().trim().toLowerCase())
-                .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
-        if (!user.isActive()) {
-            throw new BadCredentialsException("User account is blocked");
-        }
-        return toResponse(user);
+        return authenticate(request, null);
+    }
+
+    /** Вход с защитой от подбора: после N неверных паролей учётная запись блокируется, события пишутся в журнал. */
+    public UserResponse authenticate(LoginRequest request, String ip) {
+        return toResponse(securityService.checkLogin(request.email().trim().toLowerCase(), request.password(), ip));
+    }
+
+    public User entityOf(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
     public UserResponse getById(Long id) {

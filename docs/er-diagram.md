@@ -13,6 +13,8 @@ erDiagram
         VARCHAR2 language "default en"
         VARCHAR16 phone UK
         BOOLEAN active "NOT NULL, default true"
+        INT failed_login_attempts "default 0"
+        DATETIME locked_until "блокировка входа"
     }
 
     accounts {
@@ -95,6 +97,43 @@ erDiagram
     }
 
     users ||--o{ accounts : "владеет"
+    security_settings {
+        BIGINT user_id PK "FK users, ON DELETE CASCADE"
+        VARCHAR pin_hash "BCrypt"
+        BOOLEAN pin_enabled
+        BOOLEAN two_factor_enabled
+        DECIMAL19_2 two_factor_threshold "порог 2FA"
+        INT auto_lock_minutes
+        BOOLEAN block_international
+        BOOLEAN block_online_payments
+        DATETIME password_changed_at
+        VARCHAR otp_hash "одноразовый код"
+        DATETIME otp_expires_at
+    }
+
+    security_events {
+        BIGINT id PK
+        BIGINT user_id FK "NOT NULL, ON DELETE CASCADE"
+        VARCHAR32 type "LOGIN_SUCCESS, LOGIN_FAILED, ACCOUNT_LOCKED, PWD_CHANGED ..."
+        VARCHAR title
+        VARCHAR details
+        VARCHAR8 level "INFO, OK, WARN"
+        VARCHAR64 ip
+        DATETIME created_at
+    }
+
+    user_sessions {
+        VARCHAR64 id PK "id HTTP-сессии"
+        BIGINT user_id FK "NOT NULL, ON DELETE CASCADE"
+        VARCHAR device
+        VARCHAR64 ip
+        DATETIME last_seen_at
+        BOOLEAN revoked
+    }
+
+    users ||--o| security_settings : "настройки Shield"
+    users ||--o{ security_events : "журнал"
+    users ||--o{ user_sessions : "сессии"
     accounts ||--o| cards : "имеет виртуальную карту"
     users ||--o{ deposits : "открывает вклады"
     users ||--o{ savings_goals : "копит на цели"

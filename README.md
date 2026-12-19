@@ -67,6 +67,10 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | POST | `/api/deposits/{id}/top-up` · `/withdraw` | Пополнить со счёта / вывести на счёт `{accountId, amount}` |
 | GET / POST | `/api/savings/goals` | Копилки / создать `{title, category, targetAmount}` |
 | POST | `/api/savings/goals/{id}/top-up` · `/withdraw` | Пополнить / вывести `{accountId, amount}` |
+| GET | `/api/security` | Страница «Защита»: настройки ORDA Shield, журнал событий, активные сессии |
+| PUT | `/api/security/settings` | PIN (4 цифры, хранится хэшем), 2FA, порог подтверждения, автоблокировка, запрет международных и интернет-платежей |
+| POST | `/api/security/pin/verify` · `/password` · `/otp` | Проверка PIN (блокировка после 5 ошибок) · смена пароля · выдача одноразового кода 2FA |
+| POST | `/api/security/events` · `/sessions/terminate-others` | Запись события · завершить остальные сессии |
 | GET | `/api/admin/summary` · `/users` · `/accounts` · `/transactions` | Админ: сводка и списки |
 | POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
@@ -87,12 +91,15 @@ erDiagram
 
 | Таблица | Назначение | Ключевые поля |
 | --- | --- | --- |
-| `users` | клиенты и админы | `email` (уникален), `password_hash` (BCrypt), `role`, `phone`, `active` |
+| `users` | клиенты и админы | `email` (уникален), `password_hash` (BCrypt), `role`, `phone`, `active`, `failed_login_attempts`, `locked_until` (блокировка входа после 5 неверных паролей на 15 мин) |
 | `accounts` | счета | `user_id` → users, `number`, `currency`, `balance DECIMAL(19,2)`, `active` |
 | `cards` | виртуальные карты | `account_id` → accounts (1:1), `number`, `expiry`, **`status`** (ACTIVE/FROZEN), **`daily_limit DECIMAL(19,2)`** |
 | `categories` | категории доходов/расходов | `name`, `type` |
 | `budget_limits` | лимиты на месяц | `user_id`, `category_id`, `month`, `limit_amount DECIMAL(19,2)` |
 | `transactions` | все операции | `from_account_id`, `to_account_id`, `type`, `amount DECIMAL(19,2)`, `status` (COMPLETED/PENDING/FAILED), `fee`, `country`, `foreign_currency`, `foreign_amount`, `fx_rate`, `rail`, `created_at` |
+| `security_settings` | ORDA Shield клиента | `user_id` → users (ON DELETE CASCADE), `pin_hash`, `two_factor_enabled`, `two_factor_threshold DECIMAL(19,2)`, `block_international`, `block_online_payments`, `otp_hash`, `otp_expires_at` |
+| `security_events` | журнал входов и событий | `user_id` → users (CASCADE), `type`, `title`, `details`, `level` (INFO/OK/WARN), `ip`, `created_at` |
+| `user_sessions` | активные веб-сессии | `id` (id HTTP-сессии), `user_id` → users (CASCADE), `device`, `ip`, `last_seen_at`, `revoked` |
 | `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
 | `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
 

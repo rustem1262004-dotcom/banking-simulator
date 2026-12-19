@@ -91,6 +91,19 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Подряд неверных паролей; после лимита вход блокируется до locked_until. */
+    @ColumnDefault("0")
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts;
+
+    @Column(name = "locked_until")
+    private java.time.LocalDateTime lockedUntil;
+
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public void setFailedLoginAttempts(int v) { this.failedLoginAttempts = v; }
+    public java.time.LocalDateTime getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(java.time.LocalDateTime v) { this.lockedUntil = v; }
+
     public boolean isActive() {
         return active;
     }

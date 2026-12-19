@@ -1352,6 +1352,7 @@ async function realInternationalTransfer(payload, from) {
       swiftBic: d.swift || null,
       amount: String(payload.amount),
       description: payload.comment || null,
+      otpCode: payload.otpCode || null,
     }),
   });
   const after = (await realAccounts()).find((a) => a.id === from.id);
@@ -1400,6 +1401,7 @@ async function realTransfer(payload) {
     fromAccountId: Number(payload.fromAccountId),
     amount: String(payload.amount),
     description: payload.comment || null,
+    otpCode: payload.otpCode || null,
   };
   if (method === 'OWN') body.toAccountId = Number(payload.toAccountId);
   else body.recipient = payload.rawRecipient ?? payload.recipient;
@@ -1761,6 +1763,7 @@ export async function createPayment(payload) {
         amount: fromCents(amount + fee),
         categoryId: Number(payload.expenseCategoryId) || null,
         description: `${PAYMENT_PREFIX}${payload.providerName} · ${payload.requisite}`,
+        onlinePayment: true, // сервер отклонит платёж, если в ORDA Shield запрещены интернет-платежи
       }),
     });
     const after = (await realAccounts()).find((a) => a.id === acc.id);
@@ -2798,95 +2801,58 @@ export function getOrdaAiSnapshot() {
 // ============================================================================
 // Центр безопасности (ORDA Shield)
 // ============================================================================
+// ---- ORDA Shield: всё хранится и проверяется на сервере (/api/security, таблицы security_settings, security_events, user_sessions) ----
+function mapSecurityState(s) {
+  return {
+    pinEnabled: s.pinEnabled,
+    pinSet: s.pinSet,
+    twoFactorEnabled: s.twoFactorEnabled,
+    twoFactorThreshold: Number(s.twoFactorThreshold),
+    autoLockMinutes: s.autoLockMinutes,
+    blockOnlinePayments: s.blockOnlinePayments,
+    blockInternational: s.blockInternational,
+    lastPasswordChangeAt: s.passwordChangedAt,
+    auditLog: (s.auditLog || []).map((e) => ({ ...e })),
+    sessions: (s.sessions || []).map((x) => ({ id: x.id, device: x.device, location: x.location, lastActive: x.lastActive, current: x.current })),
+  };
+}
+
 export async function getSecurityState() {
-  ensureSecurityState(mockStore);
-  return structuredClone(mockStore.security);
+  return mapSecurityState(await request('/security'));
 }
 
 export async function updateSecuritySettings(patch = {}) {
-  ensureSecurityState(mockStore);
-  const sec = mockStore.security;
-  if (typeof patch.pinEnabled === 'boolean') sec.pinEnabled = patch.pinEnabled;
-  if (typeof patch.pinCode === 'string' && /^\d{4}$/.test(patch.pinCode)) {
-    sec.pinCode = patch.pinCode;
-    recordAuditEvent('PIN_CHANGED', 'Обновлён 4-значный PIN-код экрана', 'Параметры блокировки сохранены', 'OK');
+  const body = {};
+  for (const k of ['pinEnabled', 'pinCode', 'twoFactorEnabled', 'autoLockMinutes', 'blockOnlinePayments', 'blockInternational']) {
+    if (patch[k] !== undefined) body[k] = patch[k];
   }
-  if (typeof patch.twoFactorEnabled === 'boolean') {
-    sec.twoFactorEnabled = patch.twoFactorEnabled;
-    recordAuditEvent('2FA_TOGGLE', patch.twoFactorEnabled ? 'Включена 2FA-защита переводов' : 'Отключена 2FA-защита переводов', 'Настройка OTP подтверждения', patch.twoFactorEnabled ? 'OK' : 'WARN');
-  }
-  if (patch.twoFactorThreshold !== undefined) {
-    const val = Number(patch.twoFactorThreshold);
-    if (Number.isFinite(val) && val >= 0) sec.twoFactorThreshold = val;
-  }
-  if (patch.autoLockMinutes !== undefined) {
-    const mins = Number(patch.autoLockMinutes);
-    if (Number.isFinite(mins) && mins >= 1) sec.autoLockMinutes = mins;
-  }
-  if (typeof patch.blockOnlinePayments === 'boolean') {
-    sec.blockOnlinePayments = patch.blockOnlinePayments;
-    recordAuditEvent('ONLINE_GUARD', patch.blockOnlinePayments ? 'Интернет-платежи ограничены' : 'Интернет-платежи разрешены', 'Контроль операций по картам', 'INFO');
-  }
-  if (typeof patch.blockInternational === 'boolean') {
-    sec.blockInternational = patch.blockInternational;
-    recordAuditEvent('SWIFT_GUARD', patch.blockInternational ? 'Заблокированы SWIFT-переводы' : 'Разрешены SWIFT-переводы', 'Контроль трансграничных операций', 'INFO');
-  }
-  saveMockStore();
-  return structuredClone(sec);
+  if (patch.twoFactorThreshold !== undefined) body.twoFactorThreshold = String(patch.twoFactorThreshold);
+  return mapSecurityState(await request('/security/settings', { method: 'PUT', body: JSON.stringify(body) }));
 }
 
-export function verifySecurityPin(pin) {
-  ensureSecurityState(mockStore);
-  const ok = String(pin || '').trim() === String(mockStore.security.pinCode || '1234');
-  if (!ok) {
-    recordAuditEvent('PIN_FAIL', 'Неверный PIN при разблокировке экрана', 'Попытка снятия блокировки', 'WARN');
-    saveMockStore();
-  } else {
-    sessionStorage.removeItem('orda_screen_locked');
-  }
-  return ok;
+/** Проверка PIN на сервере: при неверном PIN бросает ошибку с остатком попыток или временем блокировки. */
+export async function verifySecurityPin(pin) {
+  await request('/security/pin/verify', { method: 'POST', body: JSON.stringify({ pin: String(pin || '').trim() }) });
+  return true;
 }
 
 export async function changeUserPassword({ currentPassword, newPassword }) {
-  await sleep(240);
-  ensureSecurityState(mockStore);
-  if (!newPassword || newPassword.length < 6) {
-    throw new Error('Новый пароль должен содержать минимум 6 символов.');
-  }
-  const username = mockStore.user?.username || 'rustem';
-  const users = Array.isArray(mockStore.registeredUsers) ? mockStore.registeredUsers : [];
-  const target = users.find((u) => u.username.toLowerCase() === username.toLowerCase()) || users[0];
-  if (target && target.password !== currentPassword) {
-    recordAuditEvent('PWD_FAIL', 'Неверный текущий пароль при попытке смены', `Пользователь: ${username}`, 'WARN');
-    saveMockStore();
-    throw new Error('Текущий пароль указан неверно.');
-  }
-  if (target) target.password = newPassword;
-  mockStore.security.lastPasswordChangeAt = new Date().toISOString();
-  recordAuditEvent('PWD_CHANGED', 'Пароль входа успешно обновлён', 'Усилена защита учётной записи', 'OK');
-  pushNotification({
-    type: 'INFO',
-    titleText: 'ORDA Shield',
-    msgText: 'Пароль от личного кабинета успешно обновлён.',
-  });
-  saveMockStore();
+  await request('/security/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
   return true;
 }
 
 export async function logSecurityEvent({ type = 'INFO', title, details = '', level = 'INFO' }) {
-  recordAuditEvent(type, title, details, level);
-  saveMockStore();
-  return structuredClone(mockStore.security.auditLog);
+  await request('/security/events', { method: 'POST', body: JSON.stringify({ type, title, details, level }) });
 }
 
 export async function terminateOtherSessions() {
-  await sleep(200);
-  ensureSecurityState(mockStore);
-  const removed = mockStore.security.sessions.filter((s) => !s.current).length;
-  mockStore.security.sessions = mockStore.security.sessions.filter((s) => s.current);
-  recordAuditEvent('SESSIONS_REVOKED', 'Завершены сторонние активные сессии', `Закрыто сеансов: ${removed}`, 'OK');
-  saveMockStore();
-  return structuredClone(mockStore.security);
+  await request('/security/sessions/terminate-others', { method: 'POST' });
+  return getSecurityState();
+}
+
+/** Запрашивает у сервера одноразовый код 2FA (в учебном проекте SMS нет, код приходит в ответе). */
+export async function requestSecurityOtp() {
+  return request('/security/otp', { method: 'POST' });
 }
 
 // ============================================================================

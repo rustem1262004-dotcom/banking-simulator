@@ -26,10 +26,13 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final CardService cardService;
+    private final SecurityService securityService;
 
     public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
-                              CategoryRepository categoryRepository, CardService cardService) {
+                              CategoryRepository categoryRepository, CardService cardService,
+                              SecurityService securityService) {
         this.cardService = cardService;
+        this.securityService = securityService;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
@@ -46,6 +49,9 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponse withdraw(Long userId, OperationRequest r) {
+        if (Boolean.TRUE.equals(r.onlinePayment()) && securityService.isOnlinePaymentsBlocked(userId)) {
+            throw new IllegalArgumentException("Интернет-платежи запрещены настройками ORDA Shield. Разрешите их в разделе «Защита».");
+        }
         Account account = lockOwned(r.accountId(), userId);
         checkActive(account);
         cardService.assertCanSpend(account, r.amount(), true);

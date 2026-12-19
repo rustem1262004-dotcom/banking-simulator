@@ -863,7 +863,8 @@ function bindEvents(activeMethod) {
     }
 
     const sec = await getSecurityState().catch(() => ({ twoFactorEnabled: false, twoFactorThreshold: 20000 }));
-    if (sec.twoFactorEnabled && (state.method === 'international' || total >= Number(sec.twoFactorThreshold || 20000))) {
+    let otpCode = null;
+    if (sec.twoFactorEnabled && state.method !== 'own' && (state.method === 'international' || total >= Number(sec.twoFactorThreshold ?? 20000))) {
       const okOtp = await requestOtpConfirmation({
         amountLabel: formatMoney(total),
         details: state.method === 'international'
@@ -871,6 +872,7 @@ function bindEvents(activeMethod) {
           : `${activeMethod.title} · ${state.recipient.trim() || 'ORDA'}`,
       });
       if (!okOtp) return;
+      otpCode = typeof okOtp === 'string' ? okOtp : null;
     }
 
     state.isSubmitting = true;
@@ -902,6 +904,7 @@ function bindEvents(activeMethod) {
         channel: state.method === 'client' ? state.clientChannel : state.otherChannel,
         amount: validAmt.toFixed(2),
         previewFee: fee.toFixed(2),
+        otpCode,
         comment: state.comment.trim(),
         intlDetails:
           state.method === 'international'

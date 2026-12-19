@@ -20,5 +20,12 @@ public record InternationalTransferRequest(
         @NotNull(message = "Укажите сумму перевода")
         @DecimalMin(value = "0.01", message = "Сумма перевода должна быть больше 0")
         @Digits(integer = 17, fraction = 2, message = "В сумме не больше двух знаков после запятой") BigDecimal amount,
-        @Size(max = 140, message = "Назначение платежа не длиннее 140 символов") String description) {
+        @Size(max = 140, message = "Назначение платежа не длиннее 140 символов") String description,
+        String otpCode) {
+
+    public InternationalTransferRequest(Long fromAccountId, String country, String currency, String rail,
+                                        String recipientName, String recipient, String swiftBic,
+                                        BigDecimal amount, String description) {
+        this(fromAccountId, country, currency, rail, recipientName, recipient, swiftBic, amount, description, null);
+    }
 }

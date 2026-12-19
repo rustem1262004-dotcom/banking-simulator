@@ -25,8 +25,11 @@ public class AuthController {
 
     private final UserService userService;
 
-    public AuthController(UserService userService) {
+    private final com.bank.bankingsimulator.service.SecurityService securityService;
+
+    public AuthController(UserService userService, com.bank.bankingsimulator.service.SecurityService securityService) {
         this.userService = userService;
+        this.securityService = securityService;
     }
 
     @PostMapping("/register")
@@ -38,7 +41,7 @@ public class AuthController {
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        UserResponse user = userService.authenticate(request);
+        UserResponse user = userService.authenticate(request, httpRequest.getRemoteAddr());
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 user.id(), null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
@@ -50,6 +53,8 @@ public class AuthController {
             httpRequest.changeSessionId();
         }
         new HttpSessionSecurityContextRepository().saveContext(context, httpRequest, httpResponse);
+        securityService.registerSession(userService.entityOf(user.id()), httpRequest.getSession().getId(),
+                httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr());
         return user;
     }
 
@@ -58,6 +63,7 @@ public class AuthController {
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
         if (session != null) {
+            securityService.closeSession(session.getId());
             session.invalidate();
         }
     }

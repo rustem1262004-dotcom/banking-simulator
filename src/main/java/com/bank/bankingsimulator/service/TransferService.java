@@ -53,6 +53,7 @@ public class TransferService {
     private final CardRepository cardRepository;
     private final CardService cardService;
     private final InternationalCatalog internationalCatalog;
+    private final SecurityService securityService;
 
     /** Комиссия за перевод в другой банк, % от суммы (application.properties: fee.external.percent). */
     private final BigDecimal externalPercent;
@@ -61,7 +62,7 @@ public class TransferService {
 
     public TransferService(AccountRepository accountRepository, TransactionRepository transactionRepository,
                            UserRepository userRepository, CardRepository cardRepository, CardService cardService,
-                           InternationalCatalog internationalCatalog,
+                           InternationalCatalog internationalCatalog, SecurityService securityService,
                            @Value("${fee.external.percent:0.5}") BigDecimal externalPercent,
                            @Value("${fee.external.min:100}") BigDecimal externalMinimum) {
         this.accountRepository = accountRepository;
@@ -70,6 +71,7 @@ public class TransferService {
         this.cardRepository = cardRepository;
         this.cardService = cardService;
         this.internationalCatalog = internationalCatalog;
+        this.securityService = securityService;
         this.externalPercent = externalPercent;
         this.externalMinimum = externalMinimum;
     }
@@ -153,6 +155,11 @@ public class TransferService {
 
         BigDecimal fee = calculateFee(method, amount);
         BigDecimal total = amount.add(fee);
+        String denied = securityService.authorizeTransfer(userId, false, method == TransferMethod.OWN, total,
+                request.otpCode(), null);
+        if (denied != null) {
+            throw new IllegalArgumentException(denied);
+        }
         // Заморозка и дневной лимит проверяются на сервере; перевод между своими счетами в лимит не входит.
         boolean toAnotherPerson = to == null || !to.getUser().getId().equals(userId);
         cardService.assertCanSpend(from, total, toAnotherPerson);
@@ -349,6 +356,10 @@ public class TransferService {
         }
         if (!"KZT".equals(from.getCurrency())) {
             throw new IllegalArgumentException("Международный перевод доступен только со счёта в тенге");
+        }
+        String denied = securityService.authorizeTransfer(userId, true, false, quote.total(), request.otpCode(), null);
+        if (denied != null) {
+            throw new IllegalArgumentException(denied);
         }
         cardService.assertCanSpend(from, quote.total(), true);
         if (from.getBalance().compareTo(quote.total()) < 0) {

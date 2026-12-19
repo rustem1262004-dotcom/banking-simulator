@@ -19,5 +19,12 @@ public record TransferCreateRequest(
         @NotNull(message = "Укажите сумму перевода")
         @DecimalMin(value = "0.01", message = "Сумма перевода должна быть больше 0")
         @Digits(integer = 17, fraction = 2, message = "В сумме не больше двух знаков после запятой") BigDecimal amount,
-        @Size(max = 140, message = "Комментарий не длиннее 140 символов") String description) {
+        @Size(max = 140, message = "Комментарий не длиннее 140 символов") String description,
+        /** Одноразовый код ORDA Shield (нужен, если у клиента включена 2FA и сумма не меньше порога). */
+        String otpCode) {
+
+    public TransferCreateRequest(TransferMethod method, Long fromAccountId, Long toAccountId, String recipient,
+                                 BigDecimal amount, String description) {
+        this(method, fromAccountId, toAccountId, recipient, amount, description, null);
+    }
 }

@@ -10,6 +10,7 @@ import {
   resetAllDemoData,
   askOrdaAi,
   getSecurityState,
+  requestSecurityOtp,
   verifySecurityPin,
   logSecurityEvent,
   getAvailableAiModels,
@@ -59,7 +60,7 @@ const NAV_ITEMS = [
 ];
 
 // Разделы на мок-данных (инвестиции, безопасность, ИИ, поддержка, админ/аналитика) скрыты из меню.
-const HIDDEN_HREF = /\/(invest|support|analytics|admin|security)\.html|#orda-ai/;
+const HIDDEN_HREF = /\/(invest|support|analytics|admin)\.html|#orda-ai/;
 
 const SECONDARY_ITEMS = [
   { id: 'settings', href: '/settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
@@ -1058,7 +1059,7 @@ function getStaticSearchSections(isAdminUser) {
     { group: 'sections', icon: '✦', title: t('search.openAi'), sub: 'AI-помощник по финансам и банку', action: 'ai', kw: 'ии ai ассистент помощник orda ai чат bot' },
   ];
 
-  list = list.filter((x) => x.action !== 'ai' && !HIDDEN_HREF.test(x.href || '') && !/method=international/.test(x.href || ''));
+  list = list.filter((x) => x.action !== 'ai' && !HIDDEN_HREF.test(x.href || ''));
   if (isAdminUser) {
     list.push({
       group: 'sections',
@@ -1542,15 +1543,21 @@ function mountPinOverlay() {
   document.body.appendChild(overlay);
   document.getElementById('orda-pin-input')?.focus();
 
-  document.getElementById('orda-pin-form')?.addEventListener('submit', (e) => {
+  document.getElementById('orda-pin-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const val = document.getElementById('orda-pin-input')?.value || '';
     const errEl = document.getElementById('orda-pin-err');
-    if (verifySecurityPin(val)) {
+    let serverError = null;
+    const ok = await verifySecurityPin(val).catch((err) => {
+      serverError = err.message; // PIN проверяет сервер: он же считает попытки и блокирует подбор
+      return false;
+    });
+    if (ok) {
+      sessionStorage.removeItem('orda_screen_locked');
       overlay.remove();
       window.__ordaLastActivity = Date.now();
     } else if (errEl) {
-      errEl.textContent = t('security.pinWrongErr');
+      errEl.textContent = serverError || t('security.pinWrongErr');
       errEl.style.display = 'flex';
       const inp = document.getElementById('orda-pin-input');
       if (inp) {
@@ -1598,8 +1605,16 @@ function setupPinSecurityGuard() {
 export async function requestOtpConfirmation({ amountLabel, details = '' }) {
   const sec = await getSecurityState().catch(() => ({ twoFactorEnabled: false }));
   if (!sec.twoFactorEnabled) return true;
+  // Возвращает введённый код (строку), true — если 2FA не нужна, null — если клиент отменил.
 
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  // Код выдаёт и проверяет сервер (учебная замена SMS: код приходит в ответе и показывается уведомлением).
+  let code;
+  try {
+    code = (await requestSecurityOtp()).code;
+  } catch (e) {
+    showGlobalNotice(e.message);
+    return null;
+  }
   showGlobalNotice(`ORDA Shield OTP: ${code}`);
 
   return new Promise((resolve) => {
@@ -1651,19 +1666,11 @@ export async function requestOtpConfirmation({ amountLabel, details = '' }) {
       e.preventDefault();
       const entered = (document.getElementById('orda-otp-input')?.value || '').trim();
       const errEl = document.getElementById('orda-otp-err');
-      if (entered === code) {
-        finish(true);
-      } else {
-        await logSecurityEvent({
-          type: '2FA_FAIL',
-          title: 'Отклонён неверный 2FA OTP-код',
-          details: `Операция ${amountLabel}`,
-          level: 'WARN',
-        }).catch(() => {});
-        if (errEl) {
-          errEl.textContent = t('security.otpWrongErr');
-          errEl.style.display = 'flex';
-        }
+      if (/^\d{6}$/.test(entered)) {
+        finish(entered); // сверяет код сервер при самой операции; неверный код вернётся ошибкой перевода
+      } else if (errEl) {
+        errEl.textContent = t('security.otpWrongErr');
+        errEl.style.display = 'flex';
       }
     });
   });
