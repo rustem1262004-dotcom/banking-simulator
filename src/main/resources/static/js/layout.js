@@ -60,9 +60,6 @@ const NAV_ITEMS = [
   { id: 'support', href: '/support.html', icon: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>' },
 ];
 
-// Разделы на мок-данных (инвестиции, безопасность, ИИ, поддержка, админ/аналитика) скрыты из меню.
-const HIDDEN_HREF = /#orda-ai/;
-
 const SECONDARY_ITEMS = [
   { id: 'settings', href: '/settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
 ];
@@ -234,13 +231,7 @@ function setupMegaFlyout(sidebarEl) {
     const navId = itemEl.getAttribute('data-nav-id');
     const rawData = t(`megaMenu.${navId}`);
     if (!rawData || typeof rawData !== 'object' || !Array.isArray(rawData.columns)) return;
-    const data = {
-      ...rawData,
-      columns: rawData.columns
-        .map((col) => ({ ...col, links: col.links.filter((l) => !HIDDEN_HREF.test(l.href)) }))
-        .filter((col) => col.links.length > 0),
-    };
-    if (data.columns.length === 0) return;
+    const data = rawData;
 
     cancelHide();
     if (activeNavId === navId && flyout.classList.contains('is-open')) {
@@ -895,6 +886,10 @@ export function renderShell({
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
                 <span>${escapeHtml(t('menu.lockScreen'))}</span>
               </button>
+              <button type="button" class="orda-dropdown-item" id="orda-menu-ai-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l1.9 5.5L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.5z"/></svg>
+                <span>${escapeHtml(t('menu.aiAssistant'))}</span>
+              </button>
 
               <div class="orda-dropdown-divider"></div>
 
@@ -1045,7 +1040,7 @@ export function renderShell({
   }
 
   mountGlobalSiteSearch({ isAdminUser });
-  // ИИ-помощник скрыт: работает на моках.
+  mountOrdaAiAssistant();
   setupPinSecurityGuard();
 }
 
@@ -1073,7 +1068,6 @@ function getStaticSearchSections(isAdminUser) {
     { group: 'sections', icon: '✦', title: t('search.openAi'), sub: 'AI-помощник по финансам и банку', action: 'ai', kw: 'ии ai ассистент помощник orda ai чат bot' },
   ];
 
-  list = list.filter((x) => x.action !== 'ai' && !HIDDEN_HREF.test(x.href || ''));
   if (isAdminUser) {
     list.push({
       group: 'sections',
@@ -1304,7 +1298,7 @@ async function buildDynamicSearchItems() {
     });
   } catch { /* ignore */ }
 
-  return items.filter((x) => !HIDDEN_HREF.test(x.href || ""));
+  return items;
 }
 
 function mountGlobalSiteSearch({ isAdminUser }) {

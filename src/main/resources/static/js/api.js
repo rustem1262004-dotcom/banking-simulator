@@ -2443,60 +2443,6 @@ export async function getMySupportTickets() {
   return (await request('/support/tickets')).map(mapTicket);
 }
 
-export function getOrdaAiSnapshot() {
-  return {
-    client: mockStore.user,
-    accounts: (mockStore.accounts || []).map((a) => ({
-      accountNumber: a.accountNumber,
-      title: a.ownerLabel,
-      currency: a.currency,
-      balance: a.balance,
-    })),
-    cards: (mockStore.cards || []).map((c) => ({
-      maskedNumber: c.maskedNumber,
-      status: c.status,
-      dailyLimit: c.dailyLimit,
-    })),
-    recentTransactions: (mockStore.allTransactions || []).slice(0, 18).map((tx) => ({
-      date: tx.createdAt,
-      type: tx.type,
-      title: tx.title,
-      counterparty: tx.counterparty,
-      category: tx.categoryName,
-      direction: tx.direction,
-      amount: tx.amount,
-      fee: tx.fee,
-      status: tx.status,
-    })),
-    budgetCategories: (mockStore.categories || []).map((c) => ({
-      name: c.name,
-      spentThisMonth: c.spentThisMonth,
-      monthlyLimit: c.monthlyLimit,
-    })),
-    savingsAccounts: mockStore.savingsAccounts || [],
-    savingsGoals: mockStore.savingsGoals || [],
-    activeCredits: mockStore.activeCredits || [],
-    bonuses: {
-      balanceBonuses: mockStore.bonuses?.balanceBonuses,
-      thisMonthEarned: mockStore.bonuses?.thisMonthEarned,
-    },
-    liveMarket: {
-      rates: {
-        USD_KZT: mockStore.invest?.rates?.USD_KZT,
-        EUR_KZT: mockStore.invest?.rates?.EUR_KZT,
-        RUB_KZT: mockStore.invest?.rates?.RUB_KZT,
-      },
-      investBalances: mockStore.invest?.balances,
-      holdings: mockStore.invest?.holdings,
-      stocks: (mockStore.invest?.stocks || []).map((s) => ({
-        symbol: s.symbol,
-        price: s.price,
-        changePct: s.changePct,
-      })),
-    },
-  };
-}
-
 // ============================================================================
 // Центр безопасности (ORDA Shield)
 // ============================================================================
@@ -2658,12 +2604,8 @@ export async function askOrdaAi({
   modelPreference = null,
   onChunk = null,
 }) {
-  let snapshot = {};
-  try {
-    snapshot = contextOverride || getOrdaAiSnapshot() || {};
-  } catch {
-    snapshot = {};
-  }
+  // Данные клиента сервер берёт из БД сам; из браузера контекст не отправляется (приватность и защита от подмены).
+  const snapshot = {};
   const rawModel = String(modelPreference || localStorage.getItem('orda_ai_model') || 'claude-haiku').toLowerCase();
   const chosenModel = rawModel === 'openrouter' ? 'openrouter' : 'claude-haiku';
   const wantStream = typeof onChunk === 'function';
