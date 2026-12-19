@@ -1,7 +1,9 @@
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t } from './i18n.js';
-import { getCurrentUser, submitSupportTicket } from './api.js';
-import { escapeHtml } from './utils.js';
+import { getCurrentUser, submitSupportTicket, getMySupportTickets } from './api.js';
+import { escapeHtml, formatDateTime } from './utils.js';
+
+const TICKET_STATUS = { OPEN: ['В работе', 'orda-pill--gold'], ANSWERED: ['Есть ответ', 'orda-pill--success'], CLOSED: ['Закрыто', 'orda-pill--blue'] };
 
 const rootEl = document.getElementById('support-content-root');
 
@@ -10,6 +12,7 @@ const state = {
   submitting: false,
   error: '',
   lastTicket: null,
+  tickets: [],
 };
 
 const AKTAU_MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=43.681229,51.169135';
@@ -76,6 +79,23 @@ function renderPage() {
           .join('')}
       </div>
     </section>
+
+    ${state.tickets.length ? `
+    <section class="orda-card" id="my-tickets" style="margin-bottom:24px;">
+      <h2 class="orda-card-title">Мои обращения</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${state.tickets.map((x) => `
+          <div style="border:1px solid var(--orda-border);border-radius:12px;padding:12px 14px;background:var(--orda-field-bg);">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:13.5px;">${escapeHtml(x.id)} · ${escapeHtml(x.topic)}</strong>
+              <span class="orda-pill ${(TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[1]}">${escapeHtml((TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[0])}</span>
+            </div>
+            <div style="font-size:12px;color:var(--orda-text-muted);margin-bottom:6px;">${escapeHtml(formatDateTime(x.createdAt))}</div>
+            <div style="font-size:13px;color:var(--orda-text-secondary);">${escapeHtml(x.message)}</div>
+            ${x.answer ? `<div class="orda-gold-callout" style="margin-top:10px;"><strong>Ответ банка:</strong> ${escapeHtml(x.answer)}</div>` : ''}
+          </div>`).join('')}
+      </div>
+    </section>` : ''}
 
     <div class="orda-grid-2" style="margin-bottom:24px;">
       <section class="orda-card">
@@ -162,6 +182,7 @@ function renderPage() {
     try {
       const ticket = await submitSupportTicket({ topic, message });
       state.lastTicket = ticket;
+      state.tickets = await getMySupportTickets().catch(() => state.tickets);
       await refreshNotificationsBadge();
       showGlobalNotice(t('support.noticeSent', { id: ticket.id }));
     } catch (err) {
@@ -182,6 +203,7 @@ async function init() {
   try {
     const user = await getCurrentUser();
     state.user = user;
+    state.tickets = await getMySupportTickets().catch(() => []);
     renderPage();
     if (window.location.hash === '#schedule') {
       setTimeout(() => document.getElementById('schedule')?.scrollIntoView({ behavior: 'smooth' }), 60);

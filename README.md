@@ -71,6 +71,8 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | PUT | `/api/security/settings` | PIN (4 цифры, хранится хэшем), 2FA, порог подтверждения, автоблокировка, запрет международных и интернет-платежей |
 | POST | `/api/security/pin/verify` · `/password` · `/otp` | Проверка PIN (блокировка после 5 ошибок) · смена пароля · выдача одноразового кода 2FA |
 | POST | `/api/security/events` · `/sessions/terminate-others` | Запись события · завершить остальные сессии |
+| GET / POST | `/api/support/tickets` | Мои обращения в поддержку / создать `{topic, message}` |
+| GET | `/api/admin/support/tickets` · POST `/{id}/reply` · `/{id}/close` | Админ: все обращения, ответ, закрытие |
 | GET | `/api/admin/summary` · `/users` · `/accounts` · `/transactions` | Админ: сводка и списки |
 | POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
@@ -100,6 +102,7 @@ erDiagram
 | `security_settings` | ORDA Shield клиента | `user_id` → users (ON DELETE CASCADE), `pin_hash`, `two_factor_enabled`, `two_factor_threshold DECIMAL(19,2)`, `block_international`, `block_online_payments`, `otp_hash`, `otp_expires_at` |
 | `security_events` | журнал входов и событий | `user_id` → users (CASCADE), `type`, `title`, `details`, `level` (INFO/OK/WARN), `ip`, `created_at` |
 | `user_sessions` | активные веб-сессии | `id` (id HTTP-сессии), `user_id` → users (CASCADE), `device`, `ip`, `last_seen_at`, `revoked` |
+| `support_tickets` | обращения в поддержку | `user_id` → users (CASCADE), `code` (SUP-000123), `topic`, `message`, `status` (OPEN/ANSWERED/CLOSED), `answer`, `created_at` |
 | `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
 | `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
 

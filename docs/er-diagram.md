@@ -131,6 +131,19 @@ erDiagram
         BOOLEAN revoked
     }
 
+    support_tickets {
+        BIGINT id PK
+        BIGINT user_id FK "NOT NULL, ON DELETE CASCADE"
+        VARCHAR16 code UK "SUP-000123"
+        VARCHAR120 topic
+        VARCHAR1000 message
+        VARCHAR16 status "OPEN, ANSWERED, CLOSED"
+        VARCHAR1000 answer
+        DATETIME answered_at
+        DATETIME created_at
+    }
+
+    users ||--o{ support_tickets : "обращения"
     users ||--o| security_settings : "настройки Shield"
     users ||--o{ security_events : "журнал"
     users ||--o{ user_sessions : "сессии"

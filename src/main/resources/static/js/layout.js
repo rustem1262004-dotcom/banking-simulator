@@ -57,10 +57,11 @@ const NAV_ITEMS = [
   { id: 'savings', href: '/savings.html', icon: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>' },
   { id: 'education', href: '/education.html', icon: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>' },
   { id: 'bonuses', href: '/bonuses.html', icon: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>' },
+  { id: 'support', href: '/support.html', icon: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>' },
 ];
 
 // Разделы на мок-данных (инвестиции, безопасность, ИИ, поддержка, админ/аналитика) скрыты из меню.
-const HIDDEN_HREF = /\/(invest|support|analytics|admin)\.html|#orda-ai/;
+const HIDDEN_HREF = /\/(invest|analytics|admin)\.html|#orda-ai/;
 
 const SECONDARY_ITEMS = [
   { id: 'settings', href: '/settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
@@ -1023,7 +1024,8 @@ export function renderShell({
       <div class="orda-footer-inner">
         <div class="orda-footer-left">
           <span class="orda-footer-brand">ORDA Bank</span>
-          <span class="orda-branch-pill">${escapeHtml(t('footer.address'))}</span>
+          <a href="/support.html">${escapeHtml(t('footer.contact'))}</a>
+          <a href="/support.html" class="orda-branch-pill">${escapeHtml(t('footer.address'))}</a>
         </div>
         <span>${escapeHtml(t('footer.simNote'))}</span>
       </div>

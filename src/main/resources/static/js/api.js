@@ -2715,33 +2715,17 @@ export async function depositInvestAccount({ currency, amount, sourceAccountId =
 // ============================================================================
 // Поддержка и сброс учебных данных
 // ============================================================================
+function mapTicket(x) {
+  return { id: x.id, topic: x.topic, message: x.message, status: x.status, answer: x.answer, answeredAt: x.answeredAt, createdAt: x.createdAt };
+}
+
+/** Обращение сохраняется в таблице support_tickets (MySQL). */
 export async function submitSupportTicket({ topic, message }) {
-  if (USE_MOCK) {
-    await sleep(280);
-    if (!message || message.trim().length < 5) {
-      throw new Error('Опишите ваш вопрос (минимум 5 символов).');
-    }
-    const ticket = {
-      id: `SUP-${Math.floor(1000 + Math.random() * 9000)}`,
-      topic,
-      message: message.trim(),
-      createdAt: new Date().toISOString(),
-      status: 'OPEN',
-    };
-    mockStore.tickets.unshift(ticket);
-    pushNotification({
-      type: 'INFO',
-      titleKey: 'notif.supportTitle',
-      msgKey: 'notif.supportDynamic',
-      account: ticket.id,
-    });
-    saveMockStore();
-    return ticket;
-  }
-  return request('/support/tickets', {
-    method: 'POST',
-    body: JSON.stringify({ topic, message }),
-  });
+  return mapTicket(await request('/support/tickets', { method: 'POST', body: JSON.stringify({ topic, message }) }));
+}
+
+export async function getMySupportTickets() {
+  return (await request('/support/tickets')).map(mapTicket);
 }
 
 export function getOrdaAiSnapshot() {
