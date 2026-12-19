@@ -1,6 +1,6 @@
 import { ORDA_BOOK_SVG } from './layout.js';
 import { getLang, setLang, t } from './i18n.js';
-import { loginSession, registerSession, syncRealMarketQuotes, getInvestState } from './api.js';
+import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
 
 const logoEl = document.getElementById('login-book-logo');
@@ -115,8 +115,7 @@ async function hydrateLivePosterQuotes() {
   const stocksEl = document.getElementById('auth-live-stocks');
   if (!fxEl || !stocksEl) return;
 
-  await syncRealMarketQuotes().catch(() => null);
-  const inv = await getInvestState().catch(() => null);
+  const inv = await getPublicMarketState().catch(() => null);
   if (!inv) return;
 
   const usd = Number(inv.rates?.USD_KZT || 463.02).toFixed(2);

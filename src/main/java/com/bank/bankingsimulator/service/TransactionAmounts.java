@@ -14,7 +14,8 @@ public final class TransactionAmounts {
      * Это не доход и не расход, поэтому в отчёты и бюджет оно не попадает.
      */
     public static boolean isOwnMovement(Transaction transaction) {
-        if (transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.SAVINGS) {
+        if (transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.SAVINGS
+                || transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.INVEST) {
             return true;
         }
         return transaction.getType() == com.bank.bankingsimulator.entity.TransactionType.TRANSFER

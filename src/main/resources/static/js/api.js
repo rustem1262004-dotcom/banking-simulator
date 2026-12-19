@@ -557,6 +557,8 @@ function txTitle(t) {
       return t.description || 'Перевод в другой банк';
     case 'INTERNATIONAL_TRANSFER':
       return t.description || 'Международный перевод';
+    case 'INVEST':
+      return t.description || 'Перевод на инвест-счёт';
     default:
       return t.description || 'Перевод средств';
   }
@@ -569,13 +571,13 @@ function mapBackendTx(t, accountId, accountNumber) {
     id: `${t.id}-${accountId}`,
     txCode: t.uuid ? `TX-${String(t.uuid).slice(0, 8).toUpperCase()}` : `TX-${t.id}`,
     createdAt: t.createdAt,
-    type: t.type === 'EXTERNAL_TRANSFER' || t.type === 'INTERNATIONAL_TRANSFER' || t.type === 'SAVINGS' ? 'TRANSFER' : t.type,
+    type: ['EXTERNAL_TRANSFER', 'INTERNATIONAL_TRANSFER', 'SAVINGS', 'INVEST'].includes(t.type) ? 'TRANSFER' : t.type,
     title: txTitle(t),
     counterparty: incoming ? t.fromAccountNumber || '' : t.toAccountNumber || '',
     accountNumber,
     categoryName:
       t.categoryName ||
-      (t.type === 'INTERNATIONAL_TRANSFER' ? 'Международные переводы' : t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : t.type === 'SAVINGS' ? 'Накопления' : 'Переводы'),
+      (t.type === 'INTERNATIONAL_TRANSFER' ? 'Международные переводы' : t.type === 'INVEST' ? 'Инвестиции' : t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : t.type === 'SAVINGS' ? 'Накопления' : 'Переводы'),
     direction: incoming ? 'IN' : 'OUT',
     amount: moneyStr(t.amount),
     fee: moneyStr(t.fee ?? 0),
@@ -2355,361 +2357,74 @@ export async function clearNotifications() {
 // ============================================================================
 // Инвестиции, биржа акций и обмен валют (с реальными котировками и курсами FX)
 // ============================================================================
-let lastMarketSyncMs = 0;
+const SYMBOL_OF = { USD: '$', EUR: '€', KZT: 'KZT' };
 
-export async function syncRealMarketQuotes(force = false) {
-  if (!USE_MOCK) return request('/invest/quotes');
+function mapInvestState(s) {
+  const r = s.rates;
+  return {
+    balances: Object.fromEntries(Object.entries(s.balances).map(([k, v]) => [k, moneyStr(v)])),
+    rates: {
+      USD_KZT: Number(r.usdKzt), USD_DELTA: Number(r.usdDelta),
+      EUR_KZT: Number(r.eurKzt), EUR_DELTA: Number(r.eurDelta),
+      RUB_KZT: Number(r.rubKzt), RUB_DELTA: Number(r.rubDelta),
+      EUR_USD: Number(r.eurUsd),
+      historyLabels: r.historyLabels,
+      usdHistory: r.usdHistory.map(Number),
+      eurHistory: r.eurHistory.map(Number),
+      sourceLabel: r.sourceLabel,
+      lastSyncedAt: r.lastSyncedAt,
+    },
+    stocks: s.stocks.map((x) => ({
+      symbol: x.symbol, name: x.name, price: Number(x.price), change: Number(x.change),
+      changePct: Number(x.changePct), history: x.history.map(Number),
+    })),
+    holdings: s.holdings.map((h) => ({ symbol: h.symbol, name: h.name, quantity: h.quantity, avgBuyPrice: Number(h.avgBuyPrice) })),
+    investTransactions: s.investTransactions.map((o) => ({
+      id: o.id, createdAt: o.createdAt, type: o.type, title: o.title, subtitle: o.subtitle,
+      amount: moneyStr(o.amount), currency: SYMBOL_OF[o.currency] || o.currency,
+    })),
+  };
+}
 
-  const now = Date.now();
-  if (!force && now - lastMarketSyncMs < 4000 && mockStore.invest?.rates?.lastSyncedAt) {
-    return structuredClone(mockStore.invest);
-  }
+// Котировки, курсы, баланс и сделки хранит и считает сервер (/api/invest, таблицы stock_quotes, invest_balances,
+// stock_holdings, invest_operations). Фронтенд только показывает ответ.
+export async function syncRealMarketQuotes() {
+  return mapInvestState(await request('/invest/quotes'));
+}
 
-  const inv = mockStore.invest;
-  let updatedAny = false;
-
-  // 1) Локальный серверный прокси /api/live-market (реальные котировки Yahoo Finance + НБ РК + ExchangeRate)
-  try {
-    const res = await fetch('/api/live-market', {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5600),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.rates?.USD_KZT && data?.rates?.EUR_KZT) {
-        const prevUsd = Number(inv.rates.USD_KZT) || data.rates.USD_KZT;
-        const prevEur = Number(inv.rates.EUR_KZT) || data.rates.EUR_KZT;
-        const prevRub = Number(inv.rates.RUB_KZT) || data.rates.RUB_KZT || 5.58;
-
-        inv.rates.USD_KZT = data.rates.USD_KZT;
-        inv.rates.USD_DELTA =
-          data.rates.USD_DELTA !== undefined && data.rates.USD_DELTA !== null
-            ? Number(data.rates.USD_DELTA)
-            : Number((data.rates.USD_KZT - prevUsd).toFixed(2));
-        inv.rates.EUR_KZT = data.rates.EUR_KZT;
-        inv.rates.EUR_DELTA =
-          data.rates.EUR_DELTA !== undefined && data.rates.EUR_DELTA !== null
-            ? Number(data.rates.EUR_DELTA)
-            : Number((data.rates.EUR_KZT - prevEur).toFixed(2));
-        if (data.rates.RUB_KZT) {
-          inv.rates.RUB_KZT = data.rates.RUB_KZT;
-          inv.rates.RUB_DELTA =
-            data.rates.RUB_DELTA !== undefined && data.rates.RUB_DELTA !== null
-              ? Number(data.rates.RUB_DELTA)
-              : Number((data.rates.RUB_KZT - prevRub).toFixed(2));
-        }
-        if (data.rates.nbkRates) {
-          inv.rates.nbkRates = data.rates.nbkRates;
-        }
-        inv.rates.EUR_USD =
-          data.rates.EUR_USD || Number((data.rates.EUR_KZT / data.rates.USD_KZT).toFixed(4));
-        if (Array.isArray(data.rates.historyLabels) && data.rates.historyLabels.length >= 2) {
-          inv.rates.historyLabels = data.rates.historyLabels;
-          inv.rates.usdHistory = data.rates.usdHistory;
-          inv.rates.eurHistory = data.rates.eurHistory;
-        } else {
-          if (Array.isArray(inv.rates.usdHistory) && inv.rates.usdHistory.length >= 2) {
-            inv.rates.usdHistory[inv.rates.usdHistory.length - 1] = data.rates.USD_KZT;
-          }
-          if (Array.isArray(inv.rates.eurHistory) && inv.rates.eurHistory.length >= 2) {
-            inv.rates.eurHistory[inv.rates.eurHistory.length - 1] = data.rates.EUR_KZT;
-          }
-        }
-        inv.rates.lastSyncedAt = data.fetchedAt || new Date().toISOString();
-        inv.rates.sourceLabel = data.source || 'Yahoo Finance & NBK Real-Time · Live';
-        updatedAny = true;
-      }
-      if (data?.stocks && Object.keys(data.stocks).length > 0) {
-        inv.stocks = inv.stocks.map((st) => {
-          const live = data.stocks[st.symbol];
-          if (!live || !live.price) return st;
-          return {
-            ...st,
-            price: live.price,
-            change: live.change,
-            changePct: live.changePct,
-            history: live.history && live.history.length >= 2 ? live.history : st.history,
-          };
-        });
-        updatedAny = true;
-      }
-    }
-  } catch {
-    // fallback below
-  }
-
-  // 2) Прямой CORS-запрос курсов валют (работает и в автономном Spring Boot static)
-  if (!updatedAny) {
-    try {
-      const fxRes = await fetch('https://open.er-api.com/v6/latest/USD', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(4000),
-      });
-      if (fxRes.ok) {
-        const fx = await fxRes.json();
-        if (fx?.rates?.KZT && fx?.rates?.EUR) {
-          const usdKzt = Number(Number(fx.rates.KZT).toFixed(2));
-          const eurPerUsd = Number(fx.rates.EUR);
-          const rubPerUsd = Number(fx.rates.RUB || 0);
-          const eurKzt = eurPerUsd > 0 ? Number((usdKzt / eurPerUsd).toFixed(2)) : inv.rates.EUR_KZT;
-          const rubKzt = rubPerUsd > 0 ? Number((usdKzt / rubPerUsd).toFixed(2)) : inv.rates.RUB_KZT;
-          const eurUsd = eurPerUsd > 0 ? Number((1 / eurPerUsd).toFixed(4)) : inv.rates.EUR_USD;
-
-          if (usdKzt !== inv.rates.USD_KZT) {
-            inv.rates.USD_DELTA = Number((usdKzt - inv.rates.USD_KZT).toFixed(2));
-          }
-          if (eurKzt !== inv.rates.EUR_KZT) {
-            inv.rates.EUR_DELTA = Number((eurKzt - inv.rates.EUR_KZT).toFixed(2));
-          }
-          if (rubKzt && rubKzt !== inv.rates.RUB_KZT) {
-            inv.rates.RUB_DELTA = Number((rubKzt - (inv.rates.RUB_KZT || rubKzt)).toFixed(2));
-          }
-          inv.rates.USD_KZT = usdKzt;
-          inv.rates.EUR_KZT = eurKzt;
-          if (rubKzt) inv.rates.RUB_KZT = rubKzt;
-          inv.rates.EUR_USD = eurUsd;
-          if (Array.isArray(inv.rates.usdHistory) && inv.rates.usdHistory.length >= 2) {
-            inv.rates.usdHistory[inv.rates.usdHistory.length - 1] = usdKzt;
-          }
-          if (Array.isArray(inv.rates.eurHistory) && inv.rates.eurHistory.length >= 2) {
-            inv.rates.eurHistory[inv.rates.eurHistory.length - 1] = eurKzt;
-          }
-          inv.rates.lastSyncedAt = new Date().toISOString();
-          inv.rates.sourceLabel = 'ExchangeRate-API Live';
-          updatedAny = true;
-        }
-      }
-    } catch {
-      // keep verified real baseline rates
-    }
-  }
-
-  if (updatedAny) {
-    lastMarketSyncMs = now;
-    evaluateSmartNotifications();
-    saveMockStore();
-  }
-  return structuredClone(inv);
+/** Публичные котировки для страницы входа (без авторизации). */
+export async function getPublicMarketState() {
+  return mapInvestState(await request('/market', { noAuthRedirect: true }));
 }
 
 export async function getInvestState() {
-  if (USE_MOCK) {
-    await sleep(60);
-    await syncRealMarketQuotes(false);
-    return structuredClone(mockStore.invest);
-  }
-  return request('/invest');
+  return mapInvestState(await request('/invest'));
 }
 
 export async function tickMarketQuotes() {
-  if (USE_MOCK) {
-    return syncRealMarketQuotes(true);
-  }
-  return request('/invest/quotes');
+  return syncRealMarketQuotes();
 }
 
 export async function tradeStock({ symbol, side, quantity }) {
-  if (USE_MOCK) {
-    await sleep(260);
-    const qty = Math.floor(Number(quantity));
-    if (!Number.isFinite(qty) || qty <= 0) throw new Error('Укажите целое количество акций (минимум 1).');
-
-    const inv = mockStore.invest;
-    const stock = inv.stocks.find((s) => s.symbol === symbol);
-    if (!stock) throw new Error('Тикер не найден.');
-
-    const totalUsd = Number((stock.price * qty).toFixed(2));
-    const usdBal = Number(inv.balances.USD || 0);
-    let holding = inv.holdings.find((h) => h.symbol === symbol);
-
-    if (side === 'BUY') {
-      if (totalUsd > usdBal) {
-        throw new Error(`Недостаточно USD на инвест-счёте (доступно ${usdBal.toFixed(2)} $).`);
-      }
-      inv.balances.USD = (usdBal - totalUsd).toFixed(2);
-      if (holding) {
-        const totalQty = holding.quantity + qty;
-        const avg = (holding.quantity * holding.avgBuyPrice + totalUsd) / totalQty;
-        holding.quantity = totalQty;
-        holding.avgBuyPrice = Number(avg.toFixed(2));
-      } else {
-        inv.holdings.push({
-          symbol: stock.symbol,
-          name: stock.name,
-          quantity: qty,
-          avgBuyPrice: stock.price,
-        });
-      }
-      inv.investTransactions.unshift({
-        id: Date.now(),
-        createdAt: new Date().toISOString(),
-        type: 'BUY',
-        title: 'Покупка',
-        subtitle: `${stock.symbol} · ${qty} шт. × ${stock.price.toFixed(2)} $`,
-        amount: (-totalUsd).toFixed(2),
-        currency: '$',
-      });
-      pushNotification({
-        type: 'OUT',
-        titleKey: 'notif.stockBuyTitle',
-        msgKey: 'notif.stockDynamic',
-        amount: totalUsd,
-        currency: '$',
-        account: `${stock.symbol} × ${qty}`,
-      });
-    } else {
-      if (!holding || holding.quantity < qty) {
-        throw new Error(`Недостаточно акций ${stock.symbol} в портфеле.`);
-      }
-      inv.balances.USD = (usdBal + totalUsd).toFixed(2);
-      holding.quantity -= qty;
-      if (holding.quantity <= 0) {
-        inv.holdings = inv.holdings.filter((h) => h.symbol !== symbol);
-      }
-      inv.investTransactions.unshift({
-        id: Date.now(),
-        createdAt: new Date().toISOString(),
-        type: 'SELL',
-        title: 'Продажа',
-        subtitle: `${stock.symbol} · ${qty} шт. × ${stock.price.toFixed(2)} $`,
-        amount: totalUsd.toFixed(2),
-        currency: '$',
-      });
-      pushNotification({
-        type: 'IN',
-        titleKey: 'notif.stockSellTitle',
-        msgKey: 'notif.stockDynamic',
-        amount: totalUsd,
-        currency: '$',
-        account: `${stock.symbol} × ${qty}`,
-      });
-    }
-
-    saveMockStore();
-    return structuredClone(inv);
-  }
-  return request('/invest/trade', {
-    method: 'POST',
-    body: JSON.stringify({ symbol, side, quantity }),
-  });
+  const qty = Math.floor(Number(quantity));
+  if (!Number.isFinite(qty) || qty <= 0) throw new Error('Укажите целое количество акций (минимум 1).');
+  return mapInvestState(await request('/invest/trade', { method: 'POST', body: JSON.stringify({ symbol, side, quantity: qty }) }));
 }
 
 export async function exchangeCurrency({ fromCurrency, toCurrency, amount }) {
-  if (USE_MOCK) {
-    await sleep(280);
-    if (fromCurrency === toCurrency) throw new Error('Выберите разные валюты для обмена.');
-    const val = Number(amount);
-    if (!Number.isFinite(val) || val <= 0) throw new Error('Укажите сумму обмена больше нуля.');
-
-    const inv = mockStore.invest;
-    const avail = Number(inv.balances[fromCurrency] || 0);
-    if (val > avail) {
-      throw new Error(`Недостаточно средств на счёте ${fromCurrency}.`);
-    }
-
-    const { USD_KZT, EUR_KZT } = inv.rates;
-    const toKzt = (cur, v) => (cur === 'KZT' ? v : cur === 'USD' ? v * USD_KZT : v * EUR_KZT);
-    const fromKzt = (cur, kzt) => (cur === 'KZT' ? kzt : cur === 'USD' ? kzt / USD_KZT : kzt / EUR_KZT);
-
-    const received = Number(fromKzt(toCurrency, toKzt(fromCurrency, val)).toFixed(2));
-    if (received <= 0) throw new Error('Слишком маленькая сумма для конвертации.');
-
-    inv.balances[fromCurrency] = (avail - val).toFixed(2);
-    inv.balances[toCurrency] = (Number(inv.balances[toCurrency] || 0) + received).toFixed(2);
-
-    const sym = (c) => (c === 'USD' ? '$' : c === 'EUR' ? '€' : 'KZT');
-    inv.investTransactions.unshift({
-      id: Date.now(),
-      createdAt: new Date().toISOString(),
-      type: 'EXCHANGE',
-      title: 'Обмен валют',
-      subtitle: `${val.toFixed(2)} ${fromCurrency} → ${received.toFixed(2)} ${toCurrency}`,
-      amount: received.toFixed(2),
-      currency: sym(toCurrency),
-    });
-
-    pushNotification({
-      type: 'IN',
-      titleKey: 'notif.fxTitle',
-      msgKey: 'notif.fxDynamic',
-      amount: received,
-      currency: sym(toCurrency),
-      account: `${fromCurrency} → ${toCurrency}`,
-    });
-
-    saveMockStore();
-    return { invest: structuredClone(inv), received: received.toFixed(2) };
-  }
-  return request('/invest/exchange', {
+  const res = await request('/invest/exchange', {
     method: 'POST',
-    body: JSON.stringify({ fromCurrency, toCurrency, amount }),
+    body: JSON.stringify({ fromCurrency, toCurrency, amount: String(amount) }),
   });
+  return { invest: mapInvestState(res.invest), received: moneyStr(res.received) };
 }
 
-export async function depositInvestAccount({ currency, amount, sourceAccountId = null }) {
-  if (USE_MOCK) {
-    await sleep(280);
-    const val = Number(amount);
-    if (!Number.isFinite(val) || val <= 0) throw new Error('Сумма пополнения должна быть больше нуля.');
-
-    const inv = mockStore.invest;
-    if (sourceAccountId) {
-      const bankAcc = mockStore.accounts.find((a) => a.id === Number(sourceAccountId));
-      if (!bankAcc) throw new Error('Банковский счёт не найден.');
-      const kztNeeded =
-        currency === 'KZT'
-          ? val
-          : currency === 'USD'
-          ? val * inv.rates.USD_KZT
-          : val * inv.rates.EUR_KZT;
-      if (kztNeeded > Number(bankAcc.balance)) {
-        throw new Error(`Недостаточно тенге на счёте ${bankAcc.accountNumber}.`);
-      }
-      bankAcc.balance = (Number(bankAcc.balance) - kztNeeded).toFixed(2);
-      mockStore.allTransactions.unshift({
-        id: Date.now(),
-        txCode: nowTxCode('INV'),
-        createdAt: new Date().toISOString(),
-        type: 'TRANSFER',
-        title: `Перевод на инвест-счёт (${currency})`,
-        counterparty: `ORDA Invest ${currency}`,
-        accountNumber: bankAcc.accountNumber,
-        categoryName: 'Инвестиции',
-        direction: 'OUT',
-        amount: kztNeeded.toFixed(2),
-        fee: '0.00',
-        status: 'COMPLETED',
-      });
-    }
-
-    inv.balances[currency] = (Number(inv.balances[currency] || 0) + val).toFixed(2);
-    const sym = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : 'KZT';
-    inv.investTransactions.unshift({
-      id: Date.now() + 1,
-      createdAt: new Date().toISOString(),
-      type: 'DEPOSIT',
-      title: 'Пополнение',
-      subtitle: `Инвестиционный счёт ${currency}`,
-      amount: val.toFixed(2),
-      currency: sym,
-    });
-
-    pushNotification({
-      type: 'IN',
-      titleKey: 'notif.investDepTitle',
-      msgKey: 'notif.investDepDynamic',
-      amount: val,
-      currency: sym,
-      account: `Invest ${currency}`,
-    });
-
-    saveMockStore();
-    return structuredClone(inv);
-  }
-  return request('/invest/deposit', {
+export async function depositInvestAccount({ currency, amount, sourceAccountId }) {
+  if (!sourceAccountId) throw new Error('Выберите банковский счёт для списания.');
+  return mapInvestState(await request('/invest/deposit', {
     method: 'POST',
-    body: JSON.stringify({ currency, amount, sourceAccountId }),
-  });
+    body: JSON.stringify({ currency, amount: String(amount), sourceAccountId: Number(sourceAccountId) }),
+  }));
 }
 
 // ============================================================================

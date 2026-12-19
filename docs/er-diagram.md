@@ -143,6 +143,41 @@ erDiagram
         DATETIME created_at
     }
 
+    stock_quotes {
+        VARCHAR12 symbol PK
+        VARCHAR name
+        DECIMAL19_2 price
+        DECIMAL19_2 prev_close
+        VARCHAR400 history
+    }
+
+    invest_balances {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR3 currency "KZT, USD, EUR; UK (user, currency)"
+        DECIMAL19_2 balance
+    }
+
+    stock_holdings {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR12 symbol "UK (user, symbol)"
+        INT quantity
+        DECIMAL19_2 avg_price
+    }
+
+    invest_operations {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR12 type "DEPOSIT, BUY, SELL, EXCHANGE"
+        DECIMAL19_2 amount "со знаком"
+        VARCHAR3 currency
+        DATETIME created_at
+    }
+
+    users ||--o{ invest_balances : "инвестсчёт"
+    users ||--o{ stock_holdings : "портфель"
+    users ||--o{ invest_operations : "история"
     users ||--o{ support_tickets : "обращения"
     users ||--o| security_settings : "настройки Shield"
     users ||--o{ security_events : "журнал"
@@ -163,7 +198,7 @@ erDiagram
 |---|---|
 | `Role` | `CUSTOMER`, `ADMIN` |
 | `CategoryType` | `INCOME`, `EXPENSE` |
-| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `INTERNATIONAL_TRANSFER`, `FEE`, `SAVINGS` |
+| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `INTERNATIONAL_TRANSFER`, `FEE`, `SAVINGS`, `INVEST` |
 | `CardStatus` | `ACTIVE`, `FROZEN`, `BLOCKED` (блокировка администратором) |
 | `TransferMethod` | `OWN`, `PHONE`, `CARD`, `ACCOUNT`, `EXTERNAL` |
 | `TransactionStatus` | `COMPLETED`, `FAILED` |

@@ -26,7 +26,7 @@ const state = {
   fxTo: 'USD',
   fxAmount: '100000',
   historyFilter: 'ALL',
-  depSource: 'sim', // 'sim' | 'bank'
+  depSource: 'bank', // пополнение только с банковского счёта: деньги списываются на сервере
   depBankAccountId: '',
   depCurrency: 'USD',
   depAmount: '250',
@@ -753,7 +753,6 @@ function renderAccountTab() {
           <div class="orda-field">
             <label class="orda-label" for="inv-dep-source">${escapeHtml(t('invest.fundingSourceLabel'))}</label>
             <select class="orda-select" id="inv-dep-source">
-              <option value="sim" ${state.depSource === 'sim' ? 'selected' : ''}>${escapeHtml(t('invest.fundingSim'))}</option>
               <option value="bank" ${state.depSource === 'bank' ? 'selected' : ''}>${escapeHtml(t('invest.fundingBank'))}</option>
             </select>
           </div>

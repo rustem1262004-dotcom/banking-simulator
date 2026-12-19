@@ -97,6 +97,15 @@ public class InternationalCatalog {
         return CORRIDORS.stream().filter(x -> x.code().equals(normalized)).findFirst();
     }
 
+    /** Курс USD или EUR к тенге; другая валюта — ошибка. */
+    public BigDecimal rate(String currency) {
+        BigDecimal r = rates.get(currency);
+        if (r == null) {
+            throw new IllegalArgumentException("Валюта не поддерживается: " + currency);
+        }
+        return r;
+    }
+
     /** Пересчёт суммы в тенге по серверному курсу (для админ-сводок); неизвестная валюта даёт 0. */
     public BigDecimal toKzt(String currency, BigDecimal amount) {
         if (amount == null) {

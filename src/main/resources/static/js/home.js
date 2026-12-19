@@ -58,6 +58,7 @@ async function init() {
     renderPage();
 
     if (state.liveTimer) clearInterval(state.liveTimer);
+    state.liveTimer = setInterval(refreshHomeMarketLive, 18000);
 
   } catch (err) {
     state.loading = false;
@@ -146,8 +147,6 @@ function getTotalBalanceString() {
 }
 
 function renderMarketStripHtml() {
-  return ''; // биржа и курсы на моках — скрыты
-  // eslint-disable-next-line no-unreachable
   if (!state.invest) return '';
   const r = state.invest.rates;
   const aapl = state.invest.stocks.find((s) => s.symbol === 'AAPL') || state.invest.stocks[0];
@@ -538,6 +537,15 @@ function renderPage() {
           <span style="white-space:pre-line;">${escapeHtml(t('home.qaPay'))}</span>
         </a>
 
+        <a href="/invest.html" class="orda-quick-tile">
+          <span class="orda-quick-icon" style="color:var(--orda-gold-text); background:var(--orda-gold-soft);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>
+            </svg>
+          </span>
+          <span style="white-space:pre-line;">${escapeHtml(t('home.qaInvest'))}</span>
+        </a>
+
       </div>
     </section>
 
@@ -564,6 +572,7 @@ function renderPage() {
                 <option value="LAST_MONTH" ${state.period === 'LAST_MONTH' ? 'selected' : ''}>${escapeHtml(t('home.periodLastMonth'))}</option>
                 <option value="QUARTER" ${state.period === 'QUARTER' ? 'selected' : ''}>${escapeHtml(t('home.periodQuarter'))}</option>
               </select>
+              <a href="/analytics.html" class="orda-link-more">${escapeHtml(t('home.moreLink'))}</a>
             </div>
           </div>
 

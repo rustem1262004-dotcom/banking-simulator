@@ -76,6 +76,9 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты · журнал событий всех клиентов |
 | POST / PUT | `/api/admin/cards/{id}/block` · `/unblock` · PUT `/limit` | Админ: блокировка карты (клиент сам не снимет), дневной лимит |
 | POST | `/api/admin/users/unlock-logins` · `/users/{id}/block` · `/unblock` | Админ: снять блокировку входа · заблокировать / разблокировать клиента |
+| GET | `/api/market` (без входа) | Публичное табло: курсы и котировки |
+| GET | `/api/invest` · `/quotes` | Инвестиционный счёт: остатки KZT/USD/EUR, курсы, котировки, портфель, история |
+| POST | `/api/invest/deposit` · `/exchange` · `/trade` | Пополнение со счёта банка · обмен валют · покупка/продажа акций (всё в @Transactional, цены и курсы — сервер) |
 | GET | `/api/admin/summary` · `/users` · `/accounts` · `/transactions` | Админ: сводка и списки |
 | POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
@@ -106,6 +109,10 @@ erDiagram
 | `security_events` | журнал входов и событий | `user_id` → users (CASCADE), `type`, `title`, `details`, `level` (INFO/OK/WARN), `ip`, `created_at` |
 | `user_sessions` | активные веб-сессии | `id` (id HTTP-сессии), `user_id` → users (CASCADE), `device`, `ip`, `last_seen_at`, `revoked` |
 | `support_tickets` | обращения в поддержку | `user_id` → users (CASCADE), `code` (SUP-000123), `topic`, `message`, `status` (OPEN/ANSWERED/CLOSED), `answer`, `created_at` |
+| `stock_quotes` | учебные котировки | `symbol`, `price DECIMAL(19,2)`, `prev_close`, `history` |
+| `invest_balances` | остатки инвестсчёта | `user_id` → users (CASCADE), `currency`, `balance DECIMAL(19,2)`, уникально (user, currency) |
+| `stock_holdings` | портфель | `user_id` → users (CASCADE), `symbol`, `quantity`, `avg_price DECIMAL(19,2)` |
+| `invest_operations` | история инвестсчёта | `user_id` → users (CASCADE), `type` (DEPOSIT/BUY/SELL/EXCHANGE), `amount DECIMAL(19,2)`, `currency` |
 | `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
 | `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
 
