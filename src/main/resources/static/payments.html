@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORDA Digital — Платежи</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="orda-app">
+    <!-- Сайдбар (на <1000px автоматически переходит наверх) -->
+    <aside class="orda-sidebar" id="orda-sidebar"></aside>
+
+    <!-- Правая рабочая область -->
+    <div class="orda-main-wrap">
+      <header class="orda-topbar" id="orda-topbar"></header>
+
+      <main class="orda-content" id="payments-root">
+        <!-- Заголовок страницы -->
+        <div class="orda-page-header">
+          <div class="orda-page-header-left">
+            <button type="button" class="orda-back-btn" id="pay-back-btn" aria-label="Назад">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+              </svg>
+            </button>
+            <div>
+              <h1 class="orda-page-title" data-i18n="payments.title">Платежи</h1>
+              <p class="orda-page-subtitle" data-i18n="payments.subtitle">
+                Выберите услугу, проверьте лимит категории и подтвердите оплату
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Строка глобального поиска по услугам и провайдерам -->
+        <div class="orda-pay-search-bar">
+          <div class="orda-search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input
+              type="search"
+              id="pay-search-input"
+              class="orda-search-input"
+              placeholder="Поиск услуги, провайдера или БИН (Beeline, Onay, ORDA, МАЭК...)"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Быстрая оплата по шаблону (опционально, через GET /api/payment-templates) -->
+        <section class="orda-templates-strip" id="pay-templates-section">
+          <div class="orda-section-label">
+            <span data-i18n="payments.templatesTitle">Быстрая оплата по шаблону</span>
+            <span class="orda-pill orda-pill--gold" data-i18n="payments.templatesBadge">Шаблоны клиента</span>
+          </div>
+          <div class="orda-templates-grid" id="pay-templates-grid"></div>
+        </section>
+
+        <!-- Основная рабочая сетка 2 колонки -->
+        <div class="orda-pay-grid">
+          <!-- Левая колонка: Категории услуг и провайдеры -->
+          <section class="orda-card">
+            <h2 class="orda-card-title" data-i18n="payments.popularTitle">Категории услуг</h2>
+            <div id="pay-catalog-container"></div>
+          </section>
+
+          <!-- Правая колонка: Форма оплаты или квитанция -->
+          <section class="orda-card" id="pay-form-card">
+            <div id="pay-form-container"></div>
+          </section>
+        </div>
+
+        <!-- Последние платежи с цветными статусами -->
+        <section class="orda-card orda-recent-section">
+          <div class="orda-section-label" style="margin-bottom:14px;">
+            <h2 class="orda-card-title" style="margin:0;" data-i18n="payments.recentTitle">Последние платежи</h2>
+            <a href="/history.html" id="pay-all-history-link" style="font-size:13px; font-weight:600; color:var(--orda-blue);" data-i18n="payments.allHistoryLink">
+              Вся история →
+            </a>
+          </div>
+          <div id="pay-recent-container"></div>
+        </section>
+      </main>
+
+      <footer class="orda-footer" id="orda-footer"></footer>
+    </div>
+  </div>
+
+  <script type="module" src="/js/payments.js"></script>
+</body>
+</html>

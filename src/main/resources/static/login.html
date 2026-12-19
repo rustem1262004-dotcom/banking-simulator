@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORDA Digital — Вход и регистрация</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="orda-auth-body">
+  <div class="orda-auth-bg-glow" aria-hidden="true"></div>
+
+  <header class="orda-auth-navbar">
+    <div class="orda-auth-navbar-inner">
+      <a href="/login.html" class="orda-auth-brand">
+        <div id="login-book-logo" class="orda-brand-logo"></div>
+        <div class="orda-auth-brand-text">
+          <strong>ORDA</strong><span>Digital</span>
+        </div>
+      </a>
+
+      <div class="orda-lang-switch orda-auth-lang" role="group" aria-label="Language">
+        <button type="button" class="orda-lang-btn" data-login-lang="kk">қаз</button>
+        <button type="button" class="orda-lang-btn" data-login-lang="ru">рус</button>
+        <button type="button" class="orda-lang-btn" data-login-lang="en">eng</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="orda-auth-shell">
+    <main class="orda-auth-grid">
+      <section class="orda-auth-poster">
+        <div class="orda-auth-eyebrow" id="auth-poster-eyebrow">ORDA BANK · АКТАУ · ЦИФРОВАЯ ЭКОСИСТЕМА</div>
+
+        <h1 class="orda-auth-poster-title">
+          <span id="auth-poster-title-start">Банкинг нового поколения </span><span class="is-accent" id="auth-poster-title-accent">без очередей и бумаг</span>
+        </h1>
+
+        <p class="orda-auth-poster-sub" id="auth-poster-sub">
+          Счета в KZT, USD и EUR, переводы по РК и SWIFT, реальная биржа мировых акций и защита ORDA Shield в одном современном окне.
+        </p>
+
+        <div class="orda-auth-ticker" id="auth-live-strip" aria-label="Live market quotes">
+          <div class="orda-auth-ticker-head">
+            <span id="auth-live-market-label">Курсы и рынок</span>
+            <span class="orda-auth-ticker-fx tabular" id="auth-live-fx">USD — ₸ · EUR — ₸</span>
+          </div>
+          <div class="orda-auth-ticker-stocks" id="auth-live-stocks"></div>
+        </div>
+
+        <div class="orda-auth-showcase">
+          <div class="orda-auth-vcard" aria-hidden="true">
+            <div class="orda-auth-vcard-top">
+              <div class="orda-auth-vcard-brand">
+                <span id="auth-vcard-book"></span>
+                <span>ORDA Digital</span>
+              </div>
+              <span class="orda-auth-vcard-cur">KZT · USD · EUR</span>
+            </div>
+            <div class="orda-auth-vcard-num tabular">4400 •••• •••• 3626</div>
+            <div class="orda-auth-vcard-foot">
+              <div>
+                <div class="orda-auth-vcard-holder">ORDA VISA VIRTUAL</div>
+                <div class="orda-auth-vcard-exp">12/30 · 0% КЗ</div>
+              </div>
+              <span class="orda-auth-vcard-visa">VISA</span>
+            </div>
+          </div>
+
+          <div class="orda-auth-cap-list">
+            <article class="orda-auth-cap-item">
+              <span class="orda-auth-cap-num">01</span>
+              <div>
+                <h3 class="orda-auth-cap-title" id="auth-c1-t">Переводы по РК и международный SWIFT</h3>
+                <p class="orda-auth-cap-desc" id="auth-c1-d">0 ₸ внутри ORDA, быстрый перевод на Kaspi/Halyk и отправка за границу с прозрачной комиссией.</p>
+              </div>
+            </article>
+
+            <article class="orda-auth-cap-item">
+              <span class="orda-auth-cap-num">02</span>
+              <div>
+                <h3 class="orda-auth-cap-title" id="auth-c2-t">Живая биржа, вклады 16,0% и 5% кэшбэк</h3>
+                <p class="orda-auth-cap-desc" id="auth-c2-d">Покупайте акции Apple, Tesla, NVIDIA и Kaspi по реальным котировкам и оплачивайте учёбу выгодно.</p>
+              </div>
+            </article>
+
+            <article class="orda-auth-cap-item">
+              <span class="orda-auth-cap-num">03</span>
+              <div>
+                <h3 class="orda-auth-cap-title" id="auth-c3-t">Умные уведомления, PDF-выписки и AI-гид</h3>
+                <p class="orda-auth-cap-desc" id="auth-c3-d">Официальные квитанции в PDF, контроль бюджета и быстрый мульти-модельный ассистент ORDA AI.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="orda-card orda-auth-card">
+        <div class="orda-tabs orda-auth-tabs" role="tablist">
+          <button type="button" class="orda-tab-btn is-active" id="tab-btn-login" data-auth-tab="login" role="tab" aria-selected="true">Клиент</button>
+          <button type="button" class="orda-tab-btn" id="tab-btn-register" data-auth-tab="register" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+
+        <h2 id="login-title-el" class="orda-auth-card-title">Войдите в личный кабинет</h2>
+        <p id="login-sub-el" class="orda-auth-card-sub">
+          Введите логин, email или ИИН, чтобы открыть ваши счета, карты и переводы.
+        </p>
+
+        <div id="login-error-box"></div>
+
+        <form id="login-form" novalidate>
+          <div class="orda-field">
+            <label class="orda-label" for="login-username" id="login-user-label">Логин, Email или ИИН</label>
+            <input type="email" class="orda-input" id="login-username" placeholder="name@example.com" autocomplete="email" required />
+          </div>
+
+          <div class="orda-field">
+            <label class="orda-label" for="login-password" id="login-pass-label">Пароль</label>
+            <div class="orda-input-wrap">
+              <input type="password" class="orda-input has-suffix" id="login-password" autocomplete="current-password" required />
+              <button type="button" class="orda-pass-eye" data-toggle-pass="login-password" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="orda-btn-primary" id="login-submit-btn">Войти в ORDA Digital</button>
+
+        </form>
+
+        <form id="register-form" style="display:none;" novalidate>
+          <div class="orda-field">
+            <label class="orda-label" for="reg-fullname" id="reg-name-label">Имя и фамилия</label>
+            <input type="text" class="orda-input" id="reg-fullname" placeholder="Например, Айгерим Серик" autocomplete="name" required />
+          </div>
+
+          <div class="orda-field">
+            <label class="orda-label" for="reg-username" id="reg-user-label">Email</label>
+            <input type="email" class="orda-input" id="reg-username" placeholder="name@example.com" autocomplete="email" required />
+          </div>
+
+          <div class="orda-field">
+            <label class="orda-label" for="reg-password" id="reg-pass-label">Придумайте пароль</label>
+            <div class="orda-input-wrap">
+              <input type="password" class="orda-input has-suffix" id="reg-password" placeholder="Минимум 8 символов" autocomplete="new-password" required />
+              <button type="button" class="orda-pass-eye" data-toggle-pass="reg-password" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="orda-btn-primary" id="reg-submit-btn">Создать кабинет и войти</button>
+        </form>
+
+        <div class="orda-auth-shield-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+          </svg>
+          <span id="auth-shield-note">Защита входа ORDA Shield: блокировка подбора пароля, 2FA-подтверждение и аудит администратора.</span>
+        </div>
+      </section>
+    </main>
+
+    <footer id="login-footer-addr" class="orda-auth-footer">
+      ORDA Bank · Актау, 32-й микрорайон, дом 1
+    </footer>
+  </div>
+
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
+import { t } from './i18n.js';
+import { getCurrentUser, submitSupportTicket } from './api.js';
+import { escapeHtml } from './utils.js';
+
+const rootEl = document.getElementById('support-content-root');
+
+const state = {
+  user: null,
+  submitting: false,
+  error: '',
+  lastTicket: null,
+};
+
+const AKTAU_MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=43.681229,51.169135';
+
+function renderPage() {
+  document.title = t('support.pageTitle');
+  renderShell({
+    activeNavId: 'support',
+    user: state.user,
+    onLanguageChange: () => renderPage(),
+  });
+  refreshNotificationsBadge();
+
+  const topics = Array.isArray(t('support.topics')) ? t('support.topics') : [];
+  const quickCards = Array.isArray(t('support.quickCards')) ? t('support.quickCards') : [];
+  const faqItems = Array.isArray(t('support.faq')) ? t('support.faq') : [];
+  const scheduleCards = Array.isArray(t('support.scheduleCards')) ? t('support.scheduleCards') : [];
+
+  rootEl.innerHTML = `
+    <div class="orda-page-header">
+      <div class="orda-page-header-left">
+        <a href="/index.html" class="orda-back-btn" aria-label="Home">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+        <div>
+          <h1 class="orda-page-title">${escapeHtml(t('support.title'))}</h1>
+          <p class="orda-page-subtitle">${escapeHtml(t('support.subtitle'))}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="orda-promo-banner" style="margin-bottom:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;">
+        <div>
+          <span class="orda-pill orda-pill--gold" style="margin-bottom:10px;">${escapeHtml(t('support.branchTag'))}</span>
+          <h2 style="margin:6px 0 8px;font-size:24px;font-weight:700;">${escapeHtml(t('support.branchAddress'))}</h2>
+          <p style="margin:0;font-size:14px;color:rgba(255,255,255,0.82);">
+            ${escapeHtml(t('support.branchContacts'))}
+          </p>
+        </div>
+        <a href="${AKTAU_MAPS_URL}" target="_blank" rel="noopener noreferrer" class="orda-btn-gold" id="sup-find-branch-btn">${escapeHtml(t('support.findMapBtn'))}</a>
+      </div>
+    </div>
+
+    <section class="orda-card" id="schedule" style="margin-bottom:24px;">
+      <div class="orda-card-head" style="margin-bottom:14px;">
+        <div>
+          <h2 class="orda-card-title" style="margin-bottom:2px;">${escapeHtml(t('support.scheduleTitle'))}</h2>
+          <div style="font-size:13px;color:var(--orda-text-secondary);">${escapeHtml(t('support.scheduleSub'))}</div>
+        </div>
+        <span class="orda-pill orda-pill--blue">43.6812° N, 51.1691° E</span>
+      </div>
+      <div class="orda-schedule-grid">
+        ${scheduleCards
+          .map(
+            (card) => `
+          <div class="orda-schedule-item">
+            <div style="font-weight:700;font-size:14px;color:var(--orda-text);margin-bottom:6px;">${escapeHtml(card.title)}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--orda-blue);margin-bottom:6px;">${escapeHtml(card.hours)}</div>
+            <div style="font-size:12.5px;color:var(--orda-text-secondary);line-height:1.5;">${escapeHtml(card.note)}</div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <div class="orda-grid-2" style="margin-bottom:24px;">
+      <section class="orda-card">
+        <h2 class="orda-card-title">${escapeHtml(t('support.writeTitle'))}</h2>
+
+        ${state.error ? `<div class="orda-alert orda-alert--error">${escapeHtml(state.error)}</div>` : ''}
+
+        ${
+          state.lastTicket
+            ? `<div class="orda-gold-callout" style="margin-bottom:16px;">
+                <strong>${escapeHtml(t('support.ticketSuccess', { id: state.lastTicket.id, topic: state.lastTicket.topic }))}</strong><br/>
+                ${escapeHtml(t('support.ticketOperatorNote'))}
+              </div>`
+            : ''
+        }
+
+        <form id="support-ticket-form" novalidate>
+          <div class="orda-field">
+            <label class="orda-label" for="sup-topic-select">${escapeHtml(t('support.topicLabel'))}</label>
+            <select class="orda-select" id="sup-topic-select">
+              ${topics.map((topic) => `<option value="${escapeHtml(topic)}">${escapeHtml(topic)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="orda-field">
+            <label class="orda-label" for="sup-message-input">${escapeHtml(t('support.messageLabel'))}</label>
+            <textarea class="orda-input" id="sup-message-input" style="height:112px;padding:12px 14px;resize:vertical;" placeholder="${escapeHtml(t('support.messagePlaceholder'))}"></textarea>
+          </div>
+
+          <button type="submit" class="orda-btn-primary" id="sup-submit-btn" ${state.submitting ? 'disabled' : ''}>
+            ${escapeHtml(state.submitting ? t('support.submittingBtn') : t('support.submitBtn'))}
+          </button>
+        </form>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <section class="orda-card">
+          <h2 class="orda-card-title">${escapeHtml(t('support.aboutTitle'))}</h2>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+            ${quickCards
+              .map(
+                (card) => `
+              <a href="${escapeHtml(card.href)}" class="orda-provider-btn">
+                <div>
+                  <div class="orda-provider-title">${escapeHtml(card.title)}</div>
+                  <div class="orda-provider-fee">${escapeHtml(card.sub)}</div>
+                </div>
+                <span>→</span>
+              </a>
+            `
+              )
+              .join('')}
+          </div>
+        </section>
+
+        <section class="orda-card">
+          <h2 class="orda-card-title">${escapeHtml(t('support.faqTitle'))}</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${faqItems
+              .map(
+                (item) => `
+                <details style="border:1px solid var(--orda-border);border-radius:12px;padding:12px 14px;background:var(--orda-field-bg);">
+                  <summary style="cursor:pointer;font-weight:600;font-size:13.5px;color:var(--orda-text);">${escapeHtml(item.q)}</summary>
+                  <p style="margin:8px 0 0;font-size:13px;color:var(--orda-text-secondary);line-height:1.5;">${escapeHtml(item.a)}</p>
+                </details>
+              `
+              )
+              .join('')}
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('support-ticket-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (state.submitting) return;
+    const topic = document.getElementById('sup-topic-select').value;
+    const message = document.getElementById('sup-message-input').value;
+    state.error = '';
+    state.submitting = true;
+    renderPage();
+
+    try {
+      const ticket = await submitSupportTicket({ topic, message });
+      state.lastTicket = ticket;
+      await refreshNotificationsBadge();
+      showGlobalNotice(t('support.noticeSent', { id: ticket.id }));
+    } catch (err) {
+      state.error = err.message || 'Error';
+    } finally {
+      state.submitting = false;
+      renderPage();
+    }
+  });
+}
+
+async function init() {
+  renderShell({
+    activeNavId: 'support',
+    user: { fullName: 'Рустем А.', initials: 'Р' },
+    onLanguageChange: () => renderPage(),
+  });
+  try {
+    const user = await getCurrentUser();
+    state.user = user;
+    renderPage();
+    if (window.location.hash === '#schedule') {
+      setTimeout(() => document.getElementById('schedule')?.scrollIntoView({ behavior: 'smooth' }), 60);
+    }
+  } catch (err) {
+    rootEl.innerHTML = `<div class="orda-card"><div class="orda-alert orda-alert--error">${escapeHtml(err.message)}</div></div>`;
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#schedule') {
+    document.getElementById('schedule')?.scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+init();
