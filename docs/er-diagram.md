@@ -32,7 +32,7 @@ erDiagram
         BIGINT account_id FK, UK "NOT NULL"
         VARCHAR16 number UK "NOT NULL"
         VARCHAR5 expiry "MM/YY"
-        VARCHAR16 status "enum CardStatus: ACTIVE, FROZEN; NOT NULL, default ACTIVE"
+        VARCHAR16 status "enum CardStatus: ACTIVE, FROZEN, BLOCKED (админ); NOT NULL, default ACTIVE"
         DECIMAL19_2 daily_limit "NOT NULL, default 250000.00"
     }
 
@@ -164,7 +164,7 @@ erDiagram
 | `Role` | `CUSTOMER`, `ADMIN` |
 | `CategoryType` | `INCOME`, `EXPENSE` |
 | `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `INTERNATIONAL_TRANSFER`, `FEE`, `SAVINGS` |
-| `CardStatus` | `ACTIVE`, `FROZEN` |
+| `CardStatus` | `ACTIVE`, `FROZEN`, `BLOCKED` (блокировка администратором) |
 | `TransferMethod` | `OWN`, `PHONE`, `CARD`, `ACCOUNT`, `EXTERNAL` |
 | `TransactionStatus` | `COMPLETED`, `FAILED` |
 

@@ -52,11 +52,19 @@ public class CardService {
     @Transactional
     public CardResponse setStatus(Long userId, Long cardId, String status) {
         Card card = owned(userId, cardId);
+        if (card.getStatus() == CardStatus.BLOCKED) {
+            throw new IllegalArgumentException("Карта заблокирована банком. Снять блокировку может только администратор");
+        }
+        CardStatus next;
         try {
-            card.setStatus(CardStatus.valueOf(status.trim().toUpperCase()));
+            next = CardStatus.valueOf(status.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Неизвестный статус карты: допустимы ACTIVE и FROZEN");
         }
+        if (next == CardStatus.BLOCKED) {
+            throw new IllegalArgumentException("Блокировать карту от имени банка может только администратор");
+        }
+        card.setStatus(next);
         return toResponse(cardRepository.save(card));
     }
 
@@ -77,6 +85,9 @@ public class CardService {
         Card card = cardRepository.findByAccountId(account.getId()).orElse(null);
         if (card == null) {
             return;
+        }
+        if (card.getStatus() == CardStatus.BLOCKED) {
+            throw new IllegalArgumentException("Карта заблокирована банком: операции по счёту недоступны");
         }
         if (card.getStatus() == CardStatus.FROZEN) {
             throw new IllegalArgumentException("Карта заморожена: операции по счёту недоступны");

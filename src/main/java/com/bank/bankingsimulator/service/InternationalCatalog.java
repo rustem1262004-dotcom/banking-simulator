@@ -97,6 +97,18 @@ public class InternationalCatalog {
         return CORRIDORS.stream().filter(x -> x.code().equals(normalized)).findFirst();
     }
 
+    /** Пересчёт суммы в тенге по серверному курсу (для админ-сводок); неизвестная валюта даёт 0. */
+    public BigDecimal toKzt(String currency, BigDecimal amount) {
+        if (amount == null) {
+            return BigDecimal.ZERO;
+        }
+        if ("KZT".equals(currency)) {
+            return amount;
+        }
+        BigDecimal rate = rates.get(currency);
+        return rate == null ? BigDecimal.ZERO : amount.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+    }
+
     public BigDecimal minAmount() {
         return minAmount;
     }

@@ -188,7 +188,7 @@ loginForm?.addEventListener('submit', async (e) => {
 
   try {
     const user = await loginSession({ username, password });
-    window.location.href = '/index.html';
+    window.location.href = user?.role === 'ADMIN' ? '/admin.html' : '/index.html';
   } catch (err) {
     errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(err.message || 'Error')}</div>`;
     submitBtn.disabled = false;

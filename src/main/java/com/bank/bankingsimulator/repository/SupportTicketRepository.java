@@ -10,5 +10,7 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
 
     List<SupportTicket> findAllByOrderByCreatedAtDescIdDesc();
 
+    long countByStatus(String status);
+
     long countByUserIdAndCreatedAtAfter(Long userId, java.time.LocalDateTime after);
 }

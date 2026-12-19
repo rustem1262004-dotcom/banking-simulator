@@ -73,6 +73,9 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | POST | `/api/security/events` · `/sessions/terminate-others` | Запись события · завершить остальные сессии |
 | GET / POST | `/api/support/tickets` | Мои обращения в поддержку / создать `{topic, message}` |
 | GET | `/api/admin/support/tickets` · POST `/{id}/reply` · `/{id}/close` | Админ: все обращения, ответ, закрытие |
+| GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты · журнал событий всех клиентов |
+| POST / PUT | `/api/admin/cards/{id}/block` · `/unblock` · PUT `/limit` | Админ: блокировка карты (клиент сам не снимет), дневной лимит |
+| POST | `/api/admin/users/unlock-logins` · `/users/{id}/block` · `/unblock` | Админ: снять блокировку входа · заблокировать / разблокировать клиента |
 | GET | `/api/admin/summary` · `/users` · `/accounts` · `/transactions` | Админ: сводка и списки |
 | POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
@@ -95,7 +98,7 @@ erDiagram
 | --- | --- | --- |
 | `users` | клиенты и админы | `email` (уникален), `password_hash` (BCrypt), `role`, `phone`, `active`, `failed_login_attempts`, `locked_until` (блокировка входа после 5 неверных паролей на 15 мин) |
 | `accounts` | счета | `user_id` → users, `number`, `currency`, `balance DECIMAL(19,2)`, `active` |
-| `cards` | виртуальные карты | `account_id` → accounts (1:1), `number`, `expiry`, **`status`** (ACTIVE/FROZEN), **`daily_limit DECIMAL(19,2)`** |
+| `cards` | виртуальные карты | `account_id` → accounts (1:1), `number`, `expiry`, **`status`** (ACTIVE/FROZEN/BLOCKED), **`daily_limit DECIMAL(19,2)`** |
 | `categories` | категории доходов/расходов | `name`, `type` |
 | `budget_limits` | лимиты на месяц | `user_id`, `category_id`, `month`, `limit_amount DECIMAL(19,2)` |
 | `transactions` | все операции | `from_account_id`, `to_account_id`, `type`, `amount DECIMAL(19,2)`, `status` (COMPLETED/PENDING/FAILED), `fee`, `country`, `foreign_currency`, `foreign_amount`, `fx_rate`, `rail`, `created_at` |

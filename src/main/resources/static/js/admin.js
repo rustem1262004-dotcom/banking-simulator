@@ -4,6 +4,9 @@ import {
   adminToggleCardFreeze,
   adminUpdateCardLimit,
   adminUnlockLoginGuard,
+  adminReplyTicket,
+  adminCloseTicket,
+  adminSetUserActive,
   updateSecuritySettings,
   changeUserPassword,
   terminateOtherSessions,
@@ -161,10 +164,16 @@ function renderOverviewTab() {
                   <div class="orda-admin-ticket-item">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
                       <strong style="font-size:13.5px;color:var(--orda-text);">${escapeHtml(tk.id)} · ${escapeHtml(tk.topic)}</strong>
-                      <span class="orda-pill orda-pill--gold">${escapeHtml(tk.status || 'OPEN')}</span>
+                      <span class="orda-pill ${tk.status === 'OPEN' ? 'orda-pill--gold' : tk.status === 'ANSWERED' ? 'orda-pill--success' : 'orda-pill--blue'}">${escapeHtml(tk.status || 'OPEN')}</span>
                     </div>
                     <div style="font-size:13px;color:var(--orda-text-secondary);line-height:1.45;">${escapeHtml(tk.message)}</div>
-                    <div style="font-size:11.5px;color:var(--orda-text-muted);margin-top:6px;">${escapeHtml(formatDateTime(tk.createdAt))}</div>
+                    <div style="font-size:11.5px;color:var(--orda-text-muted);margin-top:6px;">${escapeHtml(tk.userEmail || '')} · ${escapeHtml(formatDateTime(tk.createdAt))}</div>
+                    ${tk.answer ? `<div class="orda-gold-callout" style="margin-top:8px;"><strong>Ответ:</strong> ${escapeHtml(tk.answer)}</div>` : ''}
+                    ${tk.status !== 'CLOSED' ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                      <input class="orda-input" style="flex:1;min-width:160px;height:36px;" placeholder="Ответ клиенту" data-ticket-answer="${tk.dbId}" />
+                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-reply="${tk.dbId}">Ответить</button>
+                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-close="${tk.dbId}">Закрыть</button>
+                    </div>` : ''}
                   </div>
                 `
                   )
@@ -210,8 +219,9 @@ function renderClientsTab() {
                 <td>
                   <span class="orda-pill ${u.role === 'ADMIN' ? 'orda-pill--gold' : 'orda-pill--blue'}">${escapeHtml(u.role || 'CLIENT')}</span>
                 </td>
-                <td style="text-align:right;">
-                  <span class="orda-pill orda-pill--success">${escapeHtml(t('common.active'))}</span>
+                <td style="text-align:right;white-space:nowrap;">
+                  <span class="orda-pill ${u.active === false ? 'orda-pill--error' : u.loginLocked ? 'orda-pill--gold' : 'orda-pill--success'}">${escapeHtml(u.active === false ? 'Blocked' : u.loginLocked ? 'Login locked' : t('common.active'))}</span>
+                  ${u.id !== state.user?.id ? `<button type="button" class="orda-btn-secondary" style="height:30px;padding:0 10px;font-size:12px;margin-left:8px;" data-user-toggle="${u.id}" data-user-active="${u.active === false ? '0' : '1'}">${u.active === false ? 'Разблокировать' : 'Заблокировать'}</button>` : ''}
                 </td>
               </tr>
             `
@@ -294,7 +304,7 @@ function renderShieldTab() {
           <div style="font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#F5CF74;">ORDA SHIELD · ADMIN CONTROL</div>
           <h2 style="margin:6px 0 6px;font-size:23px;font-weight:700;">${escapeHtml(t('security.scoreLabel'))}: ${score}% — ${escapeHtml(scoreText)}</h2>
           <p style="margin:0;font-size:13.5px;color:rgba(255,255,255,0.85);">
-            2FA OTP: <strong>${sec.twoFactorEnabled ? 'ON' : 'OFF'}</strong> · PIN Guard: <strong>${sec.pinEnabled ? 'ON' : 'OFF'}</strong> · Brute-force Guard: <strong>${guard.fails}/5</strong>
+            2FA OTP: <strong>${sec.twoFactorEnabled ? 'ON' : 'OFF'}</strong> · PIN Guard: <strong>${sec.pinEnabled ? 'ON' : 'OFF'}</strong> · Brute-force Guard: <strong>${guard.fails}</strong> locked
           </p>
         </div>
         <button type="button" class="orda-btn-gold" id="admin-lock-now-btn">
@@ -610,11 +620,45 @@ function bindEvents() {
     btn.addEventListener('click', async () => {
       const cardId = btn.getAttribute('data-admin-freeze-card');
       try {
-        await adminToggleCardFreeze(cardId);
+        await adminToggleCardFreeze(cardId, state.data.cards.find((c) => String(c.id) === String(cardId))?.status === 'BLOCKED');
         state.data = await getAdminDashboardData();
         refreshNotificationsBadge();
         showGlobalNotice(t('security.noticeSaved'));
         renderPage();
+      } catch (err) {
+        showGlobalNotice(err.message);
+      }
+    });
+  });
+
+  const reload = async () => {
+    state.data = await getAdminDashboardData();
+    renderPage();
+  };
+  document.querySelectorAll('[data-ticket-reply]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-ticket-reply');
+      const answer = document.querySelector(`[data-ticket-answer="${id}"]`)?.value || '';
+      try {
+        await adminReplyTicket(id, answer);
+        showGlobalNotice(t('security.noticeSaved'));
+        await reload();
+      } catch (err) {
+        showGlobalNotice(err.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-ticket-close]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await adminCloseTicket(btn.getAttribute('data-ticket-close')).catch((err) => showGlobalNotice(err.message));
+      await reload();
+    });
+  });
+  document.querySelectorAll('[data-user-toggle]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await adminSetUserActive(btn.getAttribute('data-user-toggle'), btn.getAttribute('data-user-active') === '0');
+        await reload();
       } catch (err) {
         showGlobalNotice(err.message);
       }

@@ -2843,111 +2843,85 @@ export async function requestSecurityOtp() {
 // Административный кабинет и управление защитой ORDA Shield
 // ============================================================================
 export async function getAdminDashboardData() {
-  await sleep(100);
-  ensureSecurityState(mockStore);
-  ensureDefaultUsers(mockStore);
-
-  const usdRate = Number(mockStore.invest?.rates?.USD_KZT || 462.71);
-  const eurRate = Number(mockStore.invest?.rates?.EUR_KZT || 495.69);
-  const totalLiquidityKzt = (mockStore.accounts || []).reduce((sum, acc) => {
-    const val = Number(acc.balance || 0);
-    if (acc.currency === 'USD') return sum + val * usdRate;
-    if (acc.currency === 'EUR') return sum + val * eurRate;
-    return sum + val;
-  }, 0);
-
-  const totalVolumeKzt = (mockStore.allTransactions || []).reduce(
-    (sum, tx) => sum + Number(tx.amount || 0),
-    0
-  );
-  const frozenCardsCount = (mockStore.cards || []).filter(
-    (c) => c.status === 'FROZEN' || c.status === 'BLOCKED'
-  ).length;
-  const auditLog = mockStore.security?.auditLog || [];
-  const warningEvents = auditLog.filter((a) => a.level === 'WARN').length;
-  const guard = getLoginGuardState();
-
+  const [dash, tickets, events, personal, me] = await Promise.all([
+    request('/admin/dashboard'),
+    request('/admin/support/tickets'),
+    request('/admin/security-events'),
+    getSecurityState(),
+    getCurrentUser(),
+  ]);
+  const clientRows = dash.clients.map((u) => ({ ...u, username: u.email }));
   return {
-    user: structuredClone(mockStore.user),
-    clients: structuredClone(mockStore.registeredUsers || []).filter((u) => u.role !== 'ADMIN'),
-    admins: structuredClone(mockStore.registeredUsers || []).filter((u) => u.role === 'ADMIN'),
-    accounts: structuredClone(mockStore.accounts || []),
-    cards: structuredClone(mockStore.cards || []),
-    transactions: structuredClone(mockStore.allTransactions || []).slice(0, 25),
-    security: structuredClone(mockStore.security),
-    tickets: structuredClone(mockStore.tickets || []),
-    loginGuard: {
-      fails: Number(guard.fails || 0),
-      lockedUntil: Number(guard.lockedUntil || 0),
-      isLocked: Boolean(guard.lockedUntil && Date.now() < guard.lockedUntil),
+    user: me,
+    clients: clientRows.filter((u) => u.role !== 'ADMIN'),
+    admins: clientRows.filter((u) => u.role === 'ADMIN'),
+    accounts: dash.cards.map((c) => ({ id: c.id, accountNumber: c.accountNumber, currency: c.currency, balance: c.balance })),
+    cards: dash.cards.map((c) => ({
+      id: c.id,
+      maskedNumber: `•••• •••• •••• ${c.last4}`,
+      holderName: String(c.holderName || '').toUpperCase(),
+      accountNumber: c.accountNumber,
+      status: c.status,
+      dailyLimit: String(c.dailyLimit),
+    })),
+    transactions: dash.operations.map((o) => ({
+      createdAt: o.createdAt,
+      title: o.description || o.type,
+      txCode: `TX-${String(o.uuid).slice(0, 8).toUpperCase()}`,
+      counterparty: o.status,
+      accountNumber: o.accounts,
+      direction: o.type === 'DEPOSIT' ? 'IN' : 'OUT',
+      amount: String(o.amount),
+    })),
+    // Настройки Shield — самого администратора; журнал — события всех клиентов из таблицы security_events.
+    security: {
+      ...personal,
+      auditLog: events.map((e) => ({
+        id: e.id, createdAt: e.createdAt, type: e.type, title: e.title, level: e.level,
+        details: [e.userEmail, e.details].filter(Boolean).join(' · '),
+      })),
     },
+    tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, status: x.status,
+      answer: x.answer, createdAt: x.createdAt, userEmail: x.userEmail })),
+    loginGuard: { fails: dash.stats.lockedUsers, lockedUntil: 0, isLocked: dash.stats.lockedUsers > 0 },
     stats: {
-      totalLiquidityKzt: totalLiquidityKzt.toFixed(2),
-      totalVolumeKzt: totalVolumeKzt.toFixed(2),
-      clientsCount: (mockStore.registeredUsers || []).filter((u) => u.role !== 'ADMIN').length,
-      accountsCount: (mockStore.accounts || []).length,
-      cardsCount: (mockStore.cards || []).length,
-      frozenCardsCount,
-      warningEvents,
-      txCount: (mockStore.allTransactions || []).length,
+      totalLiquidityKzt: String(dash.stats.totalLiquidityKzt),
+      totalVolumeKzt: String(dash.stats.totalVolumeKzt),
+      clientsCount: dash.stats.clientsCount,
+      accountsCount: dash.stats.accountsCount,
+      cardsCount: dash.stats.cardsCount,
+      frozenCardsCount: dash.stats.frozenCardsCount,
+      warningEvents: dash.stats.warningEvents,
+      txCount: dash.stats.txCount,
+      openTickets: dash.stats.openTickets,
     },
   };
 }
 
-export async function adminToggleCardFreeze(cardId) {
-  if (mockStore.user?.role !== 'ADMIN') {
-    throw new Error('Действие доступно только администратору.');
-  }
-  const card = (mockStore.cards || []).find((c) => Number(c.id) === Number(cardId));
-  if (!card) throw new Error('Карта не найдена.');
-  const nextStatus = card.status === 'BLOCKED' ? 'ACTIVE' : 'BLOCKED';
-  card.status = nextStatus;
-  card.frozenBy = nextStatus === 'BLOCKED' ? 'ADMIN' : null;
-  recordAuditEvent(
-    nextStatus === 'BLOCKED' ? 'ADMIN_BLOCK_CARD' : 'ADMIN_UNBLOCK_CARD',
-    nextStatus === 'BLOCKED'
-      ? `Администратор заблокировал карту ${card.maskedNumber}`
-      : `Администратор разблокировал карту ${card.maskedNumber}`,
-    `Счёт ${card.accountNumber}`,
-    nextStatus === 'BLOCKED' ? 'WARN' : 'OK'
-  );
-  pushNotification({
-    type: nextStatus === 'BLOCKED' ? 'WARN' : 'INFO',
-    smartCategory: 'security',
-    actionHref: '/cards.html',
-    titleText: 'ORDA Shield · Admin',
-    msgText:
-      nextStatus === 'BLOCKED'
-        ? `Карта ${card.maskedNumber} заблокирована администратором. Снять блокировку может только банк.`
-        : `Карта ${card.maskedNumber} разблокирована администратором и снова активна.`,
-  });
-  saveMockStore();
-  return structuredClone(card);
+export async function adminToggleCardFreeze(cardId, currentlyBlocked) {
+  await request(`/admin/cards/${cardId}/${currentlyBlocked ? 'unblock' : 'block'}`, { method: 'POST' });
 }
 
 export async function adminUpdateCardLimit(cardId, dailyLimit) {
   const num = Number(dailyLimit);
-  if (!Number.isFinite(num) || num < 1000) {
-    throw new Error('Минимальный дневной лимит — 1 000 ₸.');
-  }
-  const card = (mockStore.cards || []).find((c) => Number(c.id) === Number(cardId));
-  if (!card) throw new Error('Карта не найдена.');
-  card.dailyLimit = num.toFixed(2);
-  recordAuditEvent(
-    'ADMIN_LIMIT_UPDATE',
-    `Администратор изменил дневной лимит ${card.maskedNumber}`,
-    `Новый лимит: ${num.toLocaleString('ru-RU')} ₸`,
-    'INFO'
-  );
-  saveMockStore();
-  return structuredClone(card);
+  if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000 ₸.');
+  await request(`/admin/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
 }
 
 export async function adminUnlockLoginGuard() {
-  saveLoginGuardState({ fails: 0, lockedUntil: 0 });
-  recordAuditEvent('ADMIN_UNLOCK_GUARD', 'Сброшен счётчик блокировки входа (Brute-Force Guard)', 'Доступ к авторизации восстановлен администратором', 'OK');
-  saveMockStore();
-  return true;
+  return request('/admin/users/unlock-logins', { method: 'POST' });
+}
+
+export async function adminReplyTicket(ticketDbId, answer) {
+  return request(`/admin/support/tickets/${ticketDbId}/reply`, { method: 'POST', body: JSON.stringify({ answer }) });
+}
+
+export async function adminCloseTicket(ticketDbId) {
+  return request(`/admin/support/tickets/${ticketDbId}/close`, { method: 'POST' });
+}
+
+export async function adminSetUserActive(userId, active) {
+  return request(`/admin/users/${userId}/${active ? 'unblock' : 'block'}`, { method: 'POST' });
 }
 
 export async function getAvailableAiModels() {

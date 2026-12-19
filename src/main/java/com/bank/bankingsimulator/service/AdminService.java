@@ -21,12 +21,112 @@ public class AdminService {
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final com.bank.bankingsimulator.repository.CardRepository cardRepository;
+    private final com.bank.bankingsimulator.repository.SecurityEventRepository eventRepository;
+    private final com.bank.bankingsimulator.repository.SupportTicketRepository ticketRepository;
+    private final InternationalCatalog catalog;
+    private final SecurityService securityService;
 
     public AdminService(UserRepository userRepository, AccountRepository accountRepository,
-                        TransactionRepository transactionRepository) {
+                        TransactionRepository transactionRepository,
+                        com.bank.bankingsimulator.repository.CardRepository cardRepository,
+                        com.bank.bankingsimulator.repository.SecurityEventRepository eventRepository,
+                        com.bank.bankingsimulator.repository.SupportTicketRepository ticketRepository,
+                        InternationalCatalog catalog, SecurityService securityService) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.cardRepository = cardRepository;
+        this.eventRepository = eventRepository;
+        this.ticketRepository = ticketRepository;
+        this.catalog = catalog;
+        this.securityService = securityService;
+    }
+
+    // ---------- панель администратора ----------
+
+    @Transactional(readOnly = true)
+    public com.bank.bankingsimulator.dto.AdminDashboardResponse dashboard() {
+        var cards = cardRepository.findAll();
+        java.math.BigDecimal liquidity = accountRepository.findAll().stream()
+                .map(a -> catalog.toKzt(a.getCurrency(), a.getBalance()))
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        var effective = transactionRepository.findAll().stream()
+                .filter(t -> com.bank.bankingsimulator.entity.TransactionStatus.EFFECTIVE.contains(t.getStatus()))
+                .toList();
+        java.math.BigDecimal volume = effective.stream()
+                .map(t -> catalog.toKzt(resolveCurrency(t), t.getAmount()))
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        var now = java.time.LocalDateTime.now();
+        var locked = userRepository.findByLockedUntilAfter(now);
+        var stats = new com.bank.bankingsimulator.dto.AdminDashboardResponse.Stats(
+                liquidity, volume, effective.size(),
+                userRepository.findAll().stream().filter(u -> u.getRole() != com.bank.bankingsimulator.entity.Role.ADMIN).count(),
+                accountRepository.count(), cards.size(),
+                cards.stream().filter(c -> c.getStatus() != com.bank.bankingsimulator.entity.CardStatus.ACTIVE).count(),
+                eventRepository.countByLevelAndCreatedAtAfter("WARN", now.minusDays(30)), locked.size(),
+                ticketRepository.countByStatus("OPEN"));
+        var ops = transactionRepository.findTop50ByOrderByCreatedAtDesc().stream().limit(15)
+                .map(t -> new com.bank.bankingsimulator.dto.AdminDashboardResponse.Op(t.getId(), t.getUuid(),
+                        t.getCreatedAt(), t.getType().name(), t.getStatus().name(), formatAccounts(t), t.getAmount(),
+                        resolveCurrency(t), t.getDescription()))
+                .toList();
+        var lockedIds = locked.stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
+        var clients = userRepository.findAll().stream().sorted(Comparator.comparing(User::getId))
+                .map(u -> new com.bank.bankingsimulator.dto.AdminDashboardResponse.Client(u.getId(), u.getFullName(),
+                        u.getEmail(), u.getPhone(), u.getRole().name(), u.isActive(), lockedIds.contains(u.getId()),
+                        accountRepository.countByUserId(u.getId())))
+                .toList();
+        var cardRows = cards.stream().sorted(Comparator.comparing(com.bank.bankingsimulator.entity.Card::getId))
+                .map(c -> new com.bank.bankingsimulator.dto.AdminDashboardResponse.Card(c.getId(),
+                        c.getNumber().substring(Math.max(0, c.getNumber().length() - 4)),
+                        c.getAccount().getUser().getFullName(), c.getAccount().getNumber(), c.getAccount().getCurrency(),
+                        c.getAccount().getBalance(), c.getStatus().name(), c.getDailyLimit()))
+                .toList();
+        return new com.bank.bankingsimulator.dto.AdminDashboardResponse(stats, ops, clients, cardRows);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.bank.bankingsimulator.dto.AdminDashboardResponse.SecurityRow> securityEvents() {
+        return eventRepository.findTop100ByOrderByCreatedAtDescIdDesc().stream()
+                .map(e -> new com.bank.bankingsimulator.dto.AdminDashboardResponse.SecurityRow(e.getId(), e.getCreatedAt(),
+                        e.getUser().getEmail(), e.getType(), e.getTitle(), e.getDetails(), e.getLevel()))
+                .toList();
+    }
+
+    @Transactional
+    public void setCardBlocked(Long cardId, boolean blocked) {
+        var card = cardRepository.findById(cardId).orElseThrow(() -> new IllegalArgumentException("Карта не найдена"));
+        card.setStatus(blocked ? com.bank.bankingsimulator.entity.CardStatus.BLOCKED
+                : com.bank.bankingsimulator.entity.CardStatus.ACTIVE);
+        cardRepository.save(card);
+        securityService.event(card.getAccount().getUser(), blocked ? "ADMIN_BLOCK_CARD" : "ADMIN_UNBLOCK_CARD",
+                (blocked ? "Администратор заблокировал карту •••• " : "Администратор разблокировал карту •••• ")
+                        + card.getNumber().substring(Math.max(0, card.getNumber().length() - 4)),
+                "Счёт " + card.getAccount().getNumber(), blocked ? "WARN" : "OK", null);
+    }
+
+    @Transactional
+    public void setCardLimit(Long cardId, java.math.BigDecimal limit) {
+        var card = cardRepository.findById(cardId).orElseThrow(() -> new IllegalArgumentException("Карта не найдена"));
+        card.setDailyLimit(limit.setScale(2, java.math.RoundingMode.HALF_UP));
+        cardRepository.save(card);
+        securityService.event(card.getAccount().getUser(), "ADMIN_LIMIT_UPDATE",
+                "Администратор изменил дневной лимит карты", "Новый лимит: " + card.getDailyLimit().toPlainString(), "INFO", null);
+    }
+
+    /** Снимает блокировку входа после неверных паролей (Brute-Force Guard). */
+    @Transactional
+    public int unlockLogins() {
+        var locked = userRepository.findByLockedUntilAfter(java.time.LocalDateTime.now());
+        for (User u : locked) {
+            u.setLockedUntil(null);
+            u.setFailedLoginAttempts(0);
+            securityService.event(u, "ADMIN_UNLOCK_GUARD", "Администратор снял блокировку входа",
+                    "Доступ к авторизации восстановлен", "OK", null);
+        }
+        userRepository.saveAll(locked);
+        return locked.size();
     }
 
     @Transactional(readOnly = true)
