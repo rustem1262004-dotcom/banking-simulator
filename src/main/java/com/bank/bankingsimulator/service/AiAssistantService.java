@@ -44,10 +44,13 @@ public class AiAssistantService {
     private final InvestService investService;
     private final InternationalCatalog catalog;
     private final SecuritySettingsRepository securityRepository;
+    private final OpenRouterClient openRouter;
 
     public AiAssistantService(AccountService accountService, ReportService reportService, BudgetService budgetService,
                               CardService cardService, SavingsService savingsService, InvestService investService,
-                              InternationalCatalog catalog, SecuritySettingsRepository securityRepository) {
+                              InternationalCatalog catalog, SecuritySettingsRepository securityRepository,
+                              OpenRouterClient openRouter) {
+        this.openRouter = openRouter;
         this.accountService = accountService;
         this.reportService = reportService;
         this.budgetService = budgetService;
@@ -59,7 +62,7 @@ public class AiAssistantService {
     }
 
     public AiDtos.Models models() {
-        return new AiDtos.Models(true, List.of(new AiDtos.Model(MODEL_ID, "ORDA AI · локальный движок", true, false)));
+        return new AiDtos.Models(true, List.of(new AiDtos.Model(MODEL_ID, openRouter.configured() ? "ORDA AI · " + openRouter.model() : "ORDA AI · локальный движок", true, !openRouter.configured())));
     }
 
     /** Снимок финансов клиента, собранный на сервере. */
@@ -94,7 +97,37 @@ public class AiAssistantService {
                     ? "I can answer from your live ORDA data: balance, expenses, budget limits, savings, investments, cards, or run a full audit. Try: \"What is my balance?\" or \"Run an audit\"."
                     : "Я отвечаю по вашим реальным данным ORDA: баланс, расходы, бюджет и лимиты, накопления, инвестиции, карты или полный аудит. Попробуйте: «Какой у меня баланс?» или «Проведи аудит».";
         }
+        if (openRouter.configured()) {
+            // Внешней модели уходят только обезличенные суммы и категории (без ФИО, email, номеров счетов и карт).
+            var llm = openRouter.chat(systemPrompt(en), "Данные клиента:\n" + facts(s) + "\n\nВопрос: " + request.message());
+            if (llm.isPresent()) {
+                return new AiDtos.Reply(true, llm.get(), openRouter.model());
+            }
+        }
         return new AiDtos.Reply(true, reply, MODEL_ID);
+    }
+
+    private static String systemPrompt(boolean en) {
+        return "Ты ORDA AI — помощник банка ORDA Digital (учебный проект). Отвечай кратко, по делу и только по данным клиента из сообщения; "
+                + "не выдумывай цифры, не давай обещаний банка, не называй себя человеком. "
+                + (en ? "Answer in English." : "Отвечай на русском языке.");
+    }
+
+    /** Обезличенная сводка для внешней модели. */
+    private static String facts(Snapshot s) {
+        StringBuilder sb = new StringBuilder();
+        s.accounts().forEach(a -> sb.append("Счёт ").append(a.name() == null ? "" : a.name()).append(": ")
+                .append(money(a.balance(), a.currency())).append("\n"));
+        sb.append("Всего в тенге: ").append(money(s.totalKzt(), "KZT")).append("\n");
+        sb.append("Месяц: поступления ").append(money(s.income(), "KZT")).append(", расходы ").append(money(s.expenses(), "KZT")).append("\n");
+        top(s).forEach(e -> sb.append("Категория ").append(e.getKey()).append(": ").append(money(e.getValue(), "KZT")).append("\n"));
+        s.budgets().stream().filter(b -> b.limit() != null && b.limit().signum() > 0).forEach(b ->
+                sb.append("Лимит ").append(b.categoryName()).append(": ").append(b.percent()).append("% из ").append(money(b.limit(), "KZT")).append("\n"));
+        s.deposits().forEach(d -> sb.append("Вклад ").append(money(d.balance(), "KZT")).append(", ").append(d.annualRate().toPlainString()).append("% годовых\n"));
+        s.goals().forEach(g -> sb.append("Цель ").append(g.title()).append(": ").append(money(g.savedAmount(), "KZT")).append(" из ").append(money(g.targetAmount(), "KZT")).append("\n"));
+        sb.append("Портфель акций: ").append(money(s.portfolioUsd(), "USD")).append(", результат ").append(money(s.pnlUsd(), "USD")).append("\n");
+        sb.append("2FA: ").append(s.twoFactor() ? "включена" : "выключена").append(", PIN: ").append(s.pin() ? "задан" : "не задан");
+        return sb.toString();
     }
 
     // ---------- снимок ----------
