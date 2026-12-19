@@ -481,24 +481,6 @@ async function request(path, options = {}) {
 // ---------------------------------------------------------------------------
 // Адаптеры «бэкенд → формат страниц» (деньги приходят строками BigDecimal, во фронтенде не округляются).
 // ---------------------------------------------------------------------------
-const CARD_PREFS_KEY = 'orda_card_prefs_v1';
-
-function loadCardPrefs() {
-  try {
-    return JSON.parse(localStorage.getItem(CARD_PREFS_KEY) || '{}') || {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCardPrefs(p) {
-  try {
-    localStorage.setItem(CARD_PREFS_KEY, JSON.stringify(p));
-  } catch {
-    // ignore
-  }
-}
-
 const moneyStr = (v) => (v === null || v === undefined ? '0.00' : String(v));
 
 function mapBackendAccount(a, ownerName) {
@@ -541,25 +523,25 @@ async function loadRealAccounts() {
   return list.map((a) => mapBackendAccount(a, me?.fullName));
 }
 
-function mapBackendCard(acc, holder, idx, prefs) {
-  const last4 = acc.cardLast4 || String(acc.accountNumber || '').slice(-4);
-  const pref = prefs[acc.id] || {};
-  const digits = String(acc.accountNumber || '').replace(/\D/g, '').padStart(8, '0').slice(-8);
+function mapBackendCard(card, acc, holder, idx) {
+  const digits = String(card.accountNumber || '').replace(/\D/g, '').padStart(8, '0').slice(-8);
   return {
-    id: acc.id,
-    accountId: acc.id,
-    accountNumber: acc.accountNumber,
+    id: card.id,
+    accountId: card.accountId,
+    accountNumber: card.accountNumber,
     iban: `KZ00914002${digits}`,
     bik: 'ORDKAZ22',
-    maskedNumber: `•••• •••• •••• ${last4}`,
-    fullNumber: `•••• •••• •••• ${last4}`,
-    expiry: acc.cardExpiry || '12/30',
+    maskedNumber: `•••• •••• •••• ${card.last4}`,
+    fullNumber: `•••• •••• •••• ${card.last4}`,
+    expiry: card.expiry || '12/30',
     holderName: String(holder || '').toUpperCase(),
     type: 'VIRTUAL_VISA',
     variant: ['blue', 'emerald', 'gold'][idx % 3],
-    status: acc.status === 'ACTIVE' ? pref.status || 'ACTIVE' : 'BLOCKED',
-    frozenBy: pref.status === 'FROZEN' ? 'CLIENT' : null,
-    dailyLimit: pref.dailyLimit || '250000.00',
+    // Заморозка и лимит хранятся в БД (таблица cards); заблокированный админом счёт даёт BLOCKED.
+    status: acc && acc.status !== 'ACTIVE' ? 'BLOCKED' : card.status,
+    frozenBy: card.status === 'FROZEN' ? 'CLIENT' : null,
+    dailyLimit: moneyStr(card.dailyLimit),
+    spentToday: moneyStr(card.spentToday),
   };
 }
 
@@ -585,11 +567,13 @@ function mapBackendTx(t, accountId, accountNumber) {
     id: `${t.id}-${accountId}`,
     txCode: t.uuid ? `TX-${String(t.uuid).slice(0, 8).toUpperCase()}` : `TX-${t.id}`,
     createdAt: t.createdAt,
-    type: t.type === 'EXTERNAL_TRANSFER' ? 'TRANSFER' : t.type,
+    type: t.type === 'EXTERNAL_TRANSFER' || t.type === 'SAVINGS' ? 'TRANSFER' : t.type,
     title: txTitle(t),
     counterparty: incoming ? t.fromAccountNumber || '' : t.toAccountNumber || '',
     accountNumber,
-    categoryName: t.categoryName || (t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : 'Переводы'),
+    categoryName:
+      t.categoryName ||
+      (t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : t.type === 'SAVINGS' ? 'Накопления' : 'Переводы'),
     direction: incoming ? 'IN' : 'OUT',
     amount: moneyStr(t.amount),
     fee: '0.00',
@@ -1256,9 +1240,9 @@ export async function withdrawCash({ accountId, amount }) {
 
 export async function getCards() {
   if (REAL) {
-    const [accounts, me] = await Promise.all([realAccounts(), request('/auth/me').catch(() => null)]);
-    const prefs = loadCardPrefs();
-    return accounts.map((a, i) => mapBackendCard(a, me?.fullName, i, prefs));
+    const [accounts, cards, me] = await Promise.all([realAccounts(), request('/cards'), request('/auth/me').catch(() => null)]);
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+    return cards.map((c, i) => mapBackendCard(c, byId.get(c.accountId), me?.fullName, i));
   }
   if (USE_MOCK) {
     await sleep(100);
@@ -1269,13 +1253,13 @@ export async function getCards() {
 
 export async function toggleCardFreeze(cardId, nextStatus) {
   if (REAL) {
-    const cards = await getCards();
-    const card = cards.find((c) => c.id === Number(cardId));
+    const card = (await getCards()).find((c) => c.id === Number(cardId));
     if (!card) throw new Error('Карта не найдена.');
     if (card.status === 'BLOCKED') throw new Error('Карта заблокирована банком. Обратитесь в поддержку.');
-    const prefs = loadCardPrefs();
-    prefs[card.id] = { ...(prefs[card.id] || {}), status: nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN' };
-    saveCardPrefs(prefs);
+    await request(`/cards/${cardId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN' }),
+    });
     return (await getCards()).find((c) => c.id === card.id);
   }
   if (USE_MOCK) {
@@ -1309,9 +1293,7 @@ export async function updateCardLimit(cardId, dailyLimit) {
   if (REAL) {
     const num = Number(dailyLimit);
     if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000,00 ₸.');
-    const prefs = loadCardPrefs();
-    prefs[cardId] = { ...(prefs[cardId] || {}), dailyLimit: num.toFixed(2) };
-    saveCardPrefs(prefs);
+    await request(`/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
     return (await getCards()).find((c) => c.id === Number(cardId));
   }
   if (USE_MOCK) {
@@ -1345,10 +1327,7 @@ async function realTransfer(payload) {
   const accounts = await realAccounts();
   const from = accounts.find((a) => a.id === Number(payload.fromAccountId));
   if (!from) throw new Error('Счёт списания не найден.');
-  const prefs = loadCardPrefs();
-  if (prefs[from.id]?.status === 'FROZEN') {
-    throw new Error('Операция отклонена: карта счёта заморожена. Разморозьте её для перевода.');
-  }
+  // Заморозку карты и дневной лимит проверяет сервер (CardService), сообщение придёт в ошибке запроса.
   let method;
   if (payload.method === 'own') method = 'OWN';
   else if (payload.method === 'client') method = payload.channel === 'card' ? 'CARD' : 'PHONE';
@@ -1716,9 +1695,6 @@ export async function createPayment(payload) {
     const accounts = await realAccounts();
     const acc = accounts.find((a) => a.id === Number(payload.accountId));
     if (!acc) throw new Error('Счёт списания не найден.');
-    if (loadCardPrefs()[acc.id]?.status === 'FROZEN') {
-      throw new Error('Операция отклонена: карта счёта заморожена.');
-    }
     // Платёж и комиссия списываются одной операцией, чтобы баланс не мог разойтись с историей.
     const tx = await request('/transactions/withdraw', {
       method: 'POST',
@@ -1918,21 +1894,69 @@ export async function applyForCredit({ programName, rate, amount, months, accoun
 // Накопления и копилки
 // ============================================================================
 export async function getDepositProducts() {
+  if (REAL) {
+    return (await request('/deposits/products')).map((p) => ({
+      id: p.id,
+      name: p.name,
+      shortDesc: p.description,
+      annualRate: String(p.annualRate),
+      minAmount: moneyStr(p.minAmount),
+      defaultMonths: p.defaultMonths,
+      isFlexible: p.flexible,
+      canPartialWithdraw: p.flexible,
+    }));
+  }
   return structuredClone(MOCK_DEPOSIT_PRODUCTS);
 }
 
+function mapDeposit(d) {
+  return {
+    id: d.id,
+    productId: d.productId,
+    name: d.name,
+    accountNumber: d.number,
+    balance: moneyStr(d.balance),
+    accruedInterest: moneyStr(d.accruedInterest),
+    annualRate: String(d.annualRate),
+    termMonths: d.termMonths,
+    openedAt: d.openedAt,
+    canPartialWithdraw: d.canWithdraw,
+    status: d.status,
+  };
+}
+
+function mapGoal(g) {
+  return {
+    id: g.id,
+    title: g.title,
+    category: g.category,
+    accountNumber: g.number,
+    currentAmount: moneyStr(g.savedAmount),
+    targetAmount: moneyStr(g.targetAmount),
+    annualRate: '13.5',
+  };
+}
+
 export async function getSavingsAccounts() {
+  if (REAL) return (await request('/deposits')).map(mapDeposit);
   if (USE_MOCK) return structuredClone(mockStore.savingsAccounts);
   return request('/savings');
 }
 
 export async function getSavingsGoals() {
+  if (REAL) return (await request('/savings/goals')).map(mapGoal);
   if (USE_MOCK) return structuredClone(mockStore.savingsGoals);
   return request('/savings/goals');
 }
 
 export async function openDeposit({ productId, sourceAccountId, amount, termMonths }) {
-  if (REAL && !realWrapDepth) return withRealBalances('Открытие вклада', () => openDeposit({ productId, sourceAccountId, amount, termMonths }));
+  if (REAL) {
+    const d = await request('/deposits', {
+      method: 'POST',
+      body: JSON.stringify({ productId, sourceAccountId: Number(sourceAccountId), amount: String(amount), termMonths: termMonths ? Number(termMonths) : null }),
+    });
+    return mapDeposit(d);
+  }
   if (USE_MOCK) {
     await sleep(360);
     const prod = MOCK_DEPOSIT_PRODUCTS.find((p) => p.id === productId);
@@ -1986,7 +2010,14 @@ export async function openDeposit({ productId, sourceAccountId, amount, termMont
 }
 
 export async function transferSavings({ savingsId, checkingAccountId, amount, direction }) {
-  if (REAL && !realWrapDepth) return withRealBalances('Перевод накоплений', () => transferSavings({ savingsId, checkingAccountId, amount, direction }));
+  if (REAL) {
+    const action = direction === 'TOP_UP' ? 'top-up' : 'withdraw';
+    const d = await request(`/deposits/${savingsId}/${action}`, {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    });
+    return mapDeposit(d);
+  }
   if (USE_MOCK) {
     await sleep(300);
     const sav = mockStore.savingsAccounts.find((s) => s.id === Number(savingsId));
@@ -2037,6 +2068,13 @@ export async function transferSavings({ savingsId, checkingAccountId, amount, di
 }
 
 export async function createSavingsGoal({ title, category, targetAmount }) {
+  if (REAL) {
+    const g = await request('/savings/goals', {
+      method: 'POST',
+      body: JSON.stringify({ title, category, targetAmount: String(targetAmount) }),
+    });
+    return mapGoal(g);
+  }
   if (USE_MOCK) {
     await sleep(240);
     const val = Number(targetAmount);
@@ -2062,7 +2100,13 @@ export async function createSavingsGoal({ title, category, targetAmount }) {
 }
 
 export async function topUpSavingsGoal({ goalId, checkingAccountId, amount }) {
-  if (REAL && !realWrapDepth) return withRealBalances('Пополнение цели', () => topUpSavingsGoal({ goalId, checkingAccountId, amount }));
+  if (REAL) {
+    const g = await request(`/savings/goals/${goalId}/top-up`, {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    });
+    return mapGoal(g);
+  }
   if (USE_MOCK) {
     await sleep(280);
     const goal = mockStore.savingsGoals.find((g) => g.id === Number(goalId));
