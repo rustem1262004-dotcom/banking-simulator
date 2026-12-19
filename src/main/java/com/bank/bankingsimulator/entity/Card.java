@@ -1,6 +1,9 @@
 package com.bank.bankingsimulator.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
+
+import java.math.BigDecimal;
 
 /** Виртуальная карта ORDA, привязанная к счёту. По её номеру ищется получатель перевода «По номеру карты». */
 @Entity
@@ -49,5 +52,32 @@ public class Card {
 
     public void setExpiry(String expiry) {
         this.expiry = expiry;
+    }
+
+    /** ACTIVE или FROZEN; замороженная карта не тратит деньги. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    @ColumnDefault("'ACTIVE'")
+    private CardStatus status = CardStatus.ACTIVE;
+
+    /** Дневной лимит расходов по карте (DECIMAL(19,2)); переводы между своими счетами в него не входят. */
+    @Column(name = "daily_limit", nullable = false, precision = 19, scale = 2)
+    @ColumnDefault("250000.00")
+    private BigDecimal dailyLimit = new BigDecimal("250000.00");
+
+    public CardStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(CardStatus status) {
+        this.status = status;
+    }
+
+    public BigDecimal getDailyLimit() {
+        return dailyLimit;
+    }
+
+    public void setDailyLimit(BigDecimal dailyLimit) {
+        this.dailyLimit = dailyLimit;
     }
 }

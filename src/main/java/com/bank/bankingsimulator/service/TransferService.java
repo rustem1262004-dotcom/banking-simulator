@@ -47,6 +47,7 @@ public class TransferService {
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
     private final CardRepository cardRepository;
+    private final CardService cardService;
 
     /** Комиссия за перевод в другой банк, % от суммы (application.properties: fee.external.percent). */
     private final BigDecimal externalPercent;
@@ -54,13 +55,14 @@ public class TransferService {
     private final BigDecimal externalMinimum;
 
     public TransferService(AccountRepository accountRepository, TransactionRepository transactionRepository,
-                           UserRepository userRepository, CardRepository cardRepository,
+                           UserRepository userRepository, CardRepository cardRepository, CardService cardService,
                            @Value("${fee.external.percent:0.5}") BigDecimal externalPercent,
                            @Value("${fee.external.min:100}") BigDecimal externalMinimum) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.userRepository = userRepository;
         this.cardRepository = cardRepository;
+        this.cardService = cardService;
         this.externalPercent = externalPercent;
         this.externalMinimum = externalMinimum;
     }
@@ -140,6 +142,9 @@ public class TransferService {
 
         BigDecimal fee = calculateFee(method, amount);
         BigDecimal total = amount.add(fee);
+        // Заморозка и дневной лимит проверяются на сервере; перевод между своими счетами в лимит не входит.
+        boolean toAnotherPerson = to == null || !to.getUser().getId().equals(userId);
+        cardService.assertCanSpend(from, total, toAnotherPerson);
         if (from.getBalance().compareTo(total) < 0) {
             throw new IllegalArgumentException(NO_FUNDS);
         }

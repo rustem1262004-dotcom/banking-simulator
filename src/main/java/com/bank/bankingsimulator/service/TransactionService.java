@@ -25,9 +25,11 @@ public class TransactionService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
+    private final CardService cardService;
 
     public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
-                              CategoryRepository categoryRepository) {
+                              CategoryRepository categoryRepository, CardService cardService) {
+        this.cardService = cardService;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
@@ -46,6 +48,7 @@ public class TransactionService {
     public TransactionResponse withdraw(Long userId, OperationRequest r) {
         Account account = lockOwned(r.accountId(), userId);
         checkActive(account);
+        cardService.assertCanSpend(account, r.amount(), true);
         if (account.getBalance().compareTo(r.amount()) < 0) {
             throw new IllegalArgumentException(NO_FUNDS);
         }
@@ -72,6 +75,7 @@ public class TransactionService {
         if (!from.getCurrency().equals(to.getCurrency())) {
             throw new IllegalArgumentException("Accounts must have the same currency");
         }
+        cardService.assertCanSpend(from, r.amount(), !to.getUser().getId().equals(userId));
         if (from.getBalance().compareTo(r.amount()) < 0) {
             throw new IllegalArgumentException(NO_FUNDS);
         }
@@ -99,6 +103,7 @@ public class TransactionService {
         if (!source.getCurrency().equals(recipient.getCurrency())) {
             throw new IllegalArgumentException("Accounts must have the same currency");
         }
+        cardService.assertCanSpend(source, r.amount(), !recipient.getUser().getId().equals(userId));
         if (source.getBalance().compareTo(r.amount()) < 0) {
             throw new IllegalArgumentException(NO_FUNDS);
         }

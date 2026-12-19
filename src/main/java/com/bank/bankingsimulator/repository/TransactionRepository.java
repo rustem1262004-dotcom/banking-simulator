@@ -24,6 +24,16 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     boolean existsByCategoryId(Long categoryId);
 
+    // Сколько с карты счёта потрачено с начала суток: списания, переводы другим людям и комиссии.
+    // Переводы между своими счетами (ta.user = владелец) и движение в накопления в лимит не входят.
+    @Query("select coalesce(sum(t.amount), 0) from Transaction t left join t.toAccount ta left join ta.user tu "
+            + "where t.fromAccount.id = :accountId and t.status = :status and t.createdAt >= :since "
+            + "and t.type in :types and (ta is null or tu.id <> :ownerId)")
+    java.math.BigDecimal sumSpentSince(@Param("accountId") Long accountId, @Param("ownerId") Long ownerId,
+                                       @Param("types") List<com.bank.bankingsimulator.entity.TransactionType> types,
+                                       @Param("status") TransactionStatus status,
+                                       @Param("since") LocalDateTime since);
+
     // РћРїРµСЂР°С†РёРё РІС‹Р±СЂР°РЅРЅРѕРіРѕ СЃС‡С‘С‚Р° Р·Р° РїРѕР»СѓРѕС‚РєСЂС‹С‚С‹Р№ РёРЅС‚РµСЂРІР°Р» [from, to).
     @Query("select t from Transaction t where t.status = :status and t.createdAt >= :from and t.createdAt < :to "
             + "and (t.fromAccount.id = :accountId or t.toAccount.id = :accountId) "
