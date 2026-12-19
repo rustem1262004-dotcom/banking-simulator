@@ -51,6 +51,31 @@ public class Transaction {
 
     private String description;
 
+    /** Комиссия за эту операцию (для международных переводов; в истории она ещё и отдельной строкой FEE). */
+    @Column(precision = 19, scale = 2)
+    private BigDecimal fee;
+
+    /** Страна получателя, ISO-3166 alpha-2 (международный перевод). */
+    @Column(length = 2)
+    private String country;
+
+    @Column(name = "foreign_currency", length = 3)
+    private String foreignCurrency;
+
+    @Column(name = "foreign_amount", precision = 19, scale = 2)
+    private BigDecimal foreignAmount;
+
+    /** Курс: тенге за единицу иностранной валюты, зафиксированный на момент перевода. */
+    @Column(name = "fx_rate", precision = 19, scale = 6)
+    private BigDecimal fxRate;
+
+    /** SWIFT или VISA_DIRECT. */
+    @Column(length = 16)
+    private String rail;
+
+    @Column(name = "swift_bic", length = 11)
+    private String swiftBic;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -159,4 +184,19 @@ public class Transaction {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public BigDecimal getFee() { return fee; }
+    public void setFee(BigDecimal fee) { this.fee = fee; }
+    public String getCountry() { return country; }
+    public void setCountry(String country) { this.country = country; }
+    public String getForeignCurrency() { return foreignCurrency; }
+    public void setForeignCurrency(String foreignCurrency) { this.foreignCurrency = foreignCurrency; }
+    public BigDecimal getForeignAmount() { return foreignAmount; }
+    public void setForeignAmount(BigDecimal foreignAmount) { this.foreignAmount = foreignAmount; }
+    public BigDecimal getFxRate() { return fxRate; }
+    public void setFxRate(BigDecimal fxRate) { this.fxRate = fxRate; }
+    public String getRail() { return rail; }
+    public void setRail(String rail) { this.rail = rail; }
+    public String getSwiftBic() { return swiftBic; }
+    public void setSwiftBic(String swiftBic) { this.swiftBic = swiftBic; }
 }

@@ -2,6 +2,8 @@ import {
   getCurrentUser,
   getAccounts,
   getTransferTariffs,
+  getInternationalCountries,
+  getInternationalQuote,
   getAllTransactions,
   executeTransfer,
   getInvestState,
@@ -22,6 +24,7 @@ const METHOD_META = [
   { id: 'client', feeClass: 'orda-pill--success', icon: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', iconClass: 'cat-transport' },
   { id: 'other-bank', feeClass: 'orda-pill--gold', icon: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>', iconClass: 'cat-education' },
   { id: 'iban', feeClass: 'orda-pill--success', icon: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3l9-5z"/>', iconClass: 'cat-gov' },
+  { id: 'international', feeClass: 'orda-pill--gold', icon: '<circle cx="12" cy="12" r="9"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>', iconClass: 'cat-internet' },
 ];
 
 const EXTERNAL_BANKS = [
@@ -57,6 +60,9 @@ const INTL_COUNTRIES = [
   { code: 'IN', name: 'Индия (IN)', defaultCur: 'USD', sampleSwift: 'SBININBB' },
   { code: 'SG', name: 'Сингапур (SG)', defaultCur: 'USD', sampleSwift: 'DBSSSGSG' },
 ];
+
+// Справочник стран приходит с сервера (/api/transfers/international/countries); этот список — запасной.
+let INTL_SERVER = false;
 
 const QUICK_CONTACTS = [
   { name: 'Айдана К.', phone: '+7 701 512 44 10' },
@@ -98,46 +104,93 @@ function applyUrlMethod() {
     state.clientChannel = urlMethod;
   } else if (urlMethod === 'account') {
     state.method = 'iban';
-  } else if (['own', 'client', 'other-bank', 'iban'].includes(urlMethod)) {
+  } else if (['own', 'client', 'other-bank', 'iban', 'international'].includes(urlMethod)) {
     state.method = urlMethod;
   }
 }
 
 async function init() {
   applyUrlMethod();
-  await syncRealMarketQuotes().catch(() => null);
+  const serverCountries = await getInternationalCountries().catch(() => []);
+  if (serverCountries.length) {
+    INTL_COUNTRIES.splice(0, INTL_COUNTRIES.length,
+      { code: 'KZ', name: 'Казахстан (KZ)', defaultCur: 'USD', sampleSwift: 'ORDKAZ22', origin: true },
+      ...serverCountries.map((c) => ({
+        code: c.code, name: `${c.nameRu} (${c.code})`, defaultCur: c.defaultCurrency, sampleSwift: c.sampleSwift,
+        swiftPercent: c.swiftPercent, visaPercent: c.visaPercent, instant: c.instant, eta: c.eta,
+      })));
+    INTL_SERVER = true;
+    if (!INTL_COUNTRIES.some((c) => c.code === state.intlCountry && !c.origin)) state.intlCountry = 'TR';
+  }
   state.tariffs = await getTransferTariffs().catch(() => null);
-  const [user, accounts, txs, invest] = await Promise.all([
+  const [user, accounts, txs] = await Promise.all([
     getCurrentUser(),
     getAccounts(),
     getAllTransactions(),
-    getInvestState().catch(() => null),
   ]);
   state.user = user;
   state.accounts = accounts;
   state.transactions = txs.filter((tx) => tx.type === 'TRANSFER');
-  if (invest?.rates) state.rates = invest.rates;
   state.fromAccountId = accounts[0] ? String(accounts[0].id) : '';
   state.toAccountId = accounts[1] ? String(accounts[1].id) : String(accounts[0]?.id || '');
 
   renderPage();
+  if (state.method === 'international') refreshQuote();
+}
 
-  setInterval(async () => {
-    if (document.hidden || state.tab !== 'transfer' || state.method !== 'international') return;
-    try {
-      const fresh = await syncRealMarketQuotes(true);
-      if (fresh?.rates) {
-        state.rates = fresh.rates;
-        const { fxRate, foreignAmount } = calcPreview();
-        const rEl = document.getElementById('trn-fx-rate-val');
-        const pEl = document.getElementById('trn-prev-fx');
-        if (rEl) rEl.textContent = `1 ${state.intlCurrency} = ${fxRate.toFixed(2)} ₸`;
-        if (pEl) pEl.textContent = t('transfers.convertPreview', { foreign: formatForeign(foreignAmount, state.intlCurrency) });
-      }
-    } catch {
-      // ignore transient errors
+// ---- международный перевод: расчёт делает сервер, фронтенд лишь показывает ответ ----
+let quoteTimer = null;
+let quoteSeq = 0;
+
+function quoteKey() {
+  return [state.intlCountry, state.intlRail, state.intlCurrency, Number(String(state.amountStr).replace(',', '.')) || 0].join('|');
+}
+
+function refreshQuote({ rerender = false } = {}) {
+  if (state.method !== 'international') return;
+  clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(async () => {
+    const amt = Number(String(state.amountStr).replace(',', '.'));
+    const key = quoteKey();
+    if (!(amt > 0)) {
+      state.quote = null;
+      state.quoteError = null;
+      paintPreview();
+      return;
     }
-  }, 20000);
+    const seq = ++quoteSeq;
+    try {
+      const q = await getInternationalQuote({
+        country: state.intlCountry,
+        rail: state.intlRail === 'visa' ? 'VISA_DIRECT' : 'SWIFT',
+        currency: state.intlCurrency,
+        amount: amt.toFixed(2),
+      });
+      if (seq !== quoteSeq) return;
+      state.quote = { ...q, key };
+      state.quoteError = null;
+    } catch (e) {
+      if (seq !== quoteSeq) return;
+      state.quote = null;
+      state.quoteError = e.message;
+    }
+    if (rerender) renderPage();
+    else paintPreview();
+  }, 250);
+}
+
+function paintPreview() {
+  const p = calcPreview();
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set('trn-prev-amt', formatMoney(p.validAmt));
+  set('trn-prev-fee', formatMoney(p.fee));
+  set('trn-prev-total', formatMoney(p.total));
+  set('trn-prev-fx', t('transfers.convertPreview', { foreign: formatForeign(p.foreignAmount, state.intlCurrency) }));
+  set('trn-prev-fx-sum', formatForeign(p.foreignAmount, state.intlCurrency));
+  set('trn-fx-rate-val', `1 ${state.intlCurrency} = ${p.fxRate.toFixed(2)} ₸`);
 }
 
 function calcPreview() {
@@ -149,22 +202,15 @@ function calcPreview() {
     // Тариф приходит с бэкенда (/api/transfers/tariffs); окончательную комиссию всё равно считает сервер.
     const tariff = state.tariffs?.EXTERNAL || { percent: 0.5, minimum: 100 };
     fee = Math.max(Number(tariff.minimum), Number((validAmt * Number(tariff.percent) / 100).toFixed(2)));
-  } else if (validAmt > 0 && state.method === 'international') {
-    if (state.intlRail === 'visa') {
-      // Visa Direct: 1.2%, мин. 1 500 ₸
-      fee = Math.max(1500, Number((validAmt * 0.012).toFixed(2)));
-    } else {
-      // SWIFT-перевод: 1.5%, мин. 3 500 ₸
-      fee = Math.max(3500, Number((validAmt * 0.015).toFixed(2)));
-    }
   }
 
-  const fxRate = state.intlCurrency === 'EUR'
-    ? Number(state.rates?.EUR_KZT || 496.17)
-    : Number(state.rates?.USD_KZT || 463.02);
-  const foreignAmount = fxRate > 0 ? Number((validAmt / fxRate).toFixed(2)) : 0;
+  // Международный перевод: комиссия, курс и сумма получателя — только из ответа сервера (state.quote).
+  const q = state.method === 'international' && state.quote && state.quote.key === quoteKey() ? state.quote : null;
+  if (q) fee = Number(q.fee);
+  const fxRate = q ? Number(q.rate) : Number(state.quote?.rate || 0);
+  const foreignAmount = q ? Number(q.foreignAmount) : 0;
 
-  return { validAmt, fee, total: validAmt + fee, fxRate, foreignAmount };
+  return { validAmt, fee, total: q ? Number(q.total) : validAmt + fee, fxRate, foreignAmount };
 }
 
 function formatForeign(val, cur) {
@@ -553,6 +599,7 @@ function renderPage() {
   `;
 
   bindEvents(activeMethod);
+  if (state.method === 'international' && (!state.quote || state.quote.key !== quoteKey())) refreshQuote();
 }
 
 function bindEvents(activeMethod) {
@@ -693,17 +740,8 @@ function bindEvents(activeMethod) {
   document.getElementById('trn-amount-input')?.addEventListener('input', (e) => {
     state.amountStr = e.target.value;
     state.error = null;
-    const p = calcPreview();
-    const a = document.getElementById('trn-prev-amt');
-    const f = document.getElementById('trn-prev-fee');
-    const tEl = document.getElementById('trn-prev-total');
-    const fxEl = document.getElementById('trn-prev-fx');
-    const fxSumEl = document.getElementById('trn-prev-fx-sum');
-    if (a) a.textContent = formatMoney(p.validAmt);
-    if (f) f.textContent = formatMoney(p.fee);
-    if (tEl) tEl.textContent = formatMoney(p.total);
-    if (fxEl) fxEl.textContent = t('transfers.convertPreview', { foreign: formatForeign(p.foreignAmount, state.intlCurrency) });
-    if (fxSumEl) fxSumEl.textContent = formatForeign(p.foreignAmount, state.intlCurrency);
+    paintPreview();
+    refreshQuote();
   });
 
   document.querySelectorAll('[data-trn-preset]').forEach((chip) => {
@@ -817,6 +855,11 @@ function bindEvents(activeMethod) {
         renderPage();
         return;
       }
+      if (!state.quote || state.quote.key !== quoteKey()) {
+        state.error = state.quoteError || 'Расчёт комиссии ещё не получен с сервера, повторите через секунду.';
+        renderPage();
+        return;
+      }
     }
 
     const sec = await getSecurityState().catch(() => ({ twoFactorEnabled: false, twoFactorThreshold: 20000 }));
@@ -868,6 +911,7 @@ function bindEvents(activeMethod) {
                 route: `${fromCountryObj?.name || state.intlFromCountry} → ${countryObj?.name || state.intlCountry} (${routeLabel})`,
                 rail: state.intlRail,
                 swift: state.intlRail === 'swift' ? state.intlSwift.trim().toUpperCase() : '',
+                recipientName: state.intlRecipientName.trim(),
                 currency: state.intlCurrency,
                 convertedText: formatForeign(foreignAmount, state.intlCurrency),
               }

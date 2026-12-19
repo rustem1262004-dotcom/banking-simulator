@@ -6,7 +6,9 @@ public enum TransferMethod {
     PHONE("По номеру телефона"),
     CARD("По номеру карты"),
     ACCOUNT("По номеру счёта"),
-    EXTERNAL("В другой банк");
+    EXTERNAL("В другой банк"),
+    /** Перевод за рубеж (SWIFT или Visa Direct): курс, комиссия и статус считает сервер. */
+    INTERNATIONAL("Международный перевод");
 
     private final String label;
 

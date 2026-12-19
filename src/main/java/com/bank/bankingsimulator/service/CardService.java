@@ -26,7 +26,8 @@ import java.util.List;
 public class CardService {
 
     private static final List<TransactionType> SPENDING_TYPES = List.of(
-            TransactionType.WITHDRAWAL, TransactionType.TRANSFER, TransactionType.EXTERNAL_TRANSFER, TransactionType.FEE);
+            TransactionType.WITHDRAWAL, TransactionType.TRANSFER, TransactionType.EXTERNAL_TRANSFER,
+            TransactionType.INTERNATIONAL_TRANSFER, TransactionType.FEE);
 
     private final CardRepository cardRepository;
     private final AccountRepository accountRepository;
@@ -90,7 +91,7 @@ public class CardService {
 
     private BigDecimal spentToday(Account account) {
         return transactionRepository.sumSpentSince(account.getId(), account.getUser().getId(), SPENDING_TYPES,
-                TransactionStatus.COMPLETED, LocalDate.now().atStartOfDay());
+                TransactionStatus.EFFECTIVE, LocalDate.now().atStartOfDay());
     }
 
     private Card owned(Long userId, Long cardId) {

@@ -44,7 +44,7 @@ public class ReportService {
         LocalDateTime from = period.atDay(1).atStartOfDay();
         LocalDateTime to = period.plusMonths(1).atDay(1).atStartOfDay();
         List<Transaction> transactions = transactionRepository.findForAccountInPeriod(
-                accountId, TransactionStatus.COMPLETED, from, to);
+                accountId, TransactionStatus.EFFECTIVE, from, to);
 
         BigDecimal income = BigDecimal.ZERO;
         BigDecimal expenses = BigDecimal.ZERO;

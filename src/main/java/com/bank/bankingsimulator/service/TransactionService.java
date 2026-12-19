@@ -174,6 +174,7 @@ public class TransactionService {
                 t.getDescription(), t.getCreatedAt(),
                 t.getCategory() == null ? null : t.getCategory().getName(),
                 t.getFromAccount() == null ? null : t.getFromAccount().getNumber(),
-                t.getToAccount() == null ? null : t.getToAccount().getNumber());
+                t.getToAccount() == null ? null : t.getToAccount().getNumber(),
+                t.getFee(), t.getCountry(), t.getForeignCurrency(), t.getForeignAmount(), t.getRail());
     }
 }

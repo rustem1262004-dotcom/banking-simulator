@@ -555,6 +555,8 @@ function txTitle(t) {
       return t.description || 'Комиссия за перевод';
     case 'EXTERNAL_TRANSFER':
       return t.description || 'Перевод в другой банк';
+    case 'INTERNATIONAL_TRANSFER':
+      return t.description || 'Международный перевод';
     default:
       return t.description || 'Перевод средств';
   }
@@ -567,18 +569,20 @@ function mapBackendTx(t, accountId, accountNumber) {
     id: `${t.id}-${accountId}`,
     txCode: t.uuid ? `TX-${String(t.uuid).slice(0, 8).toUpperCase()}` : `TX-${t.id}`,
     createdAt: t.createdAt,
-    type: t.type === 'EXTERNAL_TRANSFER' || t.type === 'SAVINGS' ? 'TRANSFER' : t.type,
+    type: t.type === 'EXTERNAL_TRANSFER' || t.type === 'INTERNATIONAL_TRANSFER' || t.type === 'SAVINGS' ? 'TRANSFER' : t.type,
     title: txTitle(t),
     counterparty: incoming ? t.fromAccountNumber || '' : t.toAccountNumber || '',
     accountNumber,
     categoryName:
       t.categoryName ||
-      (t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : t.type === 'SAVINGS' ? 'Накопления' : 'Переводы'),
+      (t.type === 'INTERNATIONAL_TRANSFER' ? 'Международные переводы' : t.type === 'DEPOSIT' ? 'Пополнение' : t.type === 'FEE' ? 'Комиссии' : t.type === 'SAVINGS' ? 'Накопления' : 'Переводы'),
     direction: incoming ? 'IN' : 'OUT',
     amount: moneyStr(t.amount),
-    fee: '0.00',
+    fee: moneyStr(t.fee ?? 0),
     status: t.status,
     comment: t.description || '',
+    country: t.country || null,
+    foreignAmount: t.foreignAmount != null ? `${t.foreignAmount} ${t.foreignCurrency}` : null,
   };
 }
 
@@ -1323,10 +1327,64 @@ export async function getTransferTariffs() {
   return Object.fromEntries(list.map((x) => [x.method, { percent: Number(x.percent), minimum: Number(x.minimum), label: x.label }]));
 }
 
+export async function getInternationalCountries() {
+  if (!REAL) return [];
+  return request('/transfers/international/countries');
+}
+
+/** Курс, комиссия и итог считает сервер; фронтенд только показывает ответ. */
+export async function getInternationalQuote({ country, rail, currency, amount }) {
+  const q = new URLSearchParams({ country, rail, currency, amount: String(amount) });
+  return request('/transfers/international/quote?' + q.toString());
+}
+
+async function realInternationalTransfer(payload, from) {
+  const d = payload.intlDetails;
+  const res = await request('/transfers/international', {
+    method: 'POST',
+    body: JSON.stringify({
+      fromAccountId: from.id,
+      country: d.country,
+      currency: d.currency,
+      rail: d.rail === 'visa' ? 'VISA_DIRECT' : 'SWIFT',
+      recipientName: d.recipientName,
+      recipient: payload.rawRecipient,
+      swiftBic: d.swift || null,
+      amount: String(payload.amount),
+      description: payload.comment || null,
+    }),
+  });
+  const after = (await realAccounts()).find((a) => a.id === from.id);
+  return {
+    id: res.transactionId,
+    txCode: `TX-${String(res.uuid || res.transactionId).slice(0, 8).toUpperCase()}`,
+    createdAt: new Date().toISOString(),
+    type: 'TRANSFER',
+    title: payload.methodTitle || 'Международный перевод',
+    counterparty: res.recipientName,
+    accountNumber: from.accountNumber,
+    categoryName: 'Международные переводы',
+    direction: 'OUT',
+    amount: moneyStr(res.amount),
+    fee: moneyStr(res.fee),
+    total: moneyStr(res.total),
+    status: res.status,
+    comment: payload.comment || '',
+    newBalance: after ? after.balance : '0.00',
+    intlDetails: {
+      ...d,
+      rate: res.rate,
+      convertedText: `${res.foreignAmount} ${res.foreignCurrency}`,
+      eta: res.eta,
+    },
+  };
+}
+
 async function realTransfer(payload) {
   const accounts = await realAccounts();
   const from = accounts.find((a) => a.id === Number(payload.fromAccountId));
   if (!from) throw new Error('Счёт списания не найден.');
+  if (payload.method === 'international') return realInternationalTransfer(payload, from);
   // Заморозку карты и дневной лимит проверяет сервер (CardService), сообщение придёт в ошибке запроса.
   let method;
   if (payload.method === 'own') method = 'OWN';

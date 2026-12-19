@@ -53,6 +53,8 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | POST | `/api/transactions/transfer` · `/transfer/recipient` | Перевод между счетами · по номеру счёта |
 | POST | `/api/transfers` | Перевод любым из 5 способов (комиссия считается на сервере) |
 | GET | `/api/transfers/fee` · `/tariffs` · `/recent` | Расчёт комиссии · тарифы · недавние получатели |
+| GET | `/api/transfers/international/countries` · `/quote` | Страны и тарифы · курс, комиссия и сумма получателя (считает сервер) |
+| POST | `/api/transfers/international` | Международный перевод (SWIFT / Visa Direct), списание в одной транзакции; статус PENDING → COMPLETED |
 | GET | `/api/cards` | Карты клиента (последние 4 цифры, статус, лимит, потрачено сегодня) |
 | PUT | `/api/cards/{id}/status` | Заморозка / разморозка `{"status":"FROZEN"\|"ACTIVE"}` |
 | PUT | `/api/cards/{id}/limit` | Дневной лимит `{"dailyLimit":"50000.00"}` |
@@ -90,7 +92,7 @@ erDiagram
 | `cards` | виртуальные карты | `account_id` → accounts (1:1), `number`, `expiry`, **`status`** (ACTIVE/FROZEN), **`daily_limit DECIMAL(19,2)`** |
 | `categories` | категории доходов/расходов | `name`, `type` |
 | `budget_limits` | лимиты на месяц | `user_id`, `category_id`, `month`, `limit_amount DECIMAL(19,2)` |
-| `transactions` | все операции | `from_account_id`, `to_account_id`, `type`, `amount DECIMAL(19,2)`, `status`, `created_at` |
+| `transactions` | все операции | `from_account_id`, `to_account_id`, `type`, `amount DECIMAL(19,2)`, `status` (COMPLETED/PENDING/FAILED), `fee`, `country`, `foreign_currency`, `foreign_amount`, `fx_rate`, `rail`, `created_at` |
 | `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
 | `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
 

@@ -39,7 +39,7 @@ public class StatementService {
         LocalDateTime start = from.atStartOfDay();
         LocalDateTime end = to.plusDays(1).atStartOfDay();
         List<Transaction> transactions = transactionRepository.findCompletedForAccount(
-                accountId, TransactionStatus.COMPLETED);
+                accountId, TransactionStatus.EFFECTIVE);
 
         // РљРѕРЅРµС‡РЅС‹Р№ РѕСЃС‚Р°С‚РѕРє РїРµСЂРёРѕРґР° = С‚РµРєСѓС‰РёР№ РѕСЃС‚Р°С‚РѕРє РјРёРЅСѓСЃ РѕРїРµСЂР°С†РёРё РїРѕСЃР»Рµ РґР°С‚С‹ to.
         BigDecimal afterPeriod = BigDecimal.ZERO;

@@ -31,6 +31,18 @@ public class SchemaUpgrade implements ApplicationRunner {
         this.jdbc = jdbc;
     }
 
+    /** Hibernate создал колонку как MySQL enum(...) и сам её не расширяет: переводим в varchar. */
+    private void widenEnum(String column, String definition) {
+        String columnType = jdbc.query(
+                "select column_type from information_schema.columns "
+                        + "where table_schema = database() and table_name = 'transactions' and column_name = ?",
+                rs -> rs.next() ? rs.getString(1) : null, column);
+        if (columnType != null && columnType.toLowerCase().startsWith("enum")) {
+            jdbc.execute("alter table transactions modify column " + column + " " + definition);
+            log.info("transactions.{}: {} -> {}", column, columnType, definition);
+        }
+    }
+
     @Override
     public void run(ApplicationArguments args) throws Exception {
         try (Connection connection = dataSource.getConnection()) {
@@ -38,13 +50,7 @@ public class SchemaUpgrade implements ApplicationRunner {
                 return;
             }
         }
-        String columnType = jdbc.query(
-                "select column_type from information_schema.columns "
-                        + "where table_schema = database() and table_name = 'transactions' and column_name = 'type'",
-                rs -> rs.next() ? rs.getString(1) : null);
-        if (columnType != null && columnType.toLowerCase().startsWith("enum")) {
-            jdbc.execute("alter table transactions modify column type varchar(32) not null");
-            log.info("transactions.type: {} -> varchar(32)", columnType);
-        }
+        widenEnum("type", "varchar(32) not null");
+        widenEnum("status", "varchar(16) not null"); // добавлен PENDING для международных переводов
     }
 }

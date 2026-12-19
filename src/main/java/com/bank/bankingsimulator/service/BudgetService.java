@@ -108,7 +108,7 @@ public class BudgetService {
         }
         // Р’ СЃРёРјСѓР»СЏС‚РѕСЂРµ СЂР°СЃС…РѕРґ РјРѕР¶РµС‚ Р±С‹С‚СЊ СЃРїРёСЃР°РЅРёРµРј (fromAccount) РёР»Рё РїРµСЂРµРІРѕРґРѕРј (toAccount).
         return transactionRepository.findForAccountsAndCategoryInPeriod(
-                        accountIds, categoryId, TransactionStatus.COMPLETED, from, to).stream()
+                        accountIds, categoryId, TransactionStatus.EFFECTIVE, from, to).stream()
                 .filter(t -> !TransactionAmounts.isOwnMovement(t))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

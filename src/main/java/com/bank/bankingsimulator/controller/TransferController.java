@@ -39,6 +39,27 @@ public class TransferController {
         return transferService.quote(method, amount);
     }
 
+    @GetMapping("/international/countries")
+    public List<com.bank.bankingsimulator.dto.InternationalCountryResponse> internationalCountries() {
+        return transferService.internationalCountries();
+    }
+
+    /** Курс, комиссия и итог для сводки; тот же расчёт, что и при самом переводе. */
+    @GetMapping("/international/quote")
+    public com.bank.bankingsimulator.dto.InternationalQuoteResponse internationalQuote(
+            @RequestParam String country, @RequestParam String rail,
+            @RequestParam(required = false) String currency, @RequestParam BigDecimal amount) {
+        return transferService.quoteInternational(country, rail, currency, amount);
+    }
+
+    @PostMapping("/international")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.bank.bankingsimulator.dto.InternationalTransferResultResponse international(
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody com.bank.bankingsimulator.dto.InternationalTransferRequest request) {
+        return transferService.transferInternational(userId, request);
+    }
+
     @GetMapping("/tariffs")
     public List<TransferTariffResponse> tariffs() {
         return transferService.tariffs();

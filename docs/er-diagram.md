@@ -82,8 +82,15 @@ erDiagram
         VARCHAR16 channel "enum TransferMethod"
         VARCHAR64 counterparty
         DECIMAL19_2 amount "NOT NULL"
-        VARCHAR status "enum TransactionStatus: COMPLETED, FAILED; NOT NULL"
+        VARCHAR status "enum TransactionStatus: COMPLETED, PENDING, FAILED; NOT NULL"
         VARCHAR description
+        DECIMAL19_2 fee "комиссия (международный перевод)"
+        CHAR2 country "страна получателя, ISO"
+        CHAR3 foreign_currency "USD / EUR"
+        DECIMAL19_2 foreign_amount "сумма получателя"
+        DECIMAL19_6 fx_rate "курс на момент перевода"
+        VARCHAR16 rail "SWIFT / VISA_DIRECT"
+        VARCHAR11 swift_bic
         DATETIME created_at "NOT NULL"
     }
 
@@ -104,7 +111,7 @@ erDiagram
 |---|---|
 | `Role` | `CUSTOMER`, `ADMIN` |
 | `CategoryType` | `INCOME`, `EXPENSE` |
-| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `FEE`, `SAVINGS` |
+| `TransactionType` | `DEPOSIT`, `WITHDRAWAL`, `TRANSFER`, `EXTERNAL_TRANSFER`, `INTERNATIONAL_TRANSFER`, `FEE`, `SAVINGS` |
 | `CardStatus` | `ACTIVE`, `FROZEN` |
 | `TransferMethod` | `OWN`, `PHONE`, `CARD`, `ACCOUNT`, `EXTERNAL` |
 | `TransactionStatus` | `COMPLETED`, `FAILED` |

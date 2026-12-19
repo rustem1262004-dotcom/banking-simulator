@@ -1,5 +1,9 @@
 package com.bank.bankingsimulator.service;
 
+import com.bank.bankingsimulator.dto.InternationalCountryResponse;
+import com.bank.bankingsimulator.dto.InternationalQuoteResponse;
+import com.bank.bankingsimulator.dto.InternationalTransferRequest;
+import com.bank.bankingsimulator.dto.InternationalTransferResultResponse;
 import com.bank.bankingsimulator.dto.RecentRecipientResponse;
 import com.bank.bankingsimulator.dto.TransferCreateRequest;
 import com.bank.bankingsimulator.dto.TransferQuoteResponse;
@@ -48,6 +52,7 @@ public class TransferService {
     private final UserRepository userRepository;
     private final CardRepository cardRepository;
     private final CardService cardService;
+    private final InternationalCatalog internationalCatalog;
 
     /** Комиссия за перевод в другой банк, % от суммы (application.properties: fee.external.percent). */
     private final BigDecimal externalPercent;
@@ -56,6 +61,7 @@ public class TransferService {
 
     public TransferService(AccountRepository accountRepository, TransactionRepository transactionRepository,
                            UserRepository userRepository, CardRepository cardRepository, CardService cardService,
+                           InternationalCatalog internationalCatalog,
                            @Value("${fee.external.percent:0.5}") BigDecimal externalPercent,
                            @Value("${fee.external.min:100}") BigDecimal externalMinimum) {
         this.accountRepository = accountRepository;
@@ -63,6 +69,7 @@ public class TransferService {
         this.userRepository = userRepository;
         this.cardRepository = cardRepository;
         this.cardService = cardService;
+        this.internationalCatalog = internationalCatalog;
         this.externalPercent = externalPercent;
         this.externalMinimum = externalMinimum;
     }
@@ -74,6 +81,9 @@ public class TransferService {
      * остальные способы бесплатны. Результат округляется до копеек (HALF_UP).
      */
     public BigDecimal calculateFee(TransferMethod method, BigDecimal amount) {
+        if (method == TransferMethod.INTERNATIONAL) {
+            throw new IllegalArgumentException("Комиссию международного перевода считает /api/transfers/international/quote");
+        }
         if (method != TransferMethod.EXTERNAL || amount == null || amount.signum() <= 0) {
             return ZERO;
         }
@@ -89,6 +99,7 @@ public class TransferService {
 
     public List<TransferTariffResponse> tariffs() {
         return Arrays.stream(TransferMethod.values())
+                .filter(m -> m != TransferMethod.INTERNATIONAL)
                 .map(m -> m == TransferMethod.EXTERNAL
                         ? new TransferTariffResponse(m.name(), m.label(), externalPercent, externalMinimum)
                         : new TransferTariffResponse(m.name(), m.label(), BigDecimal.ZERO, BigDecimal.ZERO))
@@ -238,7 +249,7 @@ public class TransferService {
     @Transactional(readOnly = true)
     public List<RecentRecipientResponse> recentRecipients(Long userId) {
         List<Transaction> outgoing = transactionRepository.findOutgoingByUser(userId,
-                List.of(TransactionType.TRANSFER, TransactionType.EXTERNAL_TRANSFER), TransactionStatus.COMPLETED,
+                List.of(TransactionType.TRANSFER, TransactionType.EXTERNAL_TRANSFER), TransactionStatus.EFFECTIVE,
                 PageRequest.of(0, 100));
         Map<String, RecentRecipientResponse> unique = new LinkedHashMap<>();
         for (Transaction t : outgoing) {
@@ -281,6 +292,109 @@ public class TransferService {
     }
 
     // ---------- вспомогательное ----------
+
+    // ---------- международные переводы ----------
+
+    public List<InternationalCountryResponse> internationalCountries() {
+        return internationalCatalog.countries();
+    }
+
+    public InternationalQuoteResponse quoteInternational(String country, String rail, String currency, BigDecimal amount) {
+        InternationalCatalog.Quote q = internationalCatalog.quote(country, rail, currency, amount);
+        return new InternationalQuoteResponse(q.corridor().code(), q.rail(), q.currency(), q.amount(), q.fee(),
+                q.total(), q.rate(), q.foreignAmount(), q.corridor().instant(), q.corridor().eta(),
+                internationalCatalog.minAmount(), internationalCatalog.maxAmount());
+    }
+
+    /**
+     * Перевод за границу одной транзакцией БД: блокировка счёта, проверки, списание суммы и комиссии,
+     * запись перевода (со страной, курсом и суммой в валюте получателя) и отдельной строки FEE.
+     * Мгновенные направления сразу COMPLETED, остальные PENDING до подтверждения (см. InternationalSettlementJob).
+     */
+    @Transactional
+    public InternationalTransferResultResponse transferInternational(Long userId, InternationalTransferRequest request) {
+        InternationalCatalog.Quote quote = internationalCatalog.quote(
+                request.country(), request.rail(), request.currency(), request.amount());
+        BigDecimal amount = quote.amount();
+        if (amount.compareTo(internationalCatalog.minAmount()) < 0 || amount.compareTo(internationalCatalog.maxAmount()) > 0) {
+            throw new IllegalArgumentException("Сумма международного перевода — от "
+                    + internationalCatalog.minAmount().toPlainString() + " до " + internationalCatalog.maxAmount().toPlainString());
+        }
+        String name = request.recipientName().trim();
+        if (!name.matches("[A-Za-z][A-Za-z .'-]{2,63}")) {
+            throw new IllegalArgumentException("Имя получателя — латиницей, не короче 3 символов");
+        }
+        String recipient = request.recipient().replaceAll("[\\s-]", "").toUpperCase();
+        String bic = request.swiftBic() == null ? "" : request.swiftBic().trim().toUpperCase();
+        if (InternationalCatalog.SWIFT.equals(quote.rail())) {
+            if (!bic.matches("[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?")) {
+                throw new IllegalArgumentException("Неверный SWIFT/BIC: 8 или 11 символов (например, TCZBTR2A)");
+            }
+            if (!recipient.matches("[A-Z0-9]{8,34}")) {
+                throw new IllegalArgumentException("Укажите счёт или IBAN получателя (8–34 символа)");
+            }
+        } else {
+            bic = null;
+            if (!recipient.matches("\\d{16}")) {
+                throw new IllegalArgumentException("Для Visa Direct укажите 16 цифр номера карты получателя");
+            }
+        }
+
+        Account source = accountRepository.findById(request.fromAccountId())
+                .orElseThrow(() -> new IllegalArgumentException("Счёт списания не найден"));
+        checkOwner(source, userId);
+        Account from = lock(source.getId());
+        if (!from.isActive()) {
+            throw new IllegalArgumentException("Счёт списания заблокирован");
+        }
+        if (!"KZT".equals(from.getCurrency())) {
+            throw new IllegalArgumentException("Международный перевод доступен только со счёта в тенге");
+        }
+        cardService.assertCanSpend(from, quote.total(), true);
+        if (from.getBalance().compareTo(quote.total()) < 0) {
+            throw new IllegalArgumentException(NO_FUNDS);
+        }
+        from.setBalance(from.getBalance().subtract(quote.total()));
+        accountRepository.save(from);
+
+        String masked = recipient.length() > 4 ? "•••• " + recipient.substring(recipient.length() - 4) : recipient;
+        TransactionStatus status = quote.corridor().instant() ? TransactionStatus.COMPLETED : TransactionStatus.PENDING;
+        Transaction main = new Transaction();
+        main.setType(TransactionType.INTERNATIONAL_TRANSFER);
+        main.setFromAccount(from);
+        main.setAmount(amount);
+        main.setStatus(status);
+        main.setChannel(TransferMethod.INTERNATIONAL);
+        main.setCounterparty(name);
+        main.setDescription(request.description() == null || request.description().isBlank()
+                ? "Международный перевод: " + quote.corridor().nameRu() + ", " + quote.rail() + ", " + masked
+                : request.description().trim());
+        main.setFee(quote.fee());
+        main.setCountry(quote.corridor().code());
+        main.setForeignCurrency(quote.currency());
+        main.setForeignAmount(quote.foreignAmount());
+        main.setFxRate(quote.rate());
+        main.setRail(quote.rail());
+        main.setSwiftBic(bic);
+        main = transactionRepository.save(main);
+        record(TransactionType.FEE, from, null, quote.fee(), TransferMethod.INTERNATIONAL, null,
+                "Комиссия: международный перевод");
+        return new InternationalTransferResultResponse(main.getId(), main.getUuid(), status.name(), amount, quote.fee(),
+                quote.total(), from.getCurrency(), quote.corridor().code(), quote.currency(), quote.foreignAmount(),
+                quote.rate(), quote.rail(), name, quote.corridor().eta());
+    }
+
+    /** Подтверждает международные переводы, ожидающие дольше срока (вызывается планировщиком). */
+    @Transactional
+    public int settleInternationalDue(java.time.LocalDateTime createdBefore) {
+        List<Transaction> due = transactionRepository.findByTypeAndStatusAndCreatedAtBefore(
+                TransactionType.INTERNATIONAL_TRANSFER, TransactionStatus.PENDING, createdBefore);
+        for (Transaction t : due) {
+            t.setStatus(TransactionStatus.COMPLETED);
+        }
+        transactionRepository.saveAll(due);
+        return due.size();
+    }
 
     private Account lock(Long id) {
         return accountRepository.findByIdForUpdate(id)
