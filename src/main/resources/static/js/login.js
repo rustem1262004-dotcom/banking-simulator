@@ -2,17 +2,7 @@ import { ORDA_LOGO_HTML } from './layout.js';
 import { getLang, setLang, t } from './i18n.js';
 import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
-import { getTheme, toggleTheme } from './theme.js';
 
-const themeBtn = document.getElementById('orda-theme-toggle');
-function updateThemeLabel() {
-  const label = getTheme() === 'dark' ? t('ui.themeToLight') : t('ui.themeToDark');
-  themeBtn?.setAttribute('aria-label', label);
-  themeBtn?.setAttribute('title', label);
-}
-themeBtn?.addEventListener('click', toggleTheme);
-document.addEventListener('orda-theme-change', updateThemeLabel);
-updateThemeLabel();
 
 const logoEl = document.getElementById('login-book-logo');
 if (logoEl) logoEl.innerHTML = ORDA_LOGO_HTML;
@@ -173,7 +163,6 @@ document.querySelectorAll('[data-login-lang]').forEach((btn) => {
   btn.addEventListener('click', () => {
     setLang(btn.getAttribute('data-login-lang'));
     applyLoginLang();
-    updateThemeLabel();
   });
 });
 
@@ -259,20 +248,17 @@ function updateRegValidation() {
   const email = (regEmail?.value || '').trim();
   const checks = {
     len: pass.length >= 8,
-    mix: /[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ]/.test(pass) && /\d/.test(pass),
-    email: pass.length > 0 && (!email || pass.toLowerCase() !== email.toLowerCase()),
+    mix: /\p{Lu}/u.test(pass) && /\d/.test(pass),
+    special: /[^\p{L}\p{N}\s]/u.test(pass),
   };
-  const recommended = { len: false, mix: false, email: true };
   regReqs?.querySelectorAll('[data-req]').forEach((li) => {
     const key = li.getAttribute('data-req');
     const ok = checks[key];
     li.classList.toggle('is-ok', ok);
-    li.classList.toggle('is-optional', recommended[key]);
-    li.innerHTML = (ok ? TICK : DOT) + '<span>' + escapeHtml(t('ui.reg.' + key)) +
-      (recommended[key] ? ' <em>(' + escapeHtml(t('ui.reg.rec')) + ')</em>' : '') + '</span>';
+        li.innerHTML = (ok ? TICK : DOT) + '<span>' + escapeHtml(t('ui.reg.' + key))  + '</span>';
   });
   regReqs?.setAttribute('aria-label', t('ui.reg.reqTitle'));
-  regPass.classList.toggle('is-valid', checks.len && checks.mix);
+  regPass.classList.toggle('is-valid', checks.len && checks.mix && checks.special);
 
   let matchState = '';
   if (conf.length > 0) matchState = conf === pass ? 'ok' : 'bad';
@@ -285,7 +271,7 @@ function updateRegValidation() {
       : matchState === 'bad' ? '<span>' + escapeHtml(t('login.regPasswordMismatch')) + '</span>' : '';
   }
 
-  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && checks.mix && conf === pass && conf.length > 0;
+  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && checks.mix && checks.special && conf === pass && conf.length > 0;
   if (!regBusy) regSubmitBtn.disabled = !valid;
 }
 

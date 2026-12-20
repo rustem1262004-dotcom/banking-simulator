@@ -1,10 +1,10 @@
-// Светлая и тёмная тема: выбор хранится в localStorage (orda_theme), по умолчанию — prefers-color-scheme.
+// Светлая и тёмная тема: выбор хранится в localStorage (orda_theme), по умолчанию — светлая.
 const KEY = 'orda_theme';
 
 export function getTheme() {
   const saved = localStorage.getItem(KEY);
   if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 function apply(theme) {

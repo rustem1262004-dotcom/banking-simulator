@@ -318,7 +318,7 @@ export function downloadOrdaPdf({
     ctx.fillText(`${t('ui.print.generated')}: ${nowStr}`, W - M, 110);
     ctx.textAlign = 'left';
 
-    ctx.strokeStyle = '#E8B04A';
+    ctx.strokeStyle = '#0E2A78';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(M, 138);
@@ -367,7 +367,7 @@ export function downloadOrdaPdf({
       const sx = W - M - 70;
       const sy = fy + 68;
       ctx.save();
-      ctx.strokeStyle = '#8F5F0B';
+      ctx.strokeStyle = '#1E40AF';
       ctx.lineWidth = 3;
       ctx.setLineDash([7, 4]);
       ctx.beginPath();
@@ -379,13 +379,13 @@ export function downloadOrdaPdf({
       ctx.arc(sx, sy, 42, 0, Math.PI * 2);
       ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#8F5F0B';
+      ctx.fillStyle = '#1E40AF';
       ctx.font = `800 12px ${fontStack}`;
       ctx.fillText('ORDA BANK', sx, sy - 10);
       ctx.fillStyle = '#16A34A';
       ctx.font = `800 12px ${fontStack}`;
       ctx.fillText('VERIFIED', sx, sy + 7);
-      ctx.fillStyle = '#8F5F0B';
+      ctx.fillStyle = '#1E40AF';
       ctx.font = `600 10px ${fontStack}`;
       ctx.fillText('ORDKAZ22', sx, sy + 23);
       ctx.restore();
@@ -639,7 +639,7 @@ function buildPrintableDocumentHtml({
               (r) => `
             <tr>
               ${r
-                .map((cell, idx) => `<td${columns[idx]?.align === 'right' ? ' style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;"' : ''}>${escapeHtml(cell)}</td>`)
+                .map((cell, idx) => `<td${columns[idx]?.align === 'right' ? ' style="text-align:right;font-variant-numeric:tabular-nums;"' : ''}>${escapeHtml(cell)}</td>`)
                 .join('')}
             </tr>
           `
@@ -699,11 +699,11 @@ function buildPrintableDocumentHtml({
         </div>
         <div class="orda-print-stamp">
           <svg width="78" height="78" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-            <circle cx="40" cy="40" r="35" stroke="#8F5F0B" stroke-width="2" stroke-dasharray="4 2"/>
-            <circle cx="40" cy="40" r="28" stroke="#8F5F0B" stroke-width="1"/>
-            <text x="40" y="34" text-anchor="middle" fill="#8F5F0B" font-size="8.5" font-weight="800">ORDA BANK</text>
+            <circle cx="40" cy="40" r="35" stroke="#1E40AF" stroke-width="2" stroke-dasharray="4 2"/>
+            <circle cx="40" cy="40" r="28" stroke="#1E40AF" stroke-width="1"/>
+            <text x="40" y="34" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="800">ORDA BANK</text>
             <text x="40" y="45" text-anchor="middle" fill="#16A34A" font-size="8" font-weight="800">VERIFIED</text>
-            <text x="40" y="55" text-anchor="middle" fill="#8F5F0B" font-size="6.5" font-weight="600">ORDKAZ22</text>
+            <text x="40" y="55" text-anchor="middle" fill="#1E40AF" font-size="6.5" font-weight="600">ORDKAZ22</text>
           </svg>
         </div>
       </footer>
@@ -723,7 +723,7 @@ function openPrintPreviewModal(docHtml, options) {
       <div class="orda-print-preview-toolbar">
         <span class="orda-print-preview-title">${escapeHtml(t('ui.print.previewTitle'))} — ${escapeHtml(options.title)}</span>
         <div class="orda-print-preview-actions">
-          <button type="button" id="orda-pp-print-btn" style="height:34px;padding:0 14px;border-radius:9px;border:none;background:#E8B04A;color:#1B1405;font-weight:700;font-size:12.5px;cursor:pointer;">${escapeHtml(t('ui.print.print'))}</button>
+          <button type="button" id="orda-pp-print-btn" style="height:34px;padding:0 14px;border-radius:9px;border:none;background:#2563EB;color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;">${escapeHtml(t('ui.print.print'))}</button>
           <button type="button" id="orda-pp-pdf-btn" style="height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;">${escapeHtml(t('ui.print.savePdf'))}</button>
           <button type="button" id="orda-pp-close-btn" style="height:34px;width:34px;border-radius:9px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#fff;font-size:18px;line-height:1;cursor:pointer;" aria-label="${escapeHtml(t('ui.close'))}">&times;</button>
         </div>
@@ -778,7 +778,7 @@ function triggerHiddenIframePrint(docHtml, docTitle = 'ORDA Bank Document') {
   @page { size: A4; margin: 14mm; }
   body { margin: 0; padding: 0; background: #fff; color: #0F1B3D; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
   .orda-print-doc { max-width: 780px; margin: 0 auto; padding: 10px 14px; }
-  .orda-print-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #E8B04A; }
+  .orda-print-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #0E2A78; }
   .orda-print-brand { display: flex; align-items: center; gap: 11px; }
   .orda-print-title-block { margin: 18px 0 14px; }
   .orda-print-title-block h1 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: #0A183D; }

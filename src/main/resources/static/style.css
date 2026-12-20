@@ -26,28 +26,28 @@
   --orda-btn-grad: linear-gradient(135deg, #E8B04A 0%, #F4CB78 100%);
   --orda-fab-grad: linear-gradient(135deg, #C98B1A 0%, #E8B04A 100%);
   --orda-fab-ink: #2B1D02;
-  --orda-back-ink: #8F5F0B;
-  --orda-back-border: rgba(143, 95, 11, 0.3);
-  --orda-back-bg: #FFF8E8;
-  --orda-back-bg-hover: #FCEBC4;
+  --orda-back-ink: #F4C858;
+  --orda-back-border: rgba(255, 255, 255, 0.22);
+  --orda-back-bg: rgba(255, 255, 255, 0.06);
+  --orda-back-bg-hover: rgba(255, 255, 255, 0.13);
   --orda-auth-nav-bg: rgba(255, 255, 255, 0.94);
   --orda-hero-grad: linear-gradient(135deg, #8F5F0B 0%, #C98B1A 100%);
   --orda-banner-grad: linear-gradient(135deg, #5C3C05 0%, #B97F14 100%);
   --orda-promo-grad: linear-gradient(125deg, #4D3204 0%, #A87012 100%);
 
   /* Боковая панель */
-  --orda-side-bg: #FFFFFF;
-  --orda-side-glow: transparent;
-  --orda-side-border: 1px solid #EADFC8;
-  --orda-brand-ink: #1E1709;
-  --orda-brand-ink-2: #3B2E14;
-  --orda-brand-sub: #7A6A45;
-  --orda-nav-color: #5A4B2C;
-  --orda-nav-hover: #8F5F0B;
-  --orda-nav-shadow: none;
-  --orda-nav-active-bg: linear-gradient(100deg, #F6D88F 0%, #E8B04A 100%);
-  --orda-nav-active-fg: #2B1D02;
-  --orda-nav-divider: rgba(143, 95, 11, 0.18);
+  --orda-side-bg: linear-gradient(180deg, #0A1842 0%, #0B1B49 60%, #0D1F52 100%);
+  --orda-side-glow: rgba(36, 82, 205, 0.7);
+  --orda-side-border: none;
+  --orda-brand-ink: #FFFFFF;
+  --orda-brand-ink-2: #F4F7FF;
+  --orda-brand-sub: #93A7D2;
+  --orda-nav-color: rgba(241, 245, 255, 0.88);
+  --orda-nav-hover: #60A5FA;
+  --orda-nav-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
+  --orda-nav-active-bg: linear-gradient(100deg, #173FB4, #1D4CC4);
+  --orda-nav-active-fg: #FFFFFF;
+  --orda-nav-divider: rgba(255, 255, 255, 0.11);
 
   /* Типографика и поверхности */
   --orda-text: #1E1709;
@@ -55,7 +55,7 @@
   --orda-text-muted: #7A6A45;
   --orda-bg: #FFFFFF;
   --orda-card: #FFFFFF;
-  --orda-field-bg: #FBF7EC;
+  --orda-field-bg: #FFFFFF;
   --orda-border: #E6D9BB;
   --orda-border-light: #F2E9D3;
 
@@ -85,10 +85,10 @@
   --orda-shadow-dropdown: 0 14px 36px rgba(90, 60, 8, 0.16);
 
   /* Волны боковой панели */
-  --wave-fill-a: rgba(232, 176, 74, 0.42);
-  --wave-fill-b: rgba(232, 176, 74, 0);
-  --wave-rim-a: rgba(232, 176, 74, 0.25);
-  --wave-rim-b: #D99A2B;
+  --wave-fill-a: rgba(36, 82, 205, 0.55);
+  --wave-fill-b: rgba(36, 82, 205, 0);
+  --wave-rim-a: rgba(232, 176, 74, 0.15);
+  --wave-rim-b: #E8B04A;
 
   /* Макет */
   --orda-sidebar-w: 234px;
@@ -2955,7 +2955,7 @@ button {
 .orda-auth-navbar-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 12px 32px;
+  padding: 12px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3002,26 +3002,24 @@ button {
   max-width: 1180px;
   margin: 0 auto;
   flex: 1;
-  padding: 40px 32px 0;
+  padding: 32px 28px 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 32px;
+  gap: 28px;
 }
 
 .orda-auth-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 440px);
+  gap: 44px;
+  align-items: start;
 }
 
 .orda-auth-poster {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
   gap: 16px;
-  min-width: 0;
 }
 
 .orda-auth-eyebrow {
@@ -3125,11 +3123,10 @@ button {
 }
 
 .orda-auth-showcase {
-  margin-top: auto !important;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 24px;
-  align-items: stretch;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
   margin-top: 4px;
 }
 
@@ -3137,7 +3134,7 @@ button {
   border-radius: 18px;
   padding: 16px 17px;
   color: #FFFFFF;
-  min-height: 160px;
+  min-height: 148px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -3149,8 +3146,6 @@ button {
 }
 
 .orda-auth-vcard-top {
-  flex-wrap: wrap;
-  row-gap: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3174,10 +3169,9 @@ button {
 
 .orda-auth-vcard-cur {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   color: #FCE7A2;
-  white-space: nowrap;
 }
 
 .orda-auth-vcard-num {
@@ -3216,7 +3210,6 @@ button {
 .orda-auth-cap-list {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 }
 
 .orda-auth-cap-item {
@@ -3261,13 +3254,12 @@ button {
 }
 
 .orda-auth-card {
-  padding: 28px 32px;
+  padding: 28px 30px;
   border-radius: 22px;
   background: var(--orda-card);
-  align-self: stretch;
   border: 1px solid var(--orda-border);
   color: var(--orda-text);
-  box-shadow: var(--orda-shadow-card);
+  box-shadow: 0 18px 48px rgba(14, 42, 120, 0.09);
 }
 
 .orda-auth-tabs {
@@ -3347,13 +3339,6 @@ button {
     gap: 28px;
   }
 
-  .orda-auth-card {
-    order: -1;
-    max-width: 560px;
-    width: 100%;
-    margin: 0 auto;
-  }
-
   .orda-auth-poster-title {
     font-size: 30px;
   }
@@ -3369,14 +3354,6 @@ button {
   .orda-auth-shell {
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  .orda-auth-lang {
-    width: 150px;
-  }
-
-  .orda-auth-card {
-    padding: 22px 18px;
   }
 }
 
@@ -3863,7 +3840,7 @@ button {
   margin: 0 auto;
   padding: 20px 24px;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  color: var(--orda-text);
+  color: #0F1B3D;
 }
 
 .orda-print-header {
@@ -3872,7 +3849,7 @@ button {
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 14px;
-  border-bottom: 2px solid #E8B04A;
+  border-bottom: 2px solid #0E2A78;
 }
 
 .orda-print-brand {
@@ -3924,7 +3901,7 @@ button {
 
 .orda-print-meta-v {
   font-size: 12.5px;
-  color: var(--orda-text);
+  color: #0F1B3D;
 }
 
 .orda-print-table {
@@ -4598,40 +4575,7 @@ button {
 [data-theme="dark"] .orda-theme-toggle .orda-theme-icon-sun { display: block; }
 [data-theme="dark"] .orda-theme-toggle .orda-theme-icon-moon { display: none; }
 
-/* Шапка страницы входа: переключатель темы + языки; логотип в натуральном размере (47×41) для чёткости */
-.orda-auth-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
-.orda-auth-brand .orda-brand-logo {
-  width: 47px;
-  height: 41px;
-}
-
-.orda-auth-brand .orda-brand-logo img {
-  width: 47px;
-  height: 41px;
-  display: block;
-}
-
-.orda-auth-vcard-brand span:first-child img {
-  height: 41px;
-  width: auto;
-}
-
-/* Низкие экраны (1366×768 и меньше по высоте): компактнее, чтобы форма и левый блок помещались без обрезки */
-@media (min-width: 961px) and (max-height: 820px) {
-  .orda-auth-shell { padding-top: 22px; gap: 14px; }
-  .orda-auth-poster { gap: 12px; }
-  .orda-auth-poster-title { font-size: 34px; }
-  .orda-auth-poster-sub { font-size: 14.5px; line-height: 1.48; }
-  .orda-auth-cap-item { padding: 8px 0; }
-  .orda-auth-cap-desc { font-size: 12px; line-height: 1.4; }
-  .orda-auth-card { padding: 22px 28px; }
-  .orda-auth-vcard { min-height: 0; }
-}
 
 /* Регистрация: требования к паролю и проверка подтверждения */
 .orda-pass-reqs {

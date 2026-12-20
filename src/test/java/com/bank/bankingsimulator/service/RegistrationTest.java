@@ -46,19 +46,22 @@ class RegistrationTest extends BankingTestBase {
     }
 
     @Test
-    @DisplayName("Пароль без цифры или без буквы: 400 с понятным сообщением, пользователь не создан")
-    void passwordNeedsLetterAndDigit() throws Exception {
-        for (String bad : new String[] {"abcdefgh", "12345678", "!!!!????"}) {
+    @DisplayName("Пароль без заглавной буквы, цифры или спецсимвола: 400 с понятным сообщением, пользователь не создан")
+    void passwordRules() throws Exception {
+        for (String bad : new String[] {"abcdefg1!", "Abcdefgh!", "Abcdefg12", "abcdefgh", "12345678", "!!!!????", "ABCDEFG!1".toLowerCase()}) {
             mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                             .content(body("weak@test.local", bad, bad)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error").value("Пароль должен содержать хотя бы одну букву и одну цифру"));
+                    .andExpect(jsonPath("$.error").value("Пароль должен содержать заглавную букву, цифру и специальный символ"));
         }
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body("weak@test.local", "short1", "short1")))
+                        .content(body("weak@test.local", "Sh0rt!", "Sh0rt!")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Password must be at least 8 characters"));
         assertThat(users.existsByEmail("weak@test.local")).isFalse();
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body("strong@test.local", "Abcdefg1!", "Abcdefg1!")))
+                .andExpect(status().isCreated());
     }
 
     @Test
