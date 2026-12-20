@@ -350,7 +350,7 @@ function renderStocksTab() {
       <div class="orda-card-head">
         <div>
           <h2 class="orda-card-title" style="margin-bottom:2px;">${escapeHtml(t('invest.quotesHeader'))}</h2>
-          <div style="font-size:12.5px; color:var(--orda-text-muted);" id="inv-sync-meta">${escapeHtml(inv.rates?.sourceLabel || t('invest.quotesTickerMeta'))}${inv.rates?.lastSyncedAt ? ` · ${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))}` : ''} · ${escapeHtml(t('invest.openChartHint'))}</div>
+          <div style="font-size:12.5px; color:var(--orda-text-muted);" id="inv-sync-meta">${escapeHtml(t('invest.quotesTickerMeta'))}${inv.rates?.lastSyncedAt ? ` · ${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))}` : ''} · ${escapeHtml(t('invest.openChartHint'))}</div>
         </div>
       </div>
 
@@ -939,7 +939,7 @@ function updateLiveQuotesDom() {
   const eurUsdPill = document.getElementById('fx-eur-usd-pill');
 
   if (syncMeta) {
-    syncMeta.textContent = `${inv.rates?.sourceLabel || t('invest.quotesTickerMeta')}${inv.rates?.lastSyncedAt ? ` · ${formatSyncTime(inv.rates.lastSyncedAt)}` : ''} · ${t('invest.openChartHint')}`;
+    syncMeta.textContent = `${t('invest.quotesTickerMeta')}${inv.rates?.lastSyncedAt ? ` · ${formatSyncTime(inv.rates.lastSyncedAt)}` : ''} · ${t('invest.openChartHint')}`;
   }
   if (fxSub) {
     fxSub.textContent = `${t('invest.exchangeSub')}${inv.rates?.sourceLabel ? ` · ${inv.rates.sourceLabel}` : ''}${inv.rates?.lastSyncedAt ? ` (${formatSyncTime(inv.rates.lastSyncedAt)})` : ''}`;

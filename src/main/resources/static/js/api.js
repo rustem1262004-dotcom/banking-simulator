@@ -2394,7 +2394,8 @@ export async function syncRealMarketQuotes() {
 
 /** Публичные котировки для страницы входа (без авторизации). */
 export async function getPublicMarketState() {
-  return mapInvestState(await request('/market', { noAuthRedirect: true }));
+  const m = await request('/live-market', { noAuthRedirect: true });
+  return { ...mapInvestState({ balances: {}, rates: m.rates, stocks: m.stocks, holdings: [], investTransactions: [] }), ratesLive: m.ratesLive, stocksNote: m.stocksNote };
 }
 
 export async function getInvestState() {

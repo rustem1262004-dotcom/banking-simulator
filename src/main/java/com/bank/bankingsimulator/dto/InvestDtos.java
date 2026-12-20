@@ -20,7 +20,7 @@ public final class InvestDtos {
     public record Rates(BigDecimal usdKzt, BigDecimal usdDelta, BigDecimal eurKzt, BigDecimal eurDelta,
                         BigDecimal rubKzt, BigDecimal rubDelta, BigDecimal eurUsd, List<String> historyLabels,
                         List<BigDecimal> usdHistory, List<BigDecimal> eurHistory, String sourceLabel,
-                        LocalDateTime lastSyncedAt) {
+                        LocalDateTime lastSyncedAt, boolean live) {
     }
 
     public record Stock(String symbol, String name, BigDecimal price, BigDecimal change, BigDecimal changePct,
