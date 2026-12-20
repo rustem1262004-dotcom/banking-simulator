@@ -103,6 +103,7 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | GET | `/api/transfers/international/countries` · `/quote` | Страны и тарифы · курс, комиссия и сумма получателя (считает сервер) |
 | POST | `/api/transfers/international` | Международный перевод (SWIFT / Visa Direct), списание в одной транзакции; статус PENDING → COMPLETED |
 | GET | `/api/cards` | Карты клиента (последние 4 цифры, статус, лимит, потрачено сегодня) |
+| GET | `/api/cards/{id}/number` | Полный номер карты — только владельцу, по запросу, с `Cache-Control: no-store` (чужая карта 403, нет карты 404, без входа 401) |
 | PUT | `/api/cards/{id}/status` | Заморозка / разморозка `{"status":"FROZEN"\|"ACTIVE"}` |
 | PUT | `/api/cards/{id}/limit` | Дневной лимит `{"dailyLimit":"50000.00"}` |
 | GET / POST | `/api/categories` · PUT / DELETE `/api/categories/{id}` | Категории |
@@ -205,6 +206,20 @@ erDiagram
 | ИИ-помощник (все страницы) | `POST /api/ai-assistant` | читает `accounts`, `transactions`, `budget_limits`, `deposits`, `savings_goals`, `stock_holdings`, `cards`, `security_settings` |
 
 В браузере не хранятся деньги, остатки и операции: после входа всё читается с сервера. В `localStorage` остались только тема, язык и выбор модели ИИ.
+
+## Темы и язык интерфейса
+
+**Темы.** Две темы: светлая (белый фон, золотой акцент `#E8B04A` и его оттенки, без синего) и тёмная (тёмно-синяя боковая панель, золотые акценты).
+- Переключатель — кнопка с солнцем/луной в верхней панели (и на странице входа). Выбор хранится в `localStorage` (ключ `orda_theme`), по умолчанию берётся системная настройка `prefers-color-scheme`.
+- Мерцания нет: блокирующий скрипт `static/js/theme-init.js` стоит в `<head>` каждой страницы и ставит `data-theme` на `<html>` до первой отрисовки.
+- Все цвета заданы CSS-переменными в `static/style.css`: светлая палитра — в `:root`, тёмная — в `[data-theme="dark"]`. Новые элементы нужно красить только переменными (`--orda-*`), а не HEX.
+- Графики Chart.js берут цвета из `--chart-1…6`, `--chart-grid`, `--chart-text` (`static/js/theme.js`); при смене темы страница с графиками перезагружается.
+- Печатные формы и PDF всегда светлые (белый лист), золотая шапка с логотипом ORDA и подписью «ORDA Digital».
+
+**Язык.** Русский, казахский, английский: выбор в `localStorage` (`orda_lang`).
+- Тексты интерфейса — `static/js/i18n.js` и `static/js/i18n-extra.js` (словарь `ru/kk/en`, функция `t('раздел.ключ')`). Хардкод русского текста в html/js вне словарей не допускается.
+- Данные с сервера (сообщения об ошибках, названия категорий, описания операций, уведомления, события безопасности) переводятся на клиенте: `static/js/server-messages.js` (`translateError`, `translateCategory`, `translateDynamic`). Сервер по-прежнему возвращает русский текст.
+- Логотип — отдельный файл `assets/orda-logo.png` (только книга); «ORDA Digital» и подпись выводятся живым текстом из словаря, волны боковой панели — SVG.
 
 ## Структура проекта
 - `src/main/java/.../controller` — REST-контроллеры, `service` — бизнес-логика и транзакции, `entity` / `repository` — JPA
