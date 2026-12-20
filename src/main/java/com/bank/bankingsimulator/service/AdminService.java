@@ -83,7 +83,36 @@ public class AdminService {
                         c.getAccount().getUser().getFullName(), c.getAccount().getNumber(), c.getAccount().getCurrency(),
                         c.getAccount().getBalance(), c.getStatus().name(), c.getDailyLimit()))
                 .toList();
-        return new com.bank.bankingsimulator.dto.AdminDashboardResponse(stats, ops, clients, cardRows);
+        return new com.bank.bankingsimulator.dto.AdminDashboardResponse(stats, ops, clients, cardRows, flow(effective));
+    }
+
+    /**
+     * Поток денег через банк за последние 6 месяцев (включая текущий). Поступления — DEPOSIT; списания — WITHDRAWAL,
+     * EXTERNAL_TRANSFER, INTERNATIONAL_TRANSFER и FEE. Переводы внутри банка, накопления и инвестиции деньги из банка
+     * не выводят и в график не попадают. Суммы пересчитываются в тенге по серверному курсу.
+     */
+    java.util.List<com.bank.bankingsimulator.dto.AdminDashboardResponse.FlowPoint> flow(
+            java.util.List<com.bank.bankingsimulator.entity.Transaction> effective) {
+        java.time.YearMonth current = java.time.YearMonth.now();
+        java.util.Map<java.time.YearMonth, java.math.BigDecimal[]> sums = new java.util.LinkedHashMap<>();
+        for (int i = 5; i >= 0; i--) {
+            sums.put(current.minusMonths(i), new java.math.BigDecimal[]{java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO});
+        }
+        for (var t : effective) {
+            var sum = sums.get(java.time.YearMonth.from(t.getCreatedAt()));
+            if (sum == null) {
+                continue;
+            }
+            java.math.BigDecimal kzt = catalog.toKzt(resolveCurrency(t), t.getAmount());
+            switch (t.getType()) {
+                case DEPOSIT -> sum[0] = sum[0].add(kzt);
+                case WITHDRAWAL, EXTERNAL_TRANSFER, INTERNATIONAL_TRANSFER, FEE -> sum[1] = sum[1].add(kzt);
+                default -> { }
+            }
+        }
+        return sums.entrySet().stream()
+                .map(e -> new com.bank.bankingsimulator.dto.AdminDashboardResponse.FlowPoint(e.getKey().toString(), e.getValue()[0], e.getValue()[1]))
+                .toList();
     }
 
     @Transactional(readOnly = true)

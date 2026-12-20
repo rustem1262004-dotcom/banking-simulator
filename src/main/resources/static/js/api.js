@@ -2551,6 +2551,7 @@ export async function getAdminDashboardData() {
     tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, messages: x.messages || [], status: x.status,
       answer: x.answer, createdAt: x.createdAt, userEmail: x.userEmail })),
     loginGuard: { fails: dash.stats.lockedUsers, lockedUntil: 0, isLocked: dash.stats.lockedUsers > 0 },
+    flow: (dash.flow || []).map((p) => ({ month: p.month, income: Number(p.income), expenses: Number(p.expenses) })),
     stats: {
       totalLiquidityKzt: String(dash.stats.totalLiquidityKzt),
       totalVolumeKzt: String(dash.stats.totalVolumeKzt),

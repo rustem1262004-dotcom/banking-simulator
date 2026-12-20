@@ -74,7 +74,7 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | GET / POST | `/api/support/tickets` | Мои обращения (с перепиской `messages`) / создать `{topic, message}` |
 | POST | `/api/support/tickets/{id}/messages` | Клиент дописывает сообщение в своё незакрытое обращение |
 | GET | `/api/admin/support/tickets` · POST `/{id}/reply` · `/{id}/close` | Админ: все обращения, ответ, закрытие |
-| GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты · журнал событий всех клиентов |
+| GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты, поток денег по 6 месяцам (`flow`: пополнения и списания, график на странице admin) · журнал событий всех клиентов |
 | POST / PUT | `/api/admin/cards/{id}/block` · `/unblock` · PUT `/limit` | Админ: блокировка карты (клиент сам не снимет), дневной лимит |
 | POST | `/api/admin/users/unlock-logins` · `/users/{id}/block` · `/unblock` | Админ: снять блокировку входа · заблокировать / разблокировать клиента |
 | GET | `/api/ai-models` | Список моделей ИИ-помощника (локальный движок ORDA AI) |

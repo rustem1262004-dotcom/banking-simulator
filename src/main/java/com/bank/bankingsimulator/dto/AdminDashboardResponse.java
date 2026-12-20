@@ -5,7 +5,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** Сводка админ-панели: показатели, последние операции, клиенты и карты. Все суммы пересчитаны в тенге на сервере. */
-public record AdminDashboardResponse(Stats stats, List<Op> operations, List<Client> clients, List<Card> cards) {
+public record AdminDashboardResponse(Stats stats, List<Op> operations, List<Client> clients, List<Card> cards,
+                                     List<FlowPoint> flow) {
+
+    /** Внешние денежные потоки банка за месяц в тенге: income — пополнения, expenses — снятия, переводы в другие банки и за рубеж, комиссии. */
+    public record FlowPoint(String month, BigDecimal income, BigDecimal expenses) {
+    }
 
     public record Stats(BigDecimal totalLiquidityKzt, BigDecimal totalVolumeKzt, long txCount, long clientsCount,
                         long accountsCount, long cardsCount, long frozenCardsCount, long warningEvents,

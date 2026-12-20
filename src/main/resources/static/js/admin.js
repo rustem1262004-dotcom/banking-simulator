@@ -73,8 +73,41 @@ function getFilteredAudit() {
   return list.filter((row) => row.level === state.auditFilter);
 }
 
+/** Поток денег банка за 6 месяцев: пополнения и списания (в тенге) из таблицы transactions; чистый SVG, без внешних библиотек. */
+function renderFlowChart(flow) {
+  const data = Array.isArray(flow) ? flow : [];
+  const max = Math.max(1, ...data.flatMap((p) => [p.income, p.expenses]));
+  const W = 600;
+  const H = 190;
+  const base = H - 28;
+  const slot = W / Math.max(1, data.length);
+  const bar = Math.min(34, slot / 3);
+  const h = (v) => Math.round((v / max) * (base - 14));
+  const monthName = (m) => new Date(m + '-01T00:00:00').toLocaleDateString(undefined, { month: 'short' });
+  const cols = data.map((p, i) => {
+    const x = i * slot + slot / 2;
+    return `<g>
+      <rect x="${x - bar - 2}" y="${base - h(p.income)}" width="${bar}" height="${h(p.income)}" rx="4" fill="var(--orda-success)"><title>${escapeHtml(p.month)} · пополнения: ${escapeHtml(formatMoney(p.income))}</title></rect>
+      <rect x="${x + 2}" y="${base - h(p.expenses)}" width="${bar}" height="${h(p.expenses)}" rx="4" fill="var(--orda-danger)"><title>${escapeHtml(p.month)} · списания: ${escapeHtml(formatMoney(p.expenses))}</title></rect>
+      <text x="${x}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--orda-text-muted)">${escapeHtml(monthName(p.month))}</text>
+    </g>`;
+  }).join('');
+  const total = data.reduce((a, p) => [a[0] + p.income, a[1] + p.expenses], [0, 0]);
+  return `<section class="orda-card" style="margin-bottom:20px;" id="admin-flow-chart">
+    <div class="orda-card-head">
+      <h2 class="orda-card-title">Доходы и расходы банка по месяцам</h2>
+      <span style="font-size:12.5px;color:var(--orda-text-muted);">Пополнения: <strong style="color:var(--orda-success);">${escapeHtml(formatMoney(total[0]))}</strong> · Списания: <strong style="color:var(--orda-danger);">${escapeHtml(formatMoney(total[1]))}</strong></span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Пополнения и списания по месяцам" style="max-height:230px;">
+      <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="var(--orda-border)" />
+      ${cols}
+    </svg>
+    <div style="font-size:12px;color:var(--orda-text-muted);margin-top:4px;">Пополнения — внесение денег на счета; списания — снятия, переводы в другие банки и за рубеж, комиссии. Переводы внутри банка, накопления и инвестиции не учитываются. Суммы в ₸ по курсу сервера.</div>
+  </section>`;
+}
+
 function renderOverviewTab() {
-  const { stats, transactions, tickets } = state.data;
+  const { stats, transactions, tickets, flow } = state.data;
   return `
     <div class="orda-admin-kpi-grid" style="margin-bottom:20px;">
       <article class="orda-card orda-admin-kpi">
@@ -98,6 +131,8 @@ function renderOverviewTab() {
         <span class="orda-admin-kpi-sub">${escapeHtml(t('admin.warningsSuffix'))}</span>
       </article>
     </div>
+
+    ${renderFlowChart(flow)}
 
     <div class="orda-grid-2" style="align-items:start;">
       <section class="orda-card">
@@ -555,7 +590,7 @@ function renderPage() {
   rootEl.innerHTML = `
     <div class="orda-page-header">
       <div>
-        <div class="orda-admin-eyebrow">ADMIN DEPARTMENT · ${escapeHtml(state.user?.email || 'Rustem.1262004@gmail.com')}</div>
+        <div class="orda-admin-eyebrow">ADMIN DEPARTMENT · ${escapeHtml(state.user?.email || '')}</div>
         <h1 class="orda-page-title">${escapeHtml(t('admin.title'))}</h1>
         <p class="orda-page-subtitle">${escapeHtml(t('admin.subtitle'))}</p>
       </div>
@@ -789,7 +824,7 @@ function bindEvents() {
       docCode: `SHD-${Date.now().toString().slice(-6)}`,
       fileName: 'ORDA_Shield_Audit',
       metaPairs: [
-        [t('admin.colUser'), state.user?.email || 'Rustem.1262004@gmail.com'],
+        [t('admin.colUser'), state.user?.email || ''],
         [t('common.status'), state.auditFilter],
         ['Events', String(rows.length)],
       ],
