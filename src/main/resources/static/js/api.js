@@ -3,7 +3,6 @@
 
 import { SERVICE_CATEGORIES } from './service-catalog.js';
 import { getLang, translateError, translateDynamic, t as tr } from './i18n.js';
-import { chartPalette } from './theme.js';
 
 
 function getLangSafe() {
@@ -279,7 +278,8 @@ async function saveBudgetLimits(items) {
   });
 }
 
-const analyticsColors = () => chartPalette();
+// цвета графиков текущей темы из CSS-переменных --chart-1…6 (без импорта модуля тем, чтобы страница входа его не загружала)
+const analyticsColors = () => [1, 2, 3, 4, 5, 6].map((i) => getComputedStyle(document.documentElement).getPropertyValue('--chart-' + i).trim());
 
 async function monthExpenses(accounts, month) {
   const reports = await Promise.all(accounts.map((a) => request(`/reports/monthly?accountId=${a.id}&month=${month}`)));

@@ -2921,7 +2921,30 @@ button {
    Портал входа и регистрации (Светлая композиция в палитре ORDA Digital)
    ========================================================================== */
 
+/* Страница входа и регистрации — один фиксированный светлый дизайн, не зависит от темы кабинета (data-theme / localStorage). */
 .orda-auth-body {
+  color-scheme: light;
+  --orda-blue: #2347D6;
+  --orda-blue-hover: #1C3BB8;
+  --orda-blue-soft: #EEF3FF;
+  --orda-navy: #0E2A78;
+  --orda-gold-soft: #FFF7E6;
+  --orda-gold-text: #8F5F0B;
+  --orda-accent-fill: #2347D6;
+  --orda-on-accent: #FFFFFF;
+  --orda-btn-grad: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
+  --orda-text: #0F1B3D;
+  --orda-text-secondary: #4A5780;
+  --orda-text-muted: #7C88A8;
+  --orda-bg: #F4F7FC;
+  --orda-card: #FFFFFF;
+  --orda-field-bg: #F7F9FE;
+  --orda-border: #DDE3F4;
+  --orda-border-light: #ECF0FA;
+  --orda-success-bg: #EAF9F0;
+  --orda-warning-bg: #FEF5E7;
+  --orda-danger-bg: #FEECEC;
+  --orda-shadow-card: 0 6px 24px rgba(30, 50, 120, 0.07);
   min-height: 100vh;
   position: relative;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -2933,17 +2956,19 @@ button {
   overflow-x: hidden;
 }
 
-.orda-auth-bg-glow {
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(56% 52% at 8% 12%, rgba(16, 42, 114, 0.08) 0%, rgba(16, 42, 114, 0) 70%),
-    radial-gradient(48% 52% at 92% 84%, rgba(232, 176, 74, 0.16) 0%, rgba(232, 176, 74, 0) 72%);
-  pointer-events: none;
-  z-index: 0;
-}
-
+/* Верхняя полоса — тёмно-синяя */
 .orda-auth-navbar {
+  --orda-text: #EFF4FF;
+  --orda-text-secondary: #A6B6DB;
+  --orda-text-muted: #7688B2;
+  --orda-navy: #E8EEFF;
+  --orda-blue: #4B74FF;
+  --orda-card: #10192E;
+  --orda-field-bg: #15213B;
+  --orda-border: #22335A;
+  --orda-accent-fill: #2347D6;
+  --orda-on-accent: #FFFFFF;
+  --orda-auth-nav-bg: rgba(8, 14, 28, 0.92);
   position: sticky;
   top: 0;
   z-index: 30;

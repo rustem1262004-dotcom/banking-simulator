@@ -1,4 +1,5 @@
-import { ORDA_LOGO_HTML } from './layout.js';
+// Логотип подключаем напрямую (layout.js тянет модуль тем, а страница входа от темы кабинета не зависит)
+const ORDA_LOGO_HTML = '<img class="orda-logo-img" src="/assets/orda-logo.png" alt="ORDA" width="47" height="41" decoding="async" />';
 import { getLang, setLang, t } from './i18n.js';
 import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
