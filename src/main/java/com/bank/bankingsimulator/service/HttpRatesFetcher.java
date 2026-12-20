@@ -26,7 +26,8 @@ public class HttpRatesFetcher implements RatesFetcher {
 
     private final HttpClient http = buildClient();
 
-    private static HttpClient buildClient() {
+    /** Общий HTTP-клиент с системным хранилищем сертификатов (используется и клиентом OpenRouter). */
+    public static HttpClient buildClient() {
         HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3));
         if (System.getProperty("os.name", "").toLowerCase().contains("windows")) {
             try {
