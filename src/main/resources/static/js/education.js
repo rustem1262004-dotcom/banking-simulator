@@ -270,7 +270,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'education',
-    user: { fullName: 'Рустем А.', initials: 'Р' },
+    user: { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   try {

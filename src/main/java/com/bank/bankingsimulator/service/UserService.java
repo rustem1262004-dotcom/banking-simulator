@@ -74,6 +74,16 @@ public class UserService {
         return toResponse(userRepository.save(user));
     }
 
+    public UserResponse updateProfile(Long id, String fullName) {
+        User user = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        String clean = fullName == null ? "" : fullName.trim().replaceAll("\\s+", " ");
+        if (clean.length() < 2 || clean.length() > 100) {
+            throw new IllegalArgumentException("Имя — от 2 до 100 символов");
+        }
+        user.setFullName(clean);
+        return toResponse(userRepository.save(user));
+    }
+
     private UserResponse toResponse(User u) {
         return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole().name(), u.getLanguage());
     }

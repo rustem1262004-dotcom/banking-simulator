@@ -46,7 +46,7 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | POST | `/api/auth/login` | Вход `{email, password}` |
 | POST | `/api/auth/logout` | Выход |
 | GET | `/api/auth/me` | Текущий пользователь |
-| PUT | `/api/auth/language` | Язык интерфейса |
+| PUT | `/api/auth/language` · `/api/auth/profile` | Язык интерфейса · имя профиля `{fullName}` |
 | GET / POST | `/api/accounts` | Свои счета / открыть счёт (вместе с картой) |
 | GET | `/api/transactions?accountId=` | История операций счёта |
 | POST | `/api/transactions/deposit` · `/withdraw` | Пополнение · снятие (с категорией) |
@@ -77,7 +77,14 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты, поток денег по 6 месяцам (`flow`: пополнения и списания, график на странице admin) · журнал событий всех клиентов |
 | POST / PUT | `/api/admin/cards/{id}/block` · `/unblock` · PUT `/limit` | Админ: блокировка карты (клиент сам не снимет), дневной лимит |
 | POST | `/api/admin/users/unlock-logins` · `/users/{id}/block` · `/unblock` | Админ: снять блокировку входа · заблокировать / разблокировать клиента |
-| GET | `/api/ai-models` | Список моделей ИИ-помощника (локальный движок ORDA AI) |
+| GET | `/api/ai-models` | Какая модель отвечает: OpenRouter (если задан ключ) или локальный движок ORDA AI |
+| POST | `/api/payments` | Платёж за услугу `{accountId, providerId, requisite, amount, expenseCategoryId}`: комиссию (0,5 %, мин. 100 ₸ у ж/д и штрафов) считает сервер, платёж и комиссия — одна транзакция |
+| GET / POST | `/api/payment-templates` | Шаблоны платежей (до 8, без дублей) |
+| GET | `/api/credits/programs` · `/summary` · `/credits` | Каталог программ (ставки и лимиты на сервере) · сводка долга · мои кредиты |
+| POST | `/api/credits/apply` · `/api/credits/{id}/pay` | Заявка `{programId, amount, months, accountId}` с аннуитетом и зачислением на счёт · платёж или полное погашение `{accountId, full}` |
+| GET / POST | `/api/education/contracts` · `/{id}/pay` | Договоры обучения (два демо-договора создаются при первом открытии) · оплата со счёта |
+| GET / PUT / POST | `/api/bonuses` · `/categories/{id}/toggle` · `/redeem` | Бонусный счёт, выбор категорий кэшбэка, обмен 1:1 на деньги |
+| GET / PUT / DELETE | `/api/notifications` · `/read-all` | Уведомления клиента (создаёт сервер) |
 | POST | `/api/ai-assistant` | Вопрос ИИ-помощнику: ответ строится на сервере по данным клиента из БД (счета, расходы месяца, бюджет, накопления, портфель, карты, настройки Shield); контекст из браузера игнорируется, внешних сервисов нет |
 | — | настройка ИИ | Ключ OpenRouter — переменная окружения `OPENROUTER_API_KEY` (либо `ai.openrouter.api-key=...` в `application-local.properties`, файл в gitignore); модель — `ai.openrouter.model` (по умолчанию `openai/gpt-4o-mini`). Ключ хранится только на сервере; модели уходят суммы и категории без ФИО, email и номеров счетов. Без ключа или при ошибке отвечает локальный движок |
 | GET | `/api/live-market` (без входа) | Курсы валют: Нацбанк РК (официальный, RSS) → запасной ExchangeRate (open.er-api.com) → учебные курсы, если оба недоступны; кэш `market.live.cache-seconds` (10 с); ключи не нужны, браузер внешние сайты не вызывает. Поля `ratesLive`/`ratesSource` говорят, откуда курс. Акции всегда учебные (`stocksNote`). Курсы из этого источника используются и при обмене валют, и при пополнении инвестсчёта |
@@ -88,7 +95,7 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | POST | `/api/admin/accounts/{id}/block` · `/unblock`, `/users/{id}/block` · `/unblock` | Админ: блокировка |
 
 ## Схема БД
-8 таблиц. Подробная диаграмма — в [docs/er-diagram.md](docs/er-diagram.md).
+23 таблицы. Подробная диаграмма — в [docs/er-diagram.md](docs/er-diagram.md).
 
 ```mermaid
 erDiagram
@@ -119,8 +126,39 @@ erDiagram
 | `invest_balances` | остатки инвестсчёта | `user_id` → users (CASCADE), `currency`, `balance DECIMAL(19,2)`, уникально (user, currency) |
 | `stock_holdings` | портфель | `user_id` → users (CASCADE), `symbol`, `quantity`, `avg_price DECIMAL(19,2)` |
 | `invest_operations` | история инвестсчёта | `user_id` → users (CASCADE), `type` (DEPOSIT/BUY/SELL/EXCHANGE), `amount DECIMAL(19,2)`, `currency` |
+| `notifications` | уведомления | `user_id` → users (CASCADE), `type`, `title`, `message`, `amount DECIMAL(19,2)`, `smart_key` (защита от дублей), `is_read` |
+| `credits` | кредиты | `user_id` → users (CASCADE), `program_name`, `rate`, `principal`, `remaining_debt`, `monthly_payment` (DECIMAL(19,2)), `months_total`, `months_paid`, `status`, `next_payment_date` |
+| `education_contracts` | договоры обучения | `user_id` → users (CASCADE), `contract_number` (уникален), `total_fee`, `paid_amount` (DECIMAL(19,2)), `due_date` |
+| `bonus_entries` | бонусный счёт (баланс = сумма записей) | `user_id` → users (CASCADE), `amount DECIMAL(19,2)` (+начисление / −обмен), `reason` |
+| `bonus_choices` | выбранные категории кэшбэка | `user_id` → users (CASCADE), `category_code`, уникально (user, category) |
+| `payment_templates` | шаблоны платежей | `user_id` → users (CASCADE), `provider_id`, `requisite`, `amount DECIMAL(19,2)` |
 | `deposits` | вклады | `user_id` → users (ON DELETE CASCADE), `product_id`, `balance DECIMAL(19,2)`, `annual_rate`, `term_months` |
 | `savings_goals` | копилки | `user_id` → users (ON DELETE CASCADE), `title`, `target_amount`, `saved_amount` (DECIMAL(19,2)) |
+
+## Страница → эндпоинт → таблица БД
+
+| Страница | Эндпоинты | Таблицы |
+| --- | --- | --- |
+| `login.html` | `POST /api/auth/login` · `/register`, `GET /api/live-market` | `users`, `user_sessions`, `security_events` |
+| `index.html` / `home.html` | `GET /api/accounts` · `/transactions` · `/cards` · `/reports/monthly` · `/credits/summary` · `/notifications` · `/live-market` | `accounts`, `transactions`, `cards`, `categories`, `credits`, `notifications` |
+| `cards.html` | `/api/cards`, `PUT /{id}/status` · `/limit` | `cards`, `accounts` |
+| `history.html` | `GET /api/transactions`, `/statements` | `transactions`, `accounts` |
+| `transfers.html` | `/api/transfers` (+`/international`, `/quote`, `/tariffs`), `/api/security/otp` | `transactions`, `accounts`, `security_settings` |
+| `payments.html` | `POST /api/payments`, `/api/payment-templates`, `/api/categories` | `transactions`, `payment_templates`, `bonus_entries`, `notifications` |
+| `savings.html` | `/api/deposits`, `/api/savings/goals` | `deposits`, `savings_goals`, `accounts`, `transactions` |
+| `limits.html` | `/api/budget`, `/api/categories`, `/api/cards` | `budget_limits`, `categories`, `transactions`, `cards` |
+| `credits.html` | `/api/credits/*`, `/api/accounts` | `credits`, `accounts`, `transactions`, `notifications` |
+| `education.html` | `/api/education/contracts`, `/{id}/pay` | `education_contracts`, `transactions`, `bonus_entries` |
+| `bonuses.html` | `/api/bonuses`, `/categories/{id}/toggle`, `/redeem` | `bonus_entries`, `bonus_choices`, `accounts`, `transactions` |
+| `invest.html` | `/api/invest/*`, `/api/live-market` | `invest_balances`, `stock_holdings`, `invest_operations`, `stock_quotes`, `accounts`, `transactions` |
+| `analytics.html` | `/api/accounts`, `/transactions`, `/categories`, `/deposits`, `/savings/goals`, `/credits`, `/invest`, `/ai-assistant` | `transactions`, `categories`, `deposits`, `savings_goals`, `credits`, `stock_holdings`, `invest_balances` |
+| `security.html` | `/api/security/*` | `security_settings`, `security_events`, `user_sessions` |
+| `support.html` | `/api/support/tickets`, `/{id}/messages` | `support_tickets`, `ticket_messages` |
+| `settings.html` | `/api/auth/profile` · `/language`, `/api/categories`, `/api/budget` | `users`, `categories`, `budget_limits` |
+| `admin.html` (только ADMIN) | `/api/admin/dashboard` · `/security-events` · `/support/tickets` · `/cards/*` · `/users/*` | `users`, `accounts`, `cards`, `transactions`, `security_events`, `support_tickets`, `ticket_messages` |
+| ИИ-помощник (все страницы) | `POST /api/ai-assistant` | читает `accounts`, `transactions`, `budget_limits`, `deposits`, `savings_goals`, `stock_holdings`, `cards`, `security_settings` |
+
+В браузере не хранятся деньги, остатки и операции: после входа всё читается с сервера. В `localStorage` остались только тема, язык и выбор модели ИИ.
 
 ## Структура проекта
 - `src/main/java/.../controller` — REST-контроллеры, `service` — бизнес-логика и транзакции, `entity` / `repository` — JPA

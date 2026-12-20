@@ -67,7 +67,7 @@ async function init() {
   } catch (err) {
     state.loading = false;
     state.error = err.message || 'Error';
-    renderShell({ activeNavId: 'cards', user: { fullName: 'Рустем А.', initials: 'Р' }, onLanguageChange: renderPage });
+    renderShell({ activeNavId: 'cards', user: { fullName: '', initials: '' }, onLanguageChange: renderPage });
     document.getElementById('cards-content-root').innerHTML = `
       <div class="orda-card">
         <div class="orda-alert orda-alert--error"><span>${escapeHtml(state.error)}</span></div>
@@ -92,7 +92,7 @@ function renderPage() {
   document.title = t('cards.pageTitle');
   renderShell({
     activeNavId: 'cards',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: renderPage,
   });
 

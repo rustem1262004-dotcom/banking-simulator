@@ -109,7 +109,7 @@ function renderPage() {
   document.title = t('history.pageTitle');
   renderShell({
     activeNavId: 'home',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: renderPage,
   });
 
@@ -234,7 +234,7 @@ function renderPage() {
       docCode: `HST-${Date.now().toString().slice(-6)}`,
       fileName: 'ORDA_History_Statement',
       metaPairs: [
-        [t('cards.reqTitle'), state.user?.fullName || 'Рустем А.'],
+        [t('cards.reqTitle'), state.user?.fullName || ''],
         [t('history.accountLabel'), state.accountFilter === 'ALL' ? t('history.allAccounts') : state.accountFilter],
         [t('history.typeLabel'), state.typeFilter],
         [t('history.foundCount'), String(rows.length)],

@@ -86,7 +86,7 @@ async function init() {
     state.loadError = err.message || 'Error';
     renderShell({
       activeNavId: 'payments',
-      user: { fullName: 'Рустем А.', initials: 'Р' },
+      user: { fullName: '', initials: '' },
       onLanguageChange: () => renderPage(),
     });
     renderErrorState();
@@ -808,7 +808,7 @@ function renderRecentPayments() {
 function renderPage() {
   renderShell({
     activeNavId: 'payments',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   applyStaticTranslations();

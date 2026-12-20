@@ -616,7 +616,7 @@ function bindEvents(metrics) {
 async function init() {
   renderShell({
     activeNavId: 'home',
-    user: { fullName: 'Рустем А.', initials: 'Р' },
+    user: { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   try {

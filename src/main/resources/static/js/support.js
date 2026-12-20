@@ -222,7 +222,7 @@ function renderPage() {
 async function init() {
   renderShell({
     activeNavId: 'support',
-    user: { fullName: 'Рустем А.', initials: 'Р' },
+    user: { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   try {

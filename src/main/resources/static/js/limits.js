@@ -66,7 +66,7 @@ function renderPage() {
   document.title = t('limits.pageTitle');
   renderShell({
     activeNavId: 'limits',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: renderPage,
   });
   refreshNotificationsBadge();

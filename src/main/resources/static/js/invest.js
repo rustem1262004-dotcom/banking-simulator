@@ -814,7 +814,7 @@ function renderPage() {
   renderShell({
     mode: 'invest',
     activeNavId: tabToNavId(state.tab),
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
     onInvestTabSelect: (nextTab) => {
       state.tab = nextTab;

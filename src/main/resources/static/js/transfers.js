@@ -222,7 +222,7 @@ function renderPage() {
   document.title = t('transfers.pageTitle');
   renderShell({
     activeNavId: 'transfers',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: renderPage,
   });
 
@@ -386,7 +386,7 @@ function renderPage() {
       <div class="orda-grid-2" style="gap:12px; margin-bottom:14px;">
         <div class="orda-field" style="margin-bottom:0;">
           <label class="orda-label" for="trn-intl-name">${escapeHtml(t('transfers.recipientNameLabel'))}</label>
-          <input type="text" id="trn-intl-name" class="orda-input" value="${escapeHtml(state.intlRecipientName)}" placeholder="RUSTEM ALIYEV" />
+          <input type="text" id="trn-intl-name" class="orda-input" value="${escapeHtml(state.intlRecipientName)}" placeholder="IVAN PETROV" />
         </div>
         ${
           state.intlRail === 'swift'
@@ -794,7 +794,7 @@ function bindEvents(activeMethod) {
     const totalTransfers = state.transactions.reduce((s, tx) => s + Number(tx.amount || 0), 0);
     return {
       title: `${t('transfers.title')} · ${t('transfers.tabHistory')}`,
-      subtitle: state.user?.fullName || 'Рустем А.',
+      subtitle: state.user?.fullName || '',
       docCode: `TRN-${Date.now().toString().slice(-6)}`,
       fileName: `ORDA_Transfers_History`,
       columns: [

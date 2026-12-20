@@ -5,7 +5,6 @@ import {
   updateUserProfile,
   getExpenseCategories,
   updateCategoryLimit,
-  resetAllDemoData,
 } from './api.js';
 import { formatMoney, escapeHtml } from './utils.js';
 
@@ -104,12 +103,8 @@ function renderPage() {
         </div>
 
         <div class="orda-gold-callout" style="margin:18px 0;">
-          ${escapeHtml(t('settings.resetNote'))}
+          Все балансы, переводы, карты и цели хранятся на сервере в базе данных MySQL и привязаны к вашему аккаунту.
         </div>
-
-        <button type="button" class="orda-btn-secondary" id="reset-demo-btn" style="color:var(--orda-danger);border-color:rgba(220,38,38,0.3);">
-          ${escapeHtml(t('settings.resetBtn'))}
-        </button>
       </section>
     </div>
 
@@ -203,10 +198,6 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('reset-demo-btn')?.addEventListener('click', () => {
-    resetAllDemoData();
-  });
-
   rootEl.querySelectorAll('[data-save-limit]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-save-limit'));
@@ -232,7 +223,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'settings',
-    user: { fullName: 'Рустем А.', initials: 'Р' },
+    user: { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   try {

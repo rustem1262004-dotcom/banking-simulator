@@ -7,7 +7,6 @@ import {
   getNotifications,
   markAllNotificationsRead,
   clearNotifications,
-  resetAllDemoData,
   askOrdaAi,
   getSecurityState,
   requestSecurityOtp,
@@ -633,9 +632,6 @@ export function renderShell({
         <nav class="orda-nav" id="orda-nav-list" aria-label="Invest navigation">
           ${buildLinks(INVEST_ITEMS)}
         </nav>
-        <button type="button" class="orda-sidebar-reset-btn" id="orda-sidebar-reset-btn">
-          ${escapeHtml(t('nav.resetDemoShort'))}
-        </button>
       `;
     } else if (mode === 'admin') {
       sidebarMainHtml = `
@@ -739,9 +735,6 @@ export function renderShell({
           onInvestTabSelect(btn.getAttribute('data-invest-tab'));
         });
       });
-      document.getElementById('orda-sidebar-reset-btn')?.addEventListener('click', () => {
-        resetAllDemoData();
-      });
     } else if (mode === 'admin' && typeof onAdminTabSelect === 'function') {
       sidebarEl.querySelectorAll('[data-admin-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -826,7 +819,7 @@ export function renderShell({
           <div class="orda-dropdown-wrap">
             <button type="button" class="orda-profile-btn" id="orda-profile-btn">
               <span class="orda-avatar">${escapeHtml(user?.initials || 'Р')}</span>
-              <span class="orda-profile-name">${escapeHtml(user?.fullName || 'Рустем А.')}</span>
+              <span class="orda-profile-name">${escapeHtml(user?.fullName || '')}</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M6 9l6 6 6-6"/>
               </svg>
@@ -835,7 +828,7 @@ export function renderShell({
             <div class="orda-dropdown" id="orda-profile-dropdown">
               <div class="orda-dropdown-hero">
                 <div>
-                  <div class="orda-dropdown-hero-name">${escapeHtml(user?.fullName || 'Рустем А.')}</div>
+                  <div class="orda-dropdown-hero-name">${escapeHtml(user?.fullName || '')}</div>
                   <div class="orda-dropdown-hero-badge">${escapeHtml(isAdminUser ? t('menu.adminBadge') : t('menu.studentBadge'))}</div>
                 </div>
                 <span class="orda-avatar" style="background:rgba(232,176,74,0.22);color:#F7D382;">${escapeHtml(user?.initials || 'Р')}</span>
@@ -1212,7 +1205,7 @@ async function buildDynamicSearchItems() {
   } catch { /* ignore */ }
 
   try {
-    // MOCK_CREDIT_PROGRAMS is an object { cash: [...], mortgage: [...], auto: [...] }
+    // credit programs: an object { cash: [...], mortgage: [...], auto: [...] }
     const creditList = Array.isArray(credits)
       ? credits
       : credits && typeof credits === 'object'
@@ -1247,7 +1240,7 @@ async function buildDynamicSearchItems() {
   } catch { /* ignore */ }
 
   try {
-    // MOCK_SERVICE_CATEGORIES is an array of categories, each with .name ({ru,kk,en}) and .providers
+    // service catalog: an array of categories, each with .name ({ru,kk,en}) and .providers
     const lang = getLang();
     if (Array.isArray(catalog)) {
       catalog.forEach((cat) => {

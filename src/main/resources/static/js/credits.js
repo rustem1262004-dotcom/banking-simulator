@@ -6,6 +6,7 @@ import {
   getCreditPrograms,
   getActiveCredits,
   applyForCredit,
+  payCredit,
 } from './api.js';
 import { formatMoney, formatDateTime, escapeHtml } from './utils.js';
 
@@ -336,6 +337,7 @@ function renderPage() {
                     <th>${escapeHtml(t('credits.colMonthly'))}</th>
                     <th>${escapeHtml(t('credits.colRemaining'))}</th>
                     <th>${escapeHtml(t('common.status'))}</th>
+                    <th>Платёж</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -349,7 +351,11 @@ function renderPage() {
                           <td class="tabular">${c.monthsPaid} / ${c.monthsTotal} ${escapeHtml(t('credits.monthsShort'))}</td>
                           <td class="tabular"><strong>${formatMoney(c.monthlyPayment)}</strong></td>
                           <td class="tabular"><strong>${formatMoney(c.remainingDebt)}</strong></td>
-                          <td><span class="orda-pill orda-pill--success">${escapeHtml(t('common.active'))}</span></td>
+                          <td><span class="orda-pill ${c.status === 'PAID' ? 'orda-pill--blue' : 'orda-pill--success'}">${escapeHtml(c.status === 'PAID' ? 'Погашен' : t('common.active'))}</span></td>
+                          <td style="white-space:nowrap;">${c.status === 'ACTIVE'
+                            ? `<button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-pay="${c.id}" title="Следующий платёж: ${escapeHtml(c.nextPaymentDate || '')}">Внести платёж</button>
+                               <button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-payoff="${c.id}">Погасить</button>`
+                            : ''}</td>
                         </tr>
                       `
                     )
@@ -365,7 +371,30 @@ function renderPage() {
   updatePreviewDom();
 }
 
+async function payOnCredit(creditId, full) {
+  if (!state.accountId) {
+    showGlobalNotice('Выберите счёт списания в форме заявки.');
+    return;
+  }
+  try {
+    const credit = await payCredit({ creditId, accountId: state.accountId, full });
+    state.accounts = await getAccounts();
+    state.activeCredits = await getActiveCredits();
+    await refreshNotificationsBadge();
+    showGlobalNotice(credit.status === 'PAID' ? 'Кредит полностью погашен.' : 'Платёж по кредиту внесён.');
+  } catch (err) {
+    showGlobalNotice(err.message || 'Error');
+  }
+  renderPage();
+}
+
 function bindEvents() {
+  rootEl.querySelectorAll('[data-credit-pay]').forEach((btn) => {
+    btn.addEventListener('click', () => payOnCredit(btn.getAttribute('data-credit-pay'), false));
+  });
+  rootEl.querySelectorAll('[data-credit-payoff]').forEach((btn) => {
+    btn.addEventListener('click', () => payOnCredit(btn.getAttribute('data-credit-payoff'), true));
+  });
   rootEl.querySelectorAll('[data-prog-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.selectedProgram = findProgramById(btn.getAttribute('data-prog-id'));
@@ -416,6 +445,7 @@ function bindEvents() {
 
     try {
       const credit = await applyForCredit({
+        programId: state.selectedProgram.id,
         programName: state.selectedProgram.name,
         rate: state.selectedProgram.rate,
         amount: state.amount,
@@ -443,7 +473,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'credits',
-    user: { fullName: 'Рустем А.', initials: 'Р' },
+    user: { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   renderLoading();

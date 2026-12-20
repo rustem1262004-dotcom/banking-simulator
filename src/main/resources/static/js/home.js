@@ -65,7 +65,7 @@ async function init() {
     state.loadError = err.message || 'Error';
     renderShell({
       activeNavId: 'home',
-      user: { fullName: 'Рустем А.', initials: 'Р' },
+      user: { fullName: '', initials: '' },
       onLanguageChange: () => renderPage(),
     });
     renderError();
@@ -333,7 +333,7 @@ function renderPage() {
   document.title = t('home.pageTitle');
   renderShell({
     activeNavId: 'home',
-    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
+    user: state.user || { fullName: '', initials: '' },
     onLanguageChange: () => renderPage(),
   });
   refreshNotificationsBadge();

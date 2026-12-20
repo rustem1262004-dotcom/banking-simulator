@@ -186,6 +186,65 @@ erDiagram
         DATETIME created_at
     }
 
+    notifications {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR8 type "IN, OUT, INFO, WARN"
+        VARCHAR title
+        VARCHAR message
+        DECIMAL19_2 amount
+        BOOLEAN is_read
+    }
+
+    credits {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR program_name
+        DECIMAL6_2 rate
+        DECIMAL19_2 principal
+        DECIMAL19_2 remaining_debt
+        DECIMAL19_2 monthly_payment
+        INT months_total
+        INT months_paid
+        VARCHAR12 status "ACTIVE, PAID"
+    }
+
+    education_contracts {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR40 contract_number UK
+        DECIMAL19_2 total_fee
+        DECIMAL19_2 paid_amount
+        DATE due_date
+    }
+
+    bonus_entries {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        DECIMAL19_2 amount "+ начисление, - обмен"
+        VARCHAR reason
+    }
+
+    bonus_choices {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR32 category_code "UK (user, category)"
+    }
+
+    payment_templates {
+        BIGINT id PK
+        BIGINT user_id FK "ON DELETE CASCADE"
+        VARCHAR64 provider_id
+        VARCHAR64 requisite
+        DECIMAL19_2 amount
+    }
+
+    users ||--o{ notifications : "уведомления"
+    users ||--o{ credits : "кредиты"
+    users ||--o{ education_contracts : "договоры"
+    users ||--o{ bonus_entries : "бонусы"
+    users ||--o{ bonus_choices : "категории кэшбэка"
+    users ||--o{ payment_templates : "шаблоны"
     users ||--o{ support_tickets : "обращения"
     support_tickets ||--o{ ticket_messages : "переписка"
     users ||--o| security_settings : "настройки Shield"
