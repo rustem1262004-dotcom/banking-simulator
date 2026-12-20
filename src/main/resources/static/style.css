@@ -26,6 +26,7 @@
   --orda-btn-grad: linear-gradient(135deg, #E8B04A 0%, #F4CB78 100%);
   --orda-fab-grad: linear-gradient(135deg, #C98B1A 0%, #E8B04A 100%);
   --orda-fab-ink: #2B1D02;
+  --orda-auth-nav-bg: rgba(255, 255, 255, 0.94);
   --orda-hero-grad: linear-gradient(135deg, #8F5F0B 0%, #C98B1A 100%);
   --orda-banner-grad: linear-gradient(135deg, #5C3C05 0%, #B97F14 100%);
   --orda-promo-grad: linear-gradient(125deg, #4D3204 0%, #A87012 100%);
@@ -2777,6 +2778,7 @@ button {
   --orda-btn-grad: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
   --orda-fab-grad: linear-gradient(135deg, #0D225D 0%, #2347D6 100%);
   --orda-fab-ink: #FFFFFF;
+  --orda-auth-nav-bg: rgba(8, 14, 28, 0.92);
   --orda-hero-grad: linear-gradient(135deg, #0D225D 0%, #1B3B96 100%);
   --orda-banner-grad: linear-gradient(135deg, #0B1B46 0%, #1B42B0 100%);
   --orda-promo-grad: linear-gradient(125deg, #09173B 0%, #153896 100%);
@@ -2937,7 +2939,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--orda-auth-nav-bg);
   border-bottom: 1px solid var(--orda-border);
   backdrop-filter: blur(10px);
 }
@@ -2945,7 +2947,7 @@ button {
 .orda-auth-navbar-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 12px 28px;
+  padding: 12px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2981,7 +2983,7 @@ button {
 .orda-auth-lang {
   margin: 0;
   width: 196px;
-  background: #FFFFFF;
+  background: var(--orda-card);
   border-color: #8B5A2B;
 }
 
@@ -2992,24 +2994,26 @@ button {
   max-width: 1180px;
   margin: 0 auto;
   flex: 1;
-  padding: 32px 28px 0;
+  padding: 40px 32px 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 28px;
+  gap: 32px;
 }
 
 .orda-auth-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 440px);
-  gap: 44px;
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  align-items: stretch;
 }
 
 .orda-auth-poster {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 16px;
+  min-width: 0;
 }
 
 .orda-auth-eyebrow {
@@ -3044,7 +3048,7 @@ button {
 }
 
 .orda-auth-ticker {
-  background: #FFFFFF;
+  background: var(--orda-card);
   border: 1px solid var(--orda-border);
   border-radius: 16px;
   padding: 12px 15px;
@@ -3114,9 +3118,9 @@ button {
 
 .orda-auth-showcase {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
   margin-top: 4px;
 }
 
@@ -3124,7 +3128,7 @@ button {
   border-radius: 18px;
   padding: 16px 17px;
   color: #FFFFFF;
-  min-height: 148px;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -3136,6 +3140,8 @@ button {
 }
 
 .orda-auth-vcard-top {
+  flex-wrap: wrap;
+  row-gap: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3159,9 +3165,10 @@ button {
 
 .orda-auth-vcard-cur {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   color: #FCE7A2;
+  white-space: nowrap;
 }
 
 .orda-auth-vcard-num {
@@ -3200,6 +3207,7 @@ button {
 .orda-auth-cap-list {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
 }
 
 .orda-auth-cap-item {
@@ -3244,12 +3252,13 @@ button {
 }
 
 .orda-auth-card {
-  padding: 28px 30px;
+  padding: 28px 32px;
   border-radius: 22px;
-  background: #FFFFFF;
+  background: var(--orda-card);
+  align-self: stretch;
   border: 1px solid var(--orda-border);
   color: var(--orda-text);
-  box-shadow: 0 18px 48px rgba(14, 42, 120, 0.09);
+  box-shadow: var(--orda-shadow-card);
 }
 
 .orda-auth-tabs {
@@ -3329,6 +3338,13 @@ button {
     gap: 28px;
   }
 
+  .orda-auth-card {
+    order: -1;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
   .orda-auth-poster-title {
     font-size: 30px;
   }
@@ -3344,6 +3360,14 @@ button {
   .orda-auth-shell {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .orda-auth-lang {
+    width: 150px;
+  }
+
+  .orda-auth-card {
+    padding: 22px 18px;
   }
 }
 
@@ -4549,3 +4573,38 @@ button {
 .orda-theme-toggle .orda-theme-icon-sun { display: none; }
 [data-theme="dark"] .orda-theme-toggle .orda-theme-icon-sun { display: block; }
 [data-theme="dark"] .orda-theme-toggle .orda-theme-icon-moon { display: none; }
+
+/* Шапка страницы входа: переключатель темы + языки; логотип в натуральном размере (47×41) для чёткости */
+.orda-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.orda-auth-brand .orda-brand-logo {
+  width: 47px;
+  height: 41px;
+}
+
+.orda-auth-brand .orda-brand-logo img {
+  width: 47px;
+  height: 41px;
+  display: block;
+}
+
+.orda-auth-vcard-brand span:first-child img {
+  height: 41px;
+  width: auto;
+}
+
+/* Низкие экраны (1366×768 и меньше по высоте): компактнее, чтобы форма и левый блок помещались без обрезки */
+@media (min-width: 961px) and (max-height: 820px) {
+  .orda-auth-shell { padding-top: 22px; gap: 14px; }
+  .orda-auth-poster { gap: 12px; }
+  .orda-auth-poster-title { font-size: 34px; }
+  .orda-auth-poster-sub { font-size: 14.5px; line-height: 1.48; }
+  .orda-auth-cap-item { padding: 8px 0; }
+  .orda-auth-cap-desc { font-size: 12px; line-height: 1.4; }
+  .orda-auth-card { padding: 22px 28px; }
+  .orda-auth-vcard { min-height: 0; }
+}

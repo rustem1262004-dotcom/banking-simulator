@@ -2,6 +2,17 @@ import { ORDA_LOGO_HTML } from './layout.js';
 import { getLang, setLang, t } from './i18n.js';
 import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
+import { getTheme, toggleTheme } from './theme.js';
+
+const themeBtn = document.getElementById('orda-theme-toggle');
+function updateThemeLabel() {
+  const label = getTheme() === 'dark' ? t('ui.themeToLight') : t('ui.themeToDark');
+  themeBtn?.setAttribute('aria-label', label);
+  themeBtn?.setAttribute('title', label);
+}
+themeBtn?.addEventListener('click', toggleTheme);
+document.addEventListener('orda-theme-change', updateThemeLabel);
+updateThemeLabel();
 
 const logoEl = document.getElementById('login-book-logo');
 if (logoEl) logoEl.innerHTML = ORDA_LOGO_HTML;
@@ -160,6 +171,7 @@ document.querySelectorAll('[data-login-lang]').forEach((btn) => {
   btn.addEventListener('click', () => {
     setLang(btn.getAttribute('data-login-lang'));
     applyLoginLang();
+    updateThemeLabel();
   });
 });
 
