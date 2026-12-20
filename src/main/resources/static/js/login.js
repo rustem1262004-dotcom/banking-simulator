@@ -1,13 +1,13 @@
-import { ORDA_BOOK_SVG } from './layout.js';
+import { ORDA_LOGO_HTML } from './layout.js';
 import { getLang, setLang, t } from './i18n.js';
 import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
 
 const logoEl = document.getElementById('login-book-logo');
-if (logoEl) logoEl.innerHTML = ORDA_BOOK_SVG;
+if (logoEl) logoEl.innerHTML = ORDA_LOGO_HTML;
 
 const vcardBookEl = document.getElementById('auth-vcard-book');
-if (vcardBookEl) vcardBookEl.innerHTML = ORDA_BOOK_SVG;
+if (vcardBookEl) vcardBookEl.innerHTML = ORDA_LOGO_HTML;
 
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');

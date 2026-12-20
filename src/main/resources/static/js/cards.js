@@ -11,7 +11,7 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, formatDateTime, escapeHtml, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
-import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_BOOK_SVG } from './layout.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
 
 const state = {
   user: null,
@@ -236,7 +236,7 @@ function renderPage() {
         <div class="orda-virtual-card ${variantClass} ${isFrozen ? 'is-frozen' : ''}" style="min-height:175px;">
           <div class="orda-vcard-head">
             <div class="orda-vcard-brand">
-              <span style="display:inline-flex; transform:scale(0.58); transform-origin:left center; width:26px;">${ORDA_BOOK_SVG}</span>
+              <span class="orda-vcard-logo">${ORDA_LOGO_HTML}</span>
               <span>ORDA · ${escapeHtml(selectedAcc?.currency || 'KZT')}</span>
             </div>
             <span class="orda-vcard-badge">${escapeHtml(isAdminBlocked ? t('common.blockedByAdmin') : isFrozen ? t('common.frozen') : t('cards.virtualShort'))}</span>

@@ -4353,3 +4353,167 @@ button {
 }
 
 
+
+/* ------------------------------------------------------------------
+   Логотип ORDA и боковая панель — как в исходном макете (orda-reference.webp).
+   Размеры взяты из прежней версии сайта (панель 198 px) и умножены на 234/198 ≈ 1,18.
+   Волны вырезаны из того же макета: img/orda-art.webp (1600 px → 1891 px).
+   ------------------------------------------------------------------ */
+.orda-logo-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.orda-vcard-logo {
+  display: inline-flex;
+  width: 30px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1000px) {
+  .orda-sidebar {
+    display: block;
+    padding: 0;
+    background:
+      radial-gradient(154px 248px at 0% 100%, rgba(36, 82, 205, 0.7), transparent 75%),
+      linear-gradient(180deg, #0a1842 0%, #0b1b49 60%, #0d1f52 100%);
+  }
+
+  .orda-sidebar-wave-mid,
+  .orda-sidebar-wave-bottom {
+    display: none;
+  }
+
+  .orda-sidebar::before,
+  .orda-sidebar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 100%;
+    z-index: 0;
+    pointer-events: none;
+    background: url(/img/orda-art.webp) no-repeat;
+    background-size: 1891px auto;
+  }
+
+  /* вырезка без белой рамки планшета из макета: берём чуть уже и растягиваем по ширине панели */
+  .orda-sidebar::before {
+    width: 225.7px;
+    transform-origin: left;
+    scale: 1.037 1;
+    top: 124px;
+    height: 86px;
+    background-position: -29.5px -179.6px;
+    -webkit-mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
+    mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
+  }
+
+  .orda-sidebar::after {
+    width: 223.4px;
+    transform-origin: left;
+    scale: 1.048 1;
+    bottom: 0;
+    height: 90px;
+    background-position: -33px -818px;
+    /* верх плавно проявляется, а белый скруглённый угол рамки макета в левом нижнем углу скрыт */
+    -webkit-mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 0 100%, transparent 34px, #000 44px);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 0 100%, transparent 34px, #000 44px);
+    mask-composite: intersect;
+  }
+
+  .orda-brand {
+    position: absolute;
+    top: 35px;
+    left: 30px;
+    right: 12px;
+    padding: 0;
+    z-index: 2;
+  }
+
+  .orda-brand-lockup {
+    gap: 13px;
+    align-items: center;
+  }
+
+  .orda-brand-logo {
+    width: 48px;
+    height: auto;
+  }
+
+  .orda-brand-title {
+    font-size: 24px;
+    line-height: 25.4px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .orda-brand-title span {
+    font-size: 24px;
+    line-height: 25.4px;
+    font-weight: 400;
+    color: #fff;
+  }
+
+  .orda-brand-sub {
+    position: absolute;
+    top: 68px;
+    left: 2px;
+    margin: 0;
+    width: 177px;
+    font-size: 13.7px;
+    line-height: 18.3px;
+    color: #93a7d2;
+  }
+
+  .orda-sidebar .orda-nav {
+    position: absolute;
+    top: 211px;
+    left: 13px;
+    right: 11px;
+    bottom: 8px;
+    margin: 0;
+    gap: 2px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .orda-sidebar .orda-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .orda-sidebar .orda-nav-item {
+    height: 50px;
+    flex-shrink: 0;
+    padding: 0 0 0 16.5px;
+    gap: 22px;
+    border-radius: 10.6px;
+    font-size: 14.9px;
+    font-weight: 500;
+  }
+
+  .orda-sidebar .orda-nav-item svg {
+    width: 23px;
+    height: 23px;
+    opacity: 0.95;
+  }
+
+  .orda-sidebar .orda-nav-item.is-active {
+    background: linear-gradient(100deg, #173fb4, #1d4cc4);
+    color: #fff;
+    font-weight: 500;
+    text-shadow: none;
+  }
+
+  .orda-sidebar .orda-nav-item.is-active svg {
+    color: #fff;
+  }
+
+  .orda-sidebar .orda-nav-divider {
+    margin: 10px 13px 11px 16.5px;
+    flex-shrink: 0;
+  }
+}

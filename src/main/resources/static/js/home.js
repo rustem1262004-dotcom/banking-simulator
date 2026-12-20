@@ -12,7 +12,7 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, escapeHtml, getStockLogoSvg } from './utils.js';
-import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_BOOK_SVG } from './layout.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
 
 const state = {
   user: null,
@@ -451,7 +451,7 @@ function renderPage() {
       <div class="orda-virtual-card ${variantClass} ${isFrozen ? 'is-frozen' : ''}">
         <div class="orda-vcard-head">
           <div class="orda-vcard-brand">
-            <span style="display:inline-flex; transform:scale(0.62); transform-origin:left center; width:28px;">${ORDA_BOOK_SVG}</span>
+            <span class="orda-vcard-logo">${ORDA_LOGO_HTML}</span>
             <span>ORDA<br/><span style="font-weight:400;">Digital</span></span>
           </div>
           <span class="orda-vcard-badge">

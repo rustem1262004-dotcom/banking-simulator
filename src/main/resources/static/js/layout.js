@@ -77,18 +77,8 @@ const INVEST_ITEMS = [
   { id: 'investAccount', tab: 'account', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>' },
 ];
 
-// Точный 3D-логотип ORDA Digital (многослойная золотая раскрытая книга с отделёнными страницами)
-export const ORDA_BOOK_SVG = `
-  <svg width="44" height="39" viewBox="0 0 44 39" fill="none" aria-hidden="true">
-    <defs><linearGradient id="odLogoGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe0a2"/><stop offset=".5" stop-color="#e5b862"/><stop offset="1" stop-color="#b8852f"/></linearGradient></defs>
-    <g fill="url(#odLogoGold)">
-      <path d="M2 5.5 7 3v30.5l-5 2.5z"/>
-      <path d="M9 7.5 13 5.5v29.5L9 37z" opacity=".9"/>
-      <path d="M15 9.5c3.6.2 6.4 1.8 8 4.6V38c-2-2.6-4.7-4-8-4.2z"/>
-      <path d="M24.5 14.1C27.4 9.4 33.4 7 42 7v26.2c-7.6.2-13.5 1.9-17.5 4.8z" opacity=".88"/>
-    </g>
-  </svg>
-`;
+// Оригинальный логотип ORDA Digital (золотая раскрытая книга) — один файл на весь сайт: /assets/orda-logo.png
+export const ORDA_LOGO_HTML = '<img class="orda-logo-img" src="/assets/orda-logo.png" alt="ORDA" width="47" height="41" decoding="async" />';
 
 function filterNotificationList(notifs, filterMode = 'all') {
   if (!Array.isArray(notifs)) return [];
@@ -673,7 +663,7 @@ export function renderShell({
 
       <div class="orda-brand">
         <a href="${mode === 'admin' ? '/admin.html' : '/index.html'}" class="orda-brand-lockup">
-          <div class="orda-brand-logo">${ORDA_BOOK_SVG}</div>
+          <div class="orda-brand-logo">${ORDA_LOGO_HTML}</div>
           <div class="orda-brand-title">
             ORDA<span>${mode === 'admin' ? 'Admin' : 'Digital'}</span>
           </div>

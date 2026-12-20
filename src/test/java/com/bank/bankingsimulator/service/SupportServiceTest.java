@@ -82,7 +82,8 @@ class SupportServiceTest extends BankingTestBase {
         legacy.setStatus("ANSWERED");
         legacy = ticketRepository.save(legacy);
 
-        assertThat(migration.migrate()).isEqualTo(1);
+        // в общей тестовой БД могут оказаться чужие старые обращения без сообщений, поэтому считаем «не меньше одного»
+        assertThat(migration.migrate()).isGreaterThanOrEqualTo(1);
         assertThat(migration.migrate()).isZero();
         assertThat(messageRepository.findByTicketIdOrderByCreatedAtAscIdAsc(legacy.getId()))
                 .extracting(com.bank.bankingsimulator.entity.TicketMessage::getAuthorRole, com.bank.bankingsimulator.entity.TicketMessage::getText)
