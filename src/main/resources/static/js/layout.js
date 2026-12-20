@@ -338,17 +338,11 @@ export function openOrdaAiDrawer(prefillQuestion = '') {
 
 function mountOrdaAiAssistant() {
   if (!window.__ordaAiState) {
-    const savedPref = localStorage.getItem('orda_ai_model');
-    const normalizedPref = savedPref === 'openrouter' ? 'openrouter' : 'claude-haiku';
-    localStorage.setItem('orda_ai_model', normalizedPref);
+    localStorage.removeItem('orda_ai_model');
     window.__ordaAiState = {
       loading: false,
       messages: [],
-      modelPreference: normalizedPref,
-      models: window.__ordaAiModels || [
-        { id: 'claude-haiku', label: 'Claude 3.5 Haiku (Anthropic)', configured: false, fallbackActive: true },
-        { id: 'openrouter', label: 'OpenRouter', configured: false, fallbackActive: true },
-      ],
+      models: window.__ordaAiModels || [],
     };
   }
 
@@ -380,14 +374,14 @@ function mountOrdaAiAssistant() {
     const prompts = t('ai.prompts') || [];
     const msgs = window.__ordaAiState.messages;
     const isLoading = window.__ordaAiState.loading;
-    const models = window.__ordaAiState.models || [];
-    const activePref = window.__ordaAiState.modelPreference || 'auto';
+    // Подпись берётся только из ответа сервера (реальная модель или «не настроен»); пока ответа нет — просто «ORDA AI».
+    const modelLabel = (window.__ordaAiState.models || [])[0]?.label || t('ai.subtitle');
 
     drawer.innerHTML = `
       <div class="orda-ai-header">
         <div>
           <div style="font-size:15px;font-weight:700;">${escapeHtml(t('ai.title'))}</div>
-          <div style="font-size:11.5px;opacity:0.84;">${escapeHtml(t('ai.subtitle'))}</div>
+          <div style="font-size:11.5px;opacity:0.84;">${escapeHtml(modelLabel)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" id="orda-ai-clear" title="${escapeHtml(t('ai.clearBtn'))}" style="padding:5px 9px;border-radius:8px;background:rgba(255,255,255,0.14);color:#fff;font-size:11px;font-weight:600;">
@@ -395,21 +389,6 @@ function mountOrdaAiAssistant() {
           </button>
           <button type="button" id="orda-ai-close" style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,0.14);color:#fff;font-size:16px;">✕</button>
         </div>
-      </div>
-
-      <div class="orda-ai-model-bar">
-        <span style="font-size:11.5px;font-weight:600;color:var(--orda-text-secondary);white-space:nowrap;">${escapeHtml(t('ai.modelLabel'))}:</span>
-        <select id="orda-ai-model-select" class="orda-ai-model-select">
-          ${models
-            .map(
-              (m) => `
-            <option value="${escapeHtml(m.id)}" ${m.id === activePref ? 'selected' : ''}>
-              ${escapeHtml(m.label)}
-            </option>
-          `,
-            )
-            .join('')}
-        </select>
       </div>
 
       <div class="orda-ai-body" id="orda-ai-messages">
@@ -451,7 +430,7 @@ function mountOrdaAiAssistant() {
             ${escapeHtml(t('ai.sendBtn'))}
           </button>
         </form>
-        <div style="margin-top:6px;font-size:10.5px;color:var(--orda-text-muted);text-align:center;">${escapeHtml(t('ai.note'))}</div>
+        <div style="margin-top:6px;font-size:10.5px;color:var(--orda-text-muted);text-align:center;">${escapeHtml(modelLabel)}</div>
       </div>
     `;
 
@@ -465,12 +444,6 @@ function mountOrdaAiAssistant() {
     document.getElementById('orda-ai-clear')?.addEventListener('click', () => {
       window.__ordaAiState.messages = [];
       renderDrawerContent();
-    });
-
-    document.getElementById('orda-ai-model-select')?.addEventListener('change', (e) => {
-      const next = e.target.value;
-      window.__ordaAiState.modelPreference = next;
-      localStorage.setItem('orda_ai_model', next);
     });
 
     const submitQuestion = async (text) => {
@@ -488,7 +461,6 @@ function mountOrdaAiAssistant() {
           message: clean,
           lang: getLang(),
           history: historyBefore,
-          modelPreference: window.__ordaAiState.modelPreference,
           onChunk: (partial) => {
             finalReply = partial;
             const last = window.__ordaAiState.messages[window.__ordaAiState.messages.length - 1];
@@ -538,16 +510,9 @@ function mountOrdaAiAssistant() {
     window.__ordaAiModelsLoaded = true;
     getAvailableAiModels().then((list) => {
       if (Array.isArray(list) && list.length > 0) {
-        const allowed = list.filter((m) => m.id === 'claude-haiku' || m.id === 'openrouter');
-        if (allowed.length > 0) {
-          window.__ordaAiModels = allowed;
-          window.__ordaAiState.models = allowed;
-          if (!allowed.some((m) => m.id === window.__ordaAiState.modelPreference)) {
-            window.__ordaAiState.modelPreference = allowed[0].id;
-            localStorage.setItem('orda_ai_model', allowed[0].id);
-          }
-          renderDrawerContent();
-        }
+        window.__ordaAiModels = list;
+        window.__ordaAiState.models = list;
+        renderDrawerContent();
       }
     });
   }
@@ -782,12 +747,6 @@ export function renderShell({
         </div>
 
         <div class="orda-topbar-actions">
-          <button type="button" class="orda-icon-btn" id="orda-topbar-lock-btn" title="${escapeHtml(t('menu.lockScreen'))}" aria-label="${escapeHtml(t('menu.lockScreen'))}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="11" width="16" height="10" rx="2"/>
-              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-            </svg>
-          </button>
 
           <div class="orda-dropdown-wrap">
             <button type="button" class="orda-icon-btn" id="orda-notif-btn" aria-label="${escapeHtml(t('notif.title'))}">
@@ -1002,10 +961,6 @@ export function renderShell({
       btn.addEventListener('click', () => {
         setTheme(btn.getAttribute('data-theme-pick'));
       });
-    });
-
-    document.getElementById('orda-topbar-lock-btn')?.addEventListener('click', () => {
-      lockScreenNow();
     });
 
     document.getElementById('orda-lock-screen-btn')?.addEventListener('click', () => {

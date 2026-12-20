@@ -33,7 +33,7 @@ import java.util.Map;
 @Service
 public class AiAssistantService {
 
-    public static final String MODEL_ID = "claude-haiku";
+    public static final String MODEL_ID = "orda-ai";
 
     private final AccountService accountService;
     private final ReportService reportService;
@@ -45,10 +45,13 @@ public class AiAssistantService {
     private final SecuritySettingsRepository securityRepository;
     private final OpenRouterClient openRouter;
 
+    private final TransferService transferService;
+
     public AiAssistantService(AccountService accountService, ReportService reportService, BudgetService budgetService,
                               CardService cardService, SavingsService savingsService, InvestService investService,
                               InternationalCatalog catalog, SecuritySettingsRepository securityRepository,
-                              OpenRouterClient openRouter) {
+                              OpenRouterClient openRouter, TransferService transferService) {
+        this.transferService = transferService;
         this.openRouter = openRouter;
         this.accountService = accountService;
         this.reportService = reportService;
@@ -81,15 +84,33 @@ public class AiAssistantService {
         }
         boolean en = "en".equalsIgnoreCase(request.lang());
         // Внешней модели уходят только обезличенные суммы и категории (без ФИО, email, паролей, номеров счетов и карт).
-        var llm = openRouter.chat(systemPrompt(en), "Данные клиента:\n" + facts(snapshot(userId)) + "\n\nВопрос: " + request.message());
+        var llm = openRouter.chat(systemPrompt(en, java.time.LocalDate.now()), "Данные клиента:\n" + facts(snapshot(userId)) + tariffs() + "\n\nВопрос: " + request.message());
         return llm.map(text -> new AiDtos.Reply(true, text, openRouter.model()))
                 .orElseGet(() -> new AiDtos.Reply(true, UNAVAILABLE, null));
     }
 
-    private static String systemPrompt(boolean en) {
-        return "Ты ORDA AI — помощник банка ORDA Digital (учебный проект). Отвечай кратко, по делу и только по данным клиента из сообщения; "
-                + "не выдумывай цифры, не давай обещаний банка, не называй себя человеком. "
-                + (en ? "Answer in English." : "Отвечай на русском языке.");
+    /** Системная инструкция. Дата берётся из системных часов сервера, чтобы модель не гадала «сегодня». */
+    static String systemPrompt(boolean en, java.time.LocalDate today) {
+        return """
+                Ты — ORDA AI, банковский гид приложения ORDA Digital (учебный банк, вымышленные деньги). Сегодня %s.
+                Правила:
+                1. Язык: отвечай на языке последнего сообщения пользователя (русский, казахский или английский); если язык не ясен — %s. Пиши кратко и точно, без воды и лишних вступлений.
+                2. Данные клиента: суммы, операции, лимиты, вклады и портфель бери ТОЛЬКО из блока «Данные клиента», который передал сервер. Никогда не придумывай суммы, операции, комиссии и даты. Если нужных данных в блоке нет, прямо скажи, что данных нет.
+                3. Вопросы по банку (счета, переводы, карты, лимиты, накопления, инвестиции, безопасность): объясняй понятно; тарифы и правила называй только если они есть в данных, иначе советуй посмотреть раздел приложения (например, расчёт комиссии показывается на странице перевода).
+                4. Вопросы вне банка (общие знания): ответь коротко и честно в одно-два предложения. Если не уверен — так и скажи, не выдумывай. Факт: столица Казахстана — Астана.
+                5. Не зацикливайся на фразе «уточните вопрос»: сначала дай лучший ответ из того, что есть, и только потом при необходимости задай один короткий уточняющий вопрос. На приветствие просто поздоровайся и предложи помощь.
+                6. На грубость и оскорбления отвечай спокойно и вежливо, без ответной грубости, и предложи вернуться к вопросу.
+                7. Не называй себя человеком, не давай юридических и инвестиционных гарантий, не проси пароли, PIN, номера карт и коды.
+                """.formatted(today, en ? "английский" : "русский");
+    }
+
+    /** Тарифы переводов с сервера: без них модель была бы вынуждена угадывать комиссии. */
+    private String tariffs() {
+        StringBuilder sb = new StringBuilder("\nТарифы переводов (из настроек банка):\n");
+        transferService.tariffs().forEach(t -> sb.append("- ").append(t.label()).append(": ")
+                .append(t.percent().signum() == 0 ? "без комиссии" : t.percent().stripTrailingZeros().toPlainString() + "%, минимум " + money(t.minimum(), "KZT")).append("\n"));
+        sb.append("- Международный перевод (SWIFT / Visa Direct): комиссия зависит от страны и способа, точная сумма считается на странице международного перевода.");
+        return sb.toString();
     }
 
     /** Обезличенная сводка для внешней модели. */

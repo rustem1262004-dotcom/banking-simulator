@@ -372,15 +372,16 @@ export async function loginSession({ username, password }) {
   return mapBackendUser(u);
 }
 
-export async function registerSession({ fullName, email, password }) {
+export async function registerSession({ fullName, email, password, confirmPassword }) {
   const cleanEmail = String(email || '').trim();
   if (String(fullName || '').trim().length < 2) throw new Error('Укажите имя и фамилию (минимум 2 символа).');
   if (!cleanEmail.includes('@')) throw new Error('Укажите корректный email.');
   if (!password || password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
+  if (password !== confirmPassword) throw new Error('Пароли не совпадают');
   await request('/auth/register', {
     method: 'POST',
     noAuthRedirect: true,
-    body: JSON.stringify({ email: cleanEmail, password, fullName: fullName.trim(), language: getLangSafe() }),
+    body: JSON.stringify({ email: cleanEmail, password, confirmPassword, fullName: fullName.trim(), language: getLangSafe() }),
   });
   const user = await loginSession({ username: cleanEmail, password });
   return user;
@@ -1175,13 +1176,10 @@ export async function askOrdaAi({
   lang = 'ru',
   history = [],
   contextOverride = null,
-  modelPreference = null,
   onChunk = null,
 }) {
   // Данные клиента сервер берёт из БД сам; из браузера контекст не отправляется (приватность и защита от подмены).
   const snapshot = {};
-  const rawModel = String(modelPreference || localStorage.getItem('orda_ai_model') || 'claude-haiku').toLowerCase();
-  const chosenModel = rawModel === 'openrouter' ? 'openrouter' : 'claude-haiku';
   const wantStream = typeof onChunk === 'function';
 
   const sendRequest = async (useStream) => {
@@ -1197,7 +1195,6 @@ export async function askOrdaAi({
           lang,
           history,
           context: snapshot,
-          modelPreference: chosenModel,
           stream: useStream,
         }),
       });
@@ -1223,7 +1220,7 @@ export async function askOrdaAi({
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
     let fullReply = '';
-    let resolvedModel = chosenModel;
+    let resolvedModel = null;
 
     try {
       while (true) {
@@ -1272,6 +1269,6 @@ export async function askOrdaAi({
     throw new Error(data?.error || `Ошибка сервера ORDA AI (${res.status}).`);
   }
   if (wantStream) onChunk(data.reply);
-  return { ok: true, reply: data.reply, model: data.model || chosenModel };
+  return { ok: true, reply: data.reply, model: data.model || null };
 }
 
