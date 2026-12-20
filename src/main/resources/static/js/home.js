@@ -1,6 +1,7 @@
 import {
   getCurrentUser,
   getAccounts,
+  getAccountSummary,
   getCards,
   toggleCardFreeze,
   getHomeTransactions,
@@ -35,7 +36,7 @@ async function init() {
     state.loading = true;
     renderLoading();
 
-    const [user, accounts, cards, transactions, analytics, credit, invest] = await Promise.all([
+    const [user, accounts, cards, transactions, analytics, credit, invest, summary] = await Promise.all([
       getCurrentUser(),
       getAccounts(),
       getCards(),
@@ -43,6 +44,7 @@ async function init() {
       getExpenseAnalytics(state.period),
       getCreditSummary(),
       getInvestState(),
+      getAccountSummary().catch(() => null),
     ]);
 
     state.user = user;
@@ -52,6 +54,7 @@ async function init() {
     state.analytics = analytics;
     state.credit = credit;
     state.invest = invest;
+    state.summary = summary;
     state.loading = false;
     state.loadError = null;
 
@@ -135,6 +138,7 @@ function renderError() {
 }
 
 function getTotalBalanceString() {
+  if (state.summary) return state.summary.totalKzt; // сервер уже пересчитал все счета по текущему курсу
   const usdRate = Number(state.invest?.rates?.USD_KZT || 463.02);
   const eurRate = Number(state.invest?.rates?.EUR_KZT || 496.17);
   const sum = state.accounts.reduce((acc, item) => {

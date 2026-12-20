@@ -28,13 +28,26 @@ public class AccountService {
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
     private final CardRepository cardRepository;
+    private final InternationalCatalog catalog;
 
     public AccountService(AccountRepository accountRepository, UserRepository userRepository,
-                          TransactionRepository transactionRepository, CardRepository cardRepository) {
+                          TransactionRepository transactionRepository, CardRepository cardRepository,
+                          InternationalCatalog catalog) {
+        this.catalog = catalog;
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
         this.cardRepository = cardRepository;
+    }
+
+    /** Общий баланс клиента в тенге: каждый счёт пересчитывается по текущему серверному курсу (живому или справочному). */
+    @Transactional(readOnly = true)
+    public com.bank.bankingsimulator.dto.AccountSummaryResponse summary(Long userId) {
+        java.math.BigDecimal total = accountRepository.findByUserId(userId).stream()
+                .map(a -> catalog.toKzt(a.getCurrency(), a.getBalance()))
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        return new com.bank.bankingsimulator.dto.AccountSummaryResponse(total, catalog.rate("USD"), catalog.rate("EUR"),
+                catalog.ratesLive(), catalog.ratesSource());
     }
 
     @Transactional

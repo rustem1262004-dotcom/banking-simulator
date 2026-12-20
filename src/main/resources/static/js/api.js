@@ -397,6 +397,12 @@ export async function updateUserProfile({ fullName }) {
 // ============================================================================
 // Счета и карты
 // ============================================================================
+/** Общий баланс в тенге считает сервер по живым курсам (или справочным, если источник недоступен). */
+export async function getAccountSummary() {
+  const s = await request('/accounts/summary');
+  return { totalKzt: moneyStr(s.totalKzt), usdKzt: Number(s.usdKzt), eurKzt: Number(s.eurKzt), ratesLive: s.ratesLive, ratesSource: s.ratesSource };
+}
+
 export async function getAccounts() {
   return realAccounts();
 }

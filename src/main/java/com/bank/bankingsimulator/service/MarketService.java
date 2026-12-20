@@ -122,9 +122,7 @@ public class MarketService {
         return switch (currency) {
             case "KZT" -> BigDecimal.ONE;
             case "RUB" -> liveRates.map(LiveMarketService.LiveRates::rubKzt).orElse(rubKzt);
-            case "USD" -> liveRates.map(LiveMarketService.LiveRates::usdKzt).orElseGet(() -> catalog.rate(currency));
-            case "EUR" -> liveRates.map(LiveMarketService.LiveRates::eurKzt).orElseGet(() -> catalog.rate(currency));
-            default -> catalog.rate(currency);
+            default -> catalog.rate(currency); // USD/EUR: живой курс или справочный (решает InternationalCatalog)
         };
     }
 

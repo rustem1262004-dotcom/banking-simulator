@@ -62,18 +62,22 @@ public class InternationalCatalog {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
+    /** Справочные курсы: используются, когда живой источник (LiveMarketService) недоступен. */
     private final Map<String, BigDecimal> rates = new LinkedHashMap<>();
+    private final LiveMarketService live;
     private final BigDecimal swiftMin;
     private final BigDecimal visaMin;
     private final BigDecimal minAmount;
     private final BigDecimal maxAmount;
 
-    public InternationalCatalog(@Value("${fx.usd-kzt:463.02}") BigDecimal usd,
+    public InternationalCatalog(LiveMarketService live,
+                                @Value("${fx.usd-kzt:463.02}") BigDecimal usd,
                                 @Value("${fx.eur-kzt:496.17}") BigDecimal eur,
                                 @Value("${fee.international.swift.min:3500}") BigDecimal swiftMin,
                                 @Value("${fee.international.visa.min:1500}") BigDecimal visaMin,
                                 @Value("${transfer.international.min:5000}") BigDecimal minAmount,
                                 @Value("${transfer.international.max:10000000}") BigDecimal maxAmount) {
+        this.live = live;
         rates.put("USD", usd);
         rates.put("EUR", eur);
         this.swiftMin = swiftMin;
@@ -97,13 +101,26 @@ public class InternationalCatalog {
         return CORRIDORS.stream().filter(x -> x.code().equals(normalized)).findFirst();
     }
 
-    /** Курс USD или EUR к тенге; другая валюта — ошибка. */
+    /**
+     * Курс USD или EUR к тенге: живой (Нацбанк РК, запасной ExchangeRate), а если источники недоступны —
+     * справочный из настроек (fx.usd-kzt / fx.eur-kzt). Другая валюта — ошибка.
+     */
     public BigDecimal rate(String currency) {
-        BigDecimal r = rates.get(currency);
-        if (r == null) {
+        BigDecimal fallback = rates.get(currency);
+        if (fallback == null) {
             throw new IllegalArgumentException("Валюта не поддерживается: " + currency);
         }
-        return r;
+        return live.current()
+                .map(l -> "USD".equals(currency) ? l.usdKzt() : l.eurKzt())
+                .orElse(fallback);
+    }
+
+    public boolean ratesLive() {
+        return live.current().isPresent();
+    }
+
+    public String ratesSource() {
+        return live.current().map(LiveMarketService.LiveRates::sourceLabel).orElse(MarketService.SOURCE_LABEL);
     }
 
     /** Пересчёт суммы в тенге по серверному курсу (для админ-сводок); неизвестная валюта даёт 0. */
@@ -114,8 +131,7 @@ public class InternationalCatalog {
         if ("KZT".equals(currency)) {
             return amount;
         }
-        BigDecimal rate = rates.get(currency);
-        return rate == null ? BigDecimal.ZERO : amount.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        return rates.containsKey(currency) ? amount.multiply(rate(currency)).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
     }
 
     public BigDecimal minAmount() {
@@ -134,10 +150,10 @@ public class InternationalCatalog {
             throw new IllegalArgumentException("Канал перевода: SWIFT или VISA_DIRECT");
         }
         String cur = currency == null ? corridor.defaultCurrency() : currency.trim().toUpperCase();
-        BigDecimal rate = rates.get(cur);
-        if (rate == null) {
+        if (!rates.containsKey(cur)) {
             throw new IllegalArgumentException("Валюта получения не поддерживается: USD или EUR");
         }
+        BigDecimal rate = rate(cur);
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Сумма перевода должна быть больше 0");
         }
