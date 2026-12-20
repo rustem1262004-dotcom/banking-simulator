@@ -178,7 +178,16 @@ erDiagram
     users ||--o{ invest_balances : "инвестсчёт"
     users ||--o{ stock_holdings : "портфель"
     users ||--o{ invest_operations : "история"
+    ticket_messages {
+        BIGINT id PK
+        BIGINT ticket_id FK "ON DELETE CASCADE"
+        VARCHAR8 author_role "CLIENT, ADMIN"
+        VARCHAR1000 text
+        DATETIME created_at
+    }
+
     users ||--o{ support_tickets : "обращения"
+    support_tickets ||--o{ ticket_messages : "переписка"
     users ||--o| security_settings : "настройки Shield"
     users ||--o{ security_events : "журнал"
     users ||--o{ user_sessions : "сессии"

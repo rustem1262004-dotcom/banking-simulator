@@ -30,6 +30,12 @@ public class SupportController {
         return supportService.mine(userId);
     }
 
+    @PostMapping("/api/support/tickets/{id}/messages")
+    public SupportDtos.TicketResponse addMessage(@AuthenticationPrincipal Long userId, @PathVariable Long id,
+                                                 @Valid @RequestBody SupportDtos.MessageRequest request) {
+        return supportService.addClientMessage(userId, id, request.text());
+    }
+
     // ---- администратор (доступ только роли ADMIN, см. SecurityConfig) ----
 
     @GetMapping("/api/admin/support/tickets")

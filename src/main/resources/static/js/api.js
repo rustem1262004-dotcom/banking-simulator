@@ -2431,12 +2431,17 @@ export async function depositInvestAccount({ currency, amount, sourceAccountId }
 // Поддержка и сброс учебных данных
 // ============================================================================
 function mapTicket(x) {
-  return { id: x.id, topic: x.topic, message: x.message, status: x.status, answer: x.answer, answeredAt: x.answeredAt, createdAt: x.createdAt };
+  return { dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, status: x.status, answer: x.answer, answeredAt: x.answeredAt, createdAt: x.createdAt, messages: x.messages || [] };
 }
 
 /** Обращение сохраняется в таблице support_tickets (MySQL). */
 export async function submitSupportTicket({ topic, message }) {
   return mapTicket(await request('/support/tickets', { method: 'POST', body: JSON.stringify({ topic, message }) }));
+}
+
+/** Клиент дописывает сообщение в своё обращение (таблица ticket_messages). */
+export async function addSupportTicketMessage(ticketDbId, text) {
+  return mapTicket(await request(`/support/tickets/${ticketDbId}/messages`, { method: 'POST', body: JSON.stringify({ text }) }));
 }
 
 export async function getMySupportTickets() {
@@ -2542,7 +2547,7 @@ export async function getAdminDashboardData() {
         details: [e.userEmail, e.details].filter(Boolean).join(' · '),
       })),
     },
-    tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, status: x.status,
+    tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, messages: x.messages || [], status: x.status,
       answer: x.answer, createdAt: x.createdAt, userEmail: x.userEmail })),
     loginGuard: { fails: dash.stats.lockedUsers, lockedUntil: 0, isLocked: dash.stats.lockedUsers > 0 },
     stats: {

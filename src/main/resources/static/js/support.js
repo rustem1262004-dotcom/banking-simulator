@@ -1,6 +1,6 @@
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t } from './i18n.js';
-import { getCurrentUser, submitSupportTicket, getMySupportTickets } from './api.js';
+import { getCurrentUser, submitSupportTicket, getMySupportTickets, addSupportTicketMessage } from './api.js';
 import { escapeHtml, formatDateTime } from './utils.js';
 
 const TICKET_STATUS = { OPEN: ['В работе', 'orda-pill--gold'], ANSWERED: ['Есть ответ', 'orda-pill--success'], CLOSED: ['Закрыто', 'orda-pill--blue'] };
@@ -91,8 +91,15 @@ function renderPage() {
               <span class="orda-pill ${(TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[1]}">${escapeHtml((TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[0])}</span>
             </div>
             <div style="font-size:12px;color:var(--orda-text-muted);margin-bottom:6px;">${escapeHtml(formatDateTime(x.createdAt))}</div>
-            <div style="font-size:13px;color:var(--orda-text-secondary);">${escapeHtml(x.message)}</div>
-            ${x.answer ? `<div class="orda-gold-callout" style="margin-top:10px;"><strong>Ответ банка:</strong> ${escapeHtml(x.answer)}</div>` : ''}
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${(x.messages.length ? x.messages : [{ author: 'CLIENT', text: x.message }]).map((m) => m.author === 'ADMIN'
+                ? `<div class="orda-gold-callout"><strong>Ответ банка:</strong> ${escapeHtml(m.text)}</div>`
+                : `<div style="font-size:13px;color:var(--orda-text-secondary);"><strong>Вы:</strong> ${escapeHtml(m.text)}</div>`).join('')}
+            </div>
+            ${x.status !== 'CLOSED' ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <input class="orda-input" style="flex:1;min-width:160px;height:36px;" maxlength="1000" placeholder="Дополнить обращение" data-ticket-msg="${x.dbId}" />
+              <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-send="${x.dbId}">Отправить</button>
+            </div>` : ''}
           </div>`).join('')}
       </div>
     </section>` : ''}
@@ -169,6 +176,24 @@ function renderPage() {
       </div>
     </div>
   `;
+
+  document.querySelectorAll('[data-ticket-send]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-ticket-send');
+      const input = document.querySelector(`[data-ticket-msg="${id}"]`);
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      btn.disabled = true;
+      try {
+        await addSupportTicketMessage(id, text);
+        state.tickets = await getMySupportTickets().catch(() => state.tickets);
+        renderPage();
+      } catch (err) {
+        showGlobalNotice(err.message);
+        btn.disabled = false;
+      }
+    });
+  });
 
   document.getElementById('support-ticket-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -168,7 +168,9 @@ function renderOverviewTab() {
                     </div>
                     <div style="font-size:13px;color:var(--orda-text-secondary);line-height:1.45;">${escapeHtml(tk.message)}</div>
                     <div style="font-size:11.5px;color:var(--orda-text-muted);margin-top:6px;">${escapeHtml(tk.userEmail || '')} · ${escapeHtml(formatDateTime(tk.createdAt))}</div>
-                    ${tk.answer ? `<div class="orda-gold-callout" style="margin-top:8px;"><strong>Ответ:</strong> ${escapeHtml(tk.answer)}</div>` : ''}
+                    ${(tk.messages || []).slice(1).map((m) => m.author === 'ADMIN'
+                      ? `<div class="orda-gold-callout" style="margin-top:8px;"><strong>Банк:</strong> ${escapeHtml(m.text)}</div>`
+                      : `<div style="margin-top:8px;font-size:13px;"><strong>Клиент:</strong> ${escapeHtml(m.text)}</div>`).join('')}
                     ${tk.status !== 'CLOSED' ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
                       <input class="orda-input" style="flex:1;min-width:160px;height:36px;" placeholder="Ответ клиенту" data-ticket-answer="${tk.dbId}" />
                       <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-reply="${tk.dbId}">Ответить</button>

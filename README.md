@@ -71,7 +71,8 @@ HTML/CSS/JavaScript (ES-модули, без сборки), JUnit 5
 | PUT | `/api/security/settings` | PIN (4 цифры, хранится хэшем), 2FA, порог подтверждения, автоблокировка, запрет международных и интернет-платежей |
 | POST | `/api/security/pin/verify` · `/password` · `/otp` | Проверка PIN (блокировка после 5 ошибок) · смена пароля · выдача одноразового кода 2FA |
 | POST | `/api/security/events` · `/sessions/terminate-others` | Запись события · завершить остальные сессии |
-| GET / POST | `/api/support/tickets` | Мои обращения в поддержку / создать `{topic, message}` |
+| GET / POST | `/api/support/tickets` | Мои обращения (с перепиской `messages`) / создать `{topic, message}` |
+| POST | `/api/support/tickets/{id}/messages` | Клиент дописывает сообщение в своё незакрытое обращение |
 | GET | `/api/admin/support/tickets` · POST `/{id}/reply` · `/{id}/close` | Админ: все обращения, ответ, закрытие |
 | GET | `/api/admin/dashboard` · `/security-events` | Админ: показатели (ликвидность в ₸ по серверному курсу), операции, клиенты, карты · журнал событий всех клиентов |
 | POST / PUT | `/api/admin/cards/{id}/block` · `/unblock` · PUT `/limit` | Админ: блокировка карты (клиент сам не снимет), дневной лимит |
@@ -111,7 +112,8 @@ erDiagram
 | `security_settings` | ORDA Shield клиента | `user_id` → users (ON DELETE CASCADE), `pin_hash`, `two_factor_enabled`, `two_factor_threshold DECIMAL(19,2)`, `block_international`, `block_online_payments`, `otp_hash`, `otp_expires_at` |
 | `security_events` | журнал входов и событий | `user_id` → users (CASCADE), `type`, `title`, `details`, `level` (INFO/OK/WARN), `ip`, `created_at` |
 | `user_sessions` | активные веб-сессии | `id` (id HTTP-сессии), `user_id` → users (CASCADE), `device`, `ip`, `last_seen_at`, `revoked` |
-| `support_tickets` | обращения в поддержку | `user_id` → users (CASCADE), `code` (SUP-000123), `topic`, `message`, `status` (OPEN/ANSWERED/CLOSED), `answer`, `created_at` |
+| `support_tickets` | обращения в поддержку | `user_id` → users (CASCADE), `code` (SUP-000123), `topic`, `message`, `status` (OPEN/ANSWERED/CLOSED), `answer` (последний ответ, для совместимости), `created_at` |
+| `ticket_messages` | переписка по обращению | `ticket_id` → support_tickets (CASCADE), `author_role` (CLIENT/ADMIN), `text`, `created_at`. Старые `message`/`answer` переносятся сюда автоматически при запуске (`TicketMessageMigration`) |
 | `stock_quotes` | учебные котировки | `symbol`, `price DECIMAL(19,2)`, `prev_close`, `history` |
 | `invest_balances` | остатки инвестсчёта | `user_id` → users (CASCADE), `currency`, `balance DECIMAL(19,2)`, уникально (user, currency) |
 | `stock_holdings` | портфель | `user_id` → users (CASCADE), `symbol`, `quantity`, `avg_price DECIMAL(19,2)` |
