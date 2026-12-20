@@ -12,6 +12,7 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, escapeHtml, getStockLogoSvg } from './utils.js';
+import { cardNumberRowHtml, wireCardReveal } from './card-reveal.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
 
 const state = {
@@ -24,7 +25,6 @@ const state = {
   invest: null,
   period: 'THIS_MONTH',
   balanceHidden: false,
-  cardNumberRevealed: false,
   loading: true,
   loadError: null,
   chartInstance: null,
@@ -358,9 +358,7 @@ function renderPage() {
   const deltaNum = Number(state.analytics?.monthlyDelta || 0);
   const deltaClass = deltaNum < 0 ? 'is-negative' : 'is-positive';
 
-  const cardNumberText = state.cardNumberRevealed
-    ? primaryCard?.fullNumber || '•••• •••• •••• 3626'
-    : primaryCard?.maskedNumber || '•••• •••• •••• 3626';
+  const cardNumberText = primaryCard?.maskedNumber || '•••• •••• •••• ••••';
 
   const txRowsHtml =
     state.transactions.length === 0
@@ -459,14 +457,7 @@ function renderPage() {
           </span>
         </div>
 
-        <div class="orda-vcard-number-row">
-          <button type="button" id="home-toggle-card-num" class="orda-vcard-number">
-            ${escapeHtml(cardNumberText)}
-          </button>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.9" stroke-linecap="round">
-            <path d="M8.5 14.5A4 4 0 0 0 8.5 9.5M12 17a7.5 7.5 0 0 0 0-10M15.5 19.5a11 11 0 0 0 0-15"/>
-          </svg>
-        </div>
+        ${cardNumberRowHtml('home-card', cardNumberText)}
 
         <div class="orda-vcard-foot">
           <span style="font-size:14px; font-weight:600; opacity:0.9;">${escapeHtml(primaryCard?.expiry || '12/30')}</span>
@@ -684,10 +675,7 @@ function bindHomeEvents() {
     renderPage();
   });
 
-  document.getElementById('home-toggle-card-num')?.addEventListener('click', () => {
-    state.cardNumberRevealed = !state.cardNumberRevealed;
-    renderPage();
-  });
+  wireCardReveal('home-card', state.cards[0]?.id, state.cards[0]?.maskedNumber || '•••• •••• •••• ••••');
 
   document.getElementById('home-btn-requisites')?.addEventListener('click', openRequisitesModal);
 

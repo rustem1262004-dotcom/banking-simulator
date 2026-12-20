@@ -11,6 +11,7 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, formatDateTime, escapeHtml, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
+import { cardNumberRowHtml, wireCardReveal } from './card-reveal.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
 
 const state = {
@@ -21,7 +22,6 @@ const state = {
   rates: { USD_KZT: 463.02, EUR_KZT: 496.17 },
   selectedAccountId: null,
   balanceHidden: false,
-  cardNumberRevealed: false,
   loading: true,
   error: null,
 };
@@ -113,9 +113,7 @@ function renderPage() {
       : card?.variant === 'gold'
       ? 'is-variant-gold'
       : '';
-  const cardNumberText = state.cardNumberRevealed
-    ? card?.fullNumber || '•••• •••• •••• 3626'
-    : card?.maskedNumber || '•••• •••• •••• 3626';
+  const cardNumberText = card?.maskedNumber || '•••• •••• •••• ••••';
 
   const accountTabsHtml = state.accounts
     .map((acc) => {
@@ -241,14 +239,7 @@ function renderPage() {
             </div>
             <span class="orda-vcard-badge">${escapeHtml(isAdminBlocked ? t('common.blockedByAdmin') : isFrozen ? t('common.frozen') : t('cards.virtualShort'))}</span>
           </div>
-          <div class="orda-vcard-number-row" style="margin:12px 0;">
-            <button type="button" id="cards-toggle-card-num" class="orda-vcard-number tabular" title="${escapeHtml(t('home.reqCard'))}">
-              ${escapeHtml(cardNumberText)}
-            </button>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.9" stroke-linecap="round">
-              <path d="M8.5 14.5A4 4 0 0 0 8.5 9.5M12 17a7.5 7.5 0 0 0 0-10M15.5 19.5a11 11 0 0 0 0-15"/>
-            </svg>
-          </div>
+          ${cardNumberRowHtml('cards-card', cardNumberText)}
           <div class="orda-vcard-foot">
             <div>
               <div style="font-size:12px; font-weight:700;">${escapeHtml(card?.holderName || t('ui.clientFallback'))}</div>
@@ -314,10 +305,7 @@ function bindEvents(selectedAcc, card) {
     renderPage();
   });
 
-  document.getElementById('cards-toggle-card-num')?.addEventListener('click', () => {
-    state.cardNumberRevealed = !state.cardNumberRevealed;
-    renderPage();
-  });
+  wireCardReveal('cards-card', card?.id, card?.maskedNumber || '•••• •••• •••• ••••');
 
   document.querySelectorAll('[data-acc-tab], [data-select-acc]').forEach((el) => {
     el.addEventListener('click', (e) => {

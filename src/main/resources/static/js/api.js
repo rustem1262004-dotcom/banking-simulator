@@ -439,6 +439,11 @@ export async function getCards() {
   return cards.map((c, i) => mapBackendCard(c, byId.get(c.accountId), me?.fullName, i));
 }
 
+// Полный номер карты запрашивается только в момент показа (владелец, ответ не кэшируется)
+export async function getCardFullNumber(cardId) {
+  return request(`/cards/${Number(cardId)}/number`, { cache: 'no-store' });
+}
+
 export async function toggleCardFreeze(cardId, nextStatus) {
     const card = (await getCards()).find((c) => c.id === Number(cardId));
   if (!card) throw new Error(translateError('Карта не найдена.'));

@@ -9,7 +9,9 @@ import com.bank.bankingsimulator.entity.TransactionType;
 import com.bank.bankingsimulator.repository.AccountRepository;
 import com.bank.bankingsimulator.repository.CardRepository;
 import com.bank.bankingsimulator.repository.TransactionRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,20 @@ public class CardService {
                 .filter(c -> c != null)
                 .map(this::toResponse)
                 .toList();
+    }
+
+    /**
+     * Полный номер карты: отдаётся только владельцу и только по отдельному запросу при показе на экране.
+     * Чужая карта — AccessDeniedException (403), несуществующая — 404.
+     */
+    @Transactional(readOnly = true)
+    public String fullNumber(Long userId, Long cardId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Карта не найдена"));
+        if (!card.getAccount().getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("Эта карта вам не принадлежит");
+        }
+        return card.getNumber();
     }
 
     @Transactional
