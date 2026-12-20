@@ -25,6 +25,9 @@ public class UserService {
     }
 
     public UserResponse register(RegisterRequest request) {
+        if (!request.password().equals(request.confirmPassword())) {
+            throw new IllegalArgumentException("Пароли не совпадают");
+        }
         String email = request.email().trim().toLowerCase();
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("This email is already registered");

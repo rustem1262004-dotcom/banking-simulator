@@ -30,7 +30,7 @@ class AdminAccessTest extends BankingTestBase {
 
     private void register(String email) throws Exception {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"Passw0rd!x\",\"fullName\":\"Тест\"}")).andExpect(status().is2xxSuccessful());
+                .content("{\"email\":\"" + email + "\",\"password\":\"Passw0rd!x\",\"confirmPassword\":\"Passw0rd!x\",\"fullName\":\"Тест\"}")).andExpect(status().is2xxSuccessful());
     }
 
     @Test

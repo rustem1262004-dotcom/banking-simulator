@@ -89,12 +89,15 @@ function applyLoginLang() {
   setText('reg-name-label', t('login.regNameLabel'));
   setText('reg-user-label', t('login.regUserLabel'));
   setText('reg-pass-label', t('login.regPassLabel'));
+  setText('reg-confirm-label', t('login.regConfirmLabel'));
   setText('auth-shield-note', t('login.shieldNote'));
 
   const nameInput = document.getElementById('reg-fullname');
   if (nameInput) nameInput.placeholder = t('login.regNamePlaceholder');
   const passInput = document.getElementById('reg-password');
   if (passInput) passInput.placeholder = t('login.regPassPlaceholder');
+  const confirmInput = document.getElementById('reg-password-confirm');
+  if (confirmInput) confirmInput.placeholder = t('login.regConfirmPlaceholder');
 
   setText('login-footer-addr', `ORDA Bank · ${t('footer.address').replace(' →', '')}`);
 
@@ -202,13 +205,19 @@ registerForm?.addEventListener('submit', async (e) => {
   const fullName = document.getElementById('reg-fullname').value.trim();
   const email = document.getElementById('reg-username').value.trim();
   const password = document.getElementById('reg-password').value;
+  const confirmPassword = document.getElementById('reg-password-confirm').value;
 
   errorBox.innerHTML = '';
+  if (password !== confirmPassword) {
+    errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(t('login.regPasswordMismatch'))}</div>`;
+    document.getElementById('reg-password-confirm').focus();
+    return; // форма не отправляется
+  }
   regSubmitBtn.disabled = true;
   regSubmitBtn.textContent = t('login.regSubmittingBtn');
 
   try {
-    await registerSession({ fullName, email, password });
+    await registerSession({ fullName, email, password, confirmPassword });
     window.location.href = '/index.html';
   } catch (err) {
     errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(err.message || 'Error')}</div>`;
