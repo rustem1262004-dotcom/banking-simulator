@@ -96,7 +96,7 @@ async function init() {
 function renderLoading() {
   renderShell({
     activeNavId: 'payments',
-    user: { fullName: '...', initials: 'Р' },
+    user: { fullName: '...', initials: '·' },
     onLanguageChange: () => renderPage(),
   });
 
@@ -132,6 +132,7 @@ function renderErrorState() {
 
 function applyStaticTranslations() {
   document.title = t('payments.pageTitle');
+  document.getElementById('pay-back-btn')?.setAttribute('aria-label', t('ui.back'));
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     el.textContent = t(key);
@@ -507,7 +508,7 @@ function renderForm() {
       <div class="orda-field">
         <label class="orda-label" for="pay-requisite-input">
           <span>${escapeHtml(t('payments.requisiteLabel'))}</span>
-          <span class="orda-label-hint">${escapeHtml(provider?.hint || '')}</span>
+          <span class="orda-label-hint">${escapeHtml(translateDynamic(provider?.hint || ''))}</span>
         </label>
         <input
           type="text"

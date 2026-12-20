@@ -42,7 +42,7 @@ function initDrafts() {
 function renderLoading() {
   renderShell({
     activeNavId: 'limits',
-    user: { fullName: '...', initials: 'Р' },
+    user: { fullName: '...', initials: '·' },
     onLanguageChange: renderPage,
   });
   if (!rootEl) return;

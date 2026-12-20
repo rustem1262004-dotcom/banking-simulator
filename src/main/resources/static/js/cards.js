@@ -79,7 +79,7 @@ async function init() {
 }
 
 function renderLoading() {
-  renderShell({ activeNavId: 'cards', user: { fullName: '...', initials: 'Р' }, onLanguageChange: renderPage });
+  renderShell({ activeNavId: 'cards', user: { fullName: '...', initials: '·' }, onLanguageChange: renderPage });
   document.getElementById('cards-content-root').innerHTML = `
     <div class="orda-grid-2">
       <div class="orda-skeleton" style="height:240px; border-radius:20px;"></div>
@@ -251,7 +251,7 @@ function renderPage() {
           </div>
           <div class="orda-vcard-foot">
             <div>
-              <div style="font-size:12px; font-weight:700;">${escapeHtml(card?.holderName || 'РУСТЕМ А.')}</div>
+              <div style="font-size:12px; font-weight:700;">${escapeHtml(card?.holderName || t('ui.clientFallback'))}</div>
               <div style="font-size:11.5px; opacity:0.88;">${escapeHtml(card?.expiry || '12/30')}</div>
             </div>
             <span class="orda-vcard-visa">VISA</span>
@@ -372,7 +372,7 @@ function bindEvents(selectedAcc, card) {
       docCode: `REQ-${String(selectedAcc?.accountNumber || 'ORDA').slice(-6)}`,
       fileName: `ORDA_Requisites_${String(selectedAcc?.accountNumber || 'account').slice(-6)}`,
       metaPairs: [
-        [t('home.reqOwner'), card?.holderName || state.user?.fullName || 'РУСТЕМ А.'],
+        [t('home.reqOwner'), card?.holderName || state.user?.fullName || t('ui.clientFallback')],
         [t('common.account'), `${selectedAcc?.accountNumber || '—'} (${selectedAcc?.currency || 'KZT'})`],
         ['IBAN', card?.iban || '—'],
         [t('home.reqBik'), card?.bik || 'ORDKAZ22'],

@@ -103,7 +103,7 @@ function renderPage() {
         </div>
 
         <div class="orda-gold-callout" style="margin:18px 0;">
-          Все балансы, переводы, карты и цели хранятся на сервере в базе данных MySQL и привязаны к вашему аккаунту.
+          ${escapeHtml(t('ui.dataStoredNote'))}
         </div>
       </section>
     </div>

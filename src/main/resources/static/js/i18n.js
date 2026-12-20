@@ -1,4 +1,7 @@
 // Полная триязычная локализация ORDA Digital (ru, kk, en)
+import { translateServerMessage, translateCategoryName, translateGeneratedText } from './server-messages.js';
+import { EXTRA, PHRASES } from './i18n-extra.js';
+
 const DICTIONARY = {
   ru: {
     brandSub: 'Образовательный цифровой банк',
@@ -1576,7 +1579,7 @@ const DICTIONARY = {
       methods: {
         own: { title: 'Шоттарым арасында', desc: 'Өз шоттарыңыз бен карталарыңыз', fee: 'Комиссиясыз' },
         client: { title: 'ORDA клиентіне', desc: 'Телефон немесе карта нөмірімен', fee: 'Комиссиясыз' },
-        'other-bank': { title: 'Басқа ҚР банкіне', desc: 'Kaspi, Halyk, BCC, Forte', fee: '0,5% · мин. 100 ₸' },
+        'other-bank': { title: 'Басқа ҚР банкіне', desc: 'Kaspi, Halyk, BCC, Forte', fee: '0,5% · кемі 100 ₸' },
         iban: { title: 'Деректеме / IBAN арқылы', desc: 'ҚР банкіне шот бойынша', fee: 'Комиссиясыз' },
         international: { title: 'Халықаралық', desc: 'SWIFT және шетелдік карталар', fee: '1,2% бастап · 1 500 ₸' },
       },
@@ -3847,6 +3850,12 @@ const DYNAMIC_PHRASES = {
   'Новый счёт EUR': { kk: 'Жаңа EUR шоты', en: 'New EUR Account' },
 };
 
+// Подмешиваем дополнительные строки интерфейса и фразы справочников
+for (const lang of Object.keys(EXTRA)) Object.assign(DICTIONARY[lang], EXTRA[lang]);
+for (const [ru, tr] of Object.entries(PHRASES)) {
+  if (!DYNAMIC_PHRASES[ru]) DYNAMIC_PHRASES[ru] = tr;
+}
+
 export function getLang() {
   const saved = localStorage.getItem('orda_lang');
   return saved && DICTIONARY[saved] ? saved : 'ru';
@@ -3885,10 +3894,18 @@ export function translateDynamic(str) {
   const lang = getLang();
   if (str === null || str === undefined) return '';
   const raw = String(str);
-  if (!raw || lang === 'ru') return raw;
+  if (!raw) return raw;
+
+  // Названия категорий из базы (Food, Transport, Еда…) — на языке интерфейса, в том числе по-русски
+  const category = translateCategoryName(raw, lang);
+  if (category !== null) return category;
+  if (lang === 'ru') return translateGeneratedText(raw, 'ru', translateDynamic) ?? raw;
 
   const exact = DYNAMIC_PHRASES[raw];
   if (exact && exact[lang]) return exact[lang];
+
+  const generated = translateGeneratedText(raw, lang, translateDynamic);
+  if (generated !== null) return generated;
 
   // Паттерны для составных динамических строк (счета, транзакции, кредиты, инвестиции)
   if (raw.startsWith('Счёт ')) {
@@ -3938,3 +3955,13 @@ export function translateDynamic(str) {
   return raw;
 }
 
+
+// Сообщение об ошибке (серверное или клиентское) на выбранном языке
+export function translateError(message) {
+  return translateServerMessage(message, getLang());
+}
+
+export function translateCategory(name) {
+  const hit = translateCategoryName(name, getLang());
+  return hit !== null ? hit : translateDynamic(name);
+}

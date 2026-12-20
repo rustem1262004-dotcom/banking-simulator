@@ -508,7 +508,7 @@ function renderExchangeTab() {
         </a>
         <div>
           <h1 class="orda-page-title">${escapeHtml(t('invest.exchangeTitle'))}</h1>
-          <p class="orda-page-subtitle" id="fx-sync-subtitle">${escapeHtml(t('invest.exchangeSub'))}${inv.rates?.sourceLabel ? ` · ${escapeHtml(inv.rates.sourceLabel)}` : ''}${inv.rates?.lastSyncedAt ? ` (${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))})` : ''}</p>
+          <p class="orda-page-subtitle" id="fx-sync-subtitle">${escapeHtml(t('invest.exchangeSub'))}${inv.rates?.sourceLabel ? ` · ${escapeHtml(translateDynamic(inv.rates.sourceLabel))}` : ''}${inv.rates?.lastSyncedAt ? ` (${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))})` : ''}</p>
         </div>
       </div>
       <button type="button" class="orda-btn-secondary" id="inv-refresh-now">${escapeHtml(t('invest.refreshNow'))}</button>
@@ -524,7 +524,7 @@ function renderExchangeTab() {
           <span id="fx-usd-delta" class="orda-pill ${usdUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${usdUp ? '+' : ''}${r.USD_DELTA.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-usd-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.USD_KZT ? `НБ РК: ${Number(r.nbkRates.USD_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-usd-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.USD_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.USD_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
 
@@ -535,7 +535,7 @@ function renderExchangeTab() {
           <span id="fx-eur-delta" class="orda-pill ${eurUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${eurUp ? '+' : ''}${r.EUR_DELTA.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-eur-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.EUR_KZT ? `НБ РК: ${Number(r.nbkRates.EUR_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-eur-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.EUR_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.EUR_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
 
@@ -546,7 +546,7 @@ function renderExchangeTab() {
           <span id="fx-rub-delta" class="orda-pill ${rubUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${rubUp ? '+' : ''}${rubDelta.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-rub-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.RUB_KZT ? `НБ РК: ${Number(r.nbkRates.RUB_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-rub-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.RUB_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.RUB_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
     </div>
@@ -942,7 +942,7 @@ function updateLiveQuotesDom() {
     syncMeta.textContent = `${t('invest.quotesTickerMeta')}${inv.rates?.lastSyncedAt ? ` · ${formatSyncTime(inv.rates.lastSyncedAt)}` : ''} · ${t('invest.openChartHint')}`;
   }
   if (fxSub) {
-    fxSub.textContent = `${t('invest.exchangeSub')}${inv.rates?.sourceLabel ? ` · ${inv.rates.sourceLabel}` : ''}${inv.rates?.lastSyncedAt ? ` (${formatSyncTime(inv.rates.lastSyncedAt)})` : ''}`;
+    fxSub.textContent = `${t('invest.exchangeSub')}${inv.rates?.sourceLabel ? ` · ${translateDynamic(inv.rates.sourceLabel)}` : ''}${inv.rates?.lastSyncedAt ? ` (${formatSyncTime(inv.rates.lastSyncedAt)})` : ''}`;
   }
   if (eurUsdPill && inv.rates?.EUR_USD) {
     eurUsdPill.textContent = `1 EUR = ${Number(inv.rates.EUR_USD).toFixed(4)} USD`;
@@ -954,7 +954,7 @@ function updateLiveQuotesDom() {
     usdDelta.textContent = `${up ? '+' : ''}${inv.rates.USD_DELTA.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (usdNbk) {
-    usdNbk.textContent = inv.rates?.nbkRates?.USD_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.USD_KZT).toFixed(2)} ₸` : '';
+    usdNbk.textContent = inv.rates?.nbkRates?.USD_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.USD_KZT).toFixed(2)} ₸` : '';
   }
   if (eurRate) eurRate.textContent = `1 EUR = ${inv.rates.EUR_KZT.toFixed(2)} KZT`;
   if (eurDelta) {
@@ -963,7 +963,7 @@ function updateLiveQuotesDom() {
     eurDelta.textContent = `${up ? '+' : ''}${inv.rates.EUR_DELTA.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (eurNbk) {
-    eurNbk.textContent = inv.rates?.nbkRates?.EUR_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.EUR_KZT).toFixed(2)} ₸` : '';
+    eurNbk.textContent = inv.rates?.nbkRates?.EUR_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.EUR_KZT).toFixed(2)} ₸` : '';
   }
   if (rubRate && inv.rates.RUB_KZT) rubRate.textContent = `1 RUB = ${Number(inv.rates.RUB_KZT).toFixed(2)} KZT`;
   if (rubDelta && inv.rates.RUB_DELTA !== undefined) {
@@ -973,7 +973,7 @@ function updateLiveQuotesDom() {
     rubDelta.textContent = `${up ? '+' : ''}${d.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (rubNbk) {
-    rubNbk.textContent = inv.rates?.nbkRates?.RUB_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.RUB_KZT).toFixed(2)} ₸` : '';
+    rubNbk.textContent = inv.rates?.nbkRates?.RUB_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.RUB_KZT).toFixed(2)} ₸` : '';
   }
 
   // Пересчёт онлайн-конвертера валют и графика 7д при изменении курса

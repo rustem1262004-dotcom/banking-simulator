@@ -1,7 +1,7 @@
 // Общий каркас ORDA Digital: точный логотип-книга, шёлковые золотые волны с кантом,
 // Halyk-стиль мега-меню разделов, переключатель фона (default/light/dark),
 // живые уведомления (со сбросом красной точки при открытии) и глобальный ORDA AI ассистент.
-import { getLang, setLang, t, translateDynamic } from './i18n.js';
+import { getLang, setLang, t, translateDynamic, translateError } from './i18n.js';
 import {
   logoutSession,
   getNotifications,
@@ -115,10 +115,10 @@ function renderNotificationRows(notifs) {
             : formatMoney(n.amount, n.currency || '₸')
           : '';
       const localizedAccount = translateDynamic(n.account || '');
-      const title = n.titleKey ? t(n.titleKey, { amount: formattedAmt }) : n.titleText || '';
+      const title = n.titleKey ? t(n.titleKey, { amount: formattedAmt }) : translateDynamic(n.titleText || '');
       const message = n.msgKey
         ? t(n.msgKey, { amount: formattedAmt, account: localizedAccount })
-        : n.msgText || '';
+        : translateDynamic(n.msgText || '');
       const dotColor =
         n.type === 'WARN'
           ? '#DC2626'
@@ -467,7 +467,7 @@ function mountOrdaAiAssistant() {
         const replyText = typeof res === 'string' ? res : res?.reply || finalReply;
         const last = window.__ordaAiState.messages[window.__ordaAiState.messages.length - 1];
         if (last && last.role === 'ai') {
-          last.text = replyText || 'Не удалось получить ответ. Попробуйте ещё раз.';
+          last.text = replyText || translateError('Не удалось получить ответ. Попробуйте ещё раз.');
           last.streaming = false;
         }
       } catch (err) {
@@ -617,48 +617,36 @@ export function renderShell({
     }
 
     sidebarEl.innerHTML = `
-      <svg class="orda-sidebar-wave-mid" viewBox="0 0 234 150" fill="none" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="orda-sidebar-wave-mid" viewBox="0 0 234 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
-          <filter id="ordaSilkSoftTop" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="2.2"/>
-          </filter>
-          <linearGradient id="ordaSilkGoldRimTop" x1="18" y1="110" x2="234" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0C1C4F" stop-opacity="0"/>
-            <stop offset="28%" stop-color="#6B6462" stop-opacity="0.48"/>
-            <stop offset="68%" stop-color="#B8955F" stop-opacity="0.72"/>
-            <stop offset="100%" stop-color="#D3AC6E" stop-opacity="0.82"/>
+          <linearGradient id="ordaWaveTopFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--wave-fill-a)"/>
+            <stop offset="1" style="stop-color:var(--wave-fill-b)"/>
           </linearGradient>
-          <linearGradient id="ordaSilkGoldFoldTop" x1="20" y1="138" x2="234" y2="54" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0A1A4B" stop-opacity="0"/>
-            <stop offset="45%" stop-color="#2E3F75" stop-opacity="0.78"/>
-            <stop offset="85%" stop-color="#192D6D" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="#0D1F5A" stop-opacity="1"/>
+          <linearGradient id="ordaWaveTopRim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" style="stop-color:var(--wave-rim-a)"/>
+            <stop offset="1" style="stop-color:var(--wave-rim-b)"/>
           </linearGradient>
         </defs>
-        <path d="M-8 112 C48 104, 118 42, 238 14 L238 150 L-8 150 Z" fill="url(#ordaSilkGoldRimTop)" filter="url(#ordaSilkSoftTop)"/>
-        <path d="M-8 134 C68 112, 134 86, 238 56 L238 150 L-8 150 Z" fill="url(#ordaSilkGoldFoldTop)"/>
+        <path d="M0 66 C64 62 146 34 234 10 L234 80 L0 80 Z" fill="url(#ordaWaveTopFill)"/>
+        <path d="M0 66 C64 62 146 34 234 10" fill="none" stroke="url(#ordaWaveTopRim)" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path d="M0 74 C70 70 150 48 234 26" fill="none" stroke="url(#ordaWaveTopRim)" stroke-width="1" opacity=".5" vector-effect="non-scaling-stroke"/>
       </svg>
 
-      <svg class="orda-sidebar-wave-bottom" viewBox="0 0 234 150" fill="none" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="orda-sidebar-wave-bottom" viewBox="0 0 234 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
-          <filter id="ordaSilkSoftBot" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="2.5"/>
-          </filter>
-          <linearGradient id="ordaSilkGoldRimBot" x1="8" y1="142" x2="210" y2="48" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#EAD09A" stop-opacity="0.86"/>
-            <stop offset="42%" stop-color="#B99660" stop-opacity="0.76"/>
-            <stop offset="76%" stop-color="#3C4E86" stop-opacity="0.52"/>
-            <stop offset="100%" stop-color="#132B73" stop-opacity="0"/>
+          <linearGradient id="ordaWaveBotFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--wave-fill-b)"/>
+            <stop offset="1" style="stop-color:var(--wave-fill-a)"/>
           </linearGradient>
-          <linearGradient id="ordaSilkDeepBot" x1="18" y1="150" x2="234" y2="70" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#9A8579" stop-opacity="0.82"/>
-            <stop offset="35%" stop-color="#304178" stop-opacity="0.88"/>
-            <stop offset="75%" stop-color="#0F2360" stop-opacity="0.96"/>
-            <stop offset="100%" stop-color="#0B1B4B" stop-opacity="1"/>
+          <linearGradient id="ordaWaveBotRim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" style="stop-color:var(--wave-rim-b)"/>
+            <stop offset="1" style="stop-color:var(--wave-rim-a)"/>
           </linearGradient>
         </defs>
-        <path d="M-12 138 C62 84, 154 44, 244 26 L244 152 L-12 152 Z" fill="url(#ordaSilkGoldRimBot)" filter="url(#ordaSilkSoftBot)"/>
-        <path d="M-12 150 C74 102, 160 72, 244 58 L244 152 L-12 152 Z" fill="url(#ordaSilkDeepBot)"/>
+        <path d="M0 40 C70 70 160 52 234 12 L234 110 L0 110 Z" fill="url(#ordaWaveBotFill)"/>
+        <path d="M0 40 C70 70 160 52 234 12" fill="none" stroke="url(#ordaWaveBotRim)" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <path d="M0 62 C80 90 170 74 234 36" fill="none" stroke="url(#ordaWaveBotRim)" stroke-width="1" opacity=".5" vector-effect="non-scaling-stroke"/>
       </svg>
 
       <div class="orda-brand">
@@ -702,7 +690,7 @@ export function renderShell({
   }
 
   if (topbarEl) {
-    const firstName = user?.firstName || (user?.fullName || 'Рүстем').split(' ')[0];
+    const firstName = user?.firstName || (user?.fullName || '').split(' ')[0];
     topbarEl.innerHTML = `
       <div class="orda-topbar-inner">
         <div style="flex-shrink:0;">
@@ -767,7 +755,7 @@ export function renderShell({
 
           <div class="orda-dropdown-wrap">
             <button type="button" class="orda-profile-btn" id="orda-profile-btn">
-              <span class="orda-avatar">${escapeHtml(user?.initials || 'Р')}</span>
+              <span class="orda-avatar">${escapeHtml(user?.initials || '·')}</span>
               <span class="orda-profile-name">${escapeHtml(user?.fullName || '')}</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M6 9l6 6 6-6"/>
@@ -780,7 +768,7 @@ export function renderShell({
                   <div class="orda-dropdown-hero-name">${escapeHtml(user?.fullName || '')}</div>
                   <div class="orda-dropdown-hero-badge">${escapeHtml(isAdminUser ? t('menu.adminBadge') : t('menu.studentBadge'))}</div>
                 </div>
-                <span class="orda-avatar" style="background:rgba(232,176,74,0.22);color:#F7D382;">${escapeHtml(user?.initials || 'Р')}</span>
+                <span class="orda-avatar" style="background:rgba(232,176,74,0.22);color:#F7D382;">${escapeHtml(user?.initials || '·')}</span>
               </div>
 
               <div class="orda-dropdown-search-wrap">
@@ -989,21 +977,21 @@ function getStaticSearchSections(isAdminUser) {
   let list = [
     { group: 'sections', icon: '⌂', title: t('nav.home'), sub: t('greetingSub'), href: '/index.html', kw: 'главная басты home dashboard баланс обзор main' },
     { group: 'sections', icon: '▤', title: t('nav.cards'), sub: `${t('home.requisites')}, ${t('home.limits')}, PIN`, href: '/cards.html', kw: 'карты карта счета счет реквизиты iban visa заморозить пополнение снятие картылар cards account' },
-    { group: 'sections', icon: '⇄', title: t('nav.transfers'), sub: 'ORDA, Kaspi, Halyk, SWIFT, Visa Direct', href: '/transfers.html', kw: 'переводы перевод аударымдар аударым transfers swift visa international международные комиссия телефон' },
-    { group: 'sections', icon: '🌍', title: t('transfers.methods.international.title'), sub: 'SWIFT · Visa Direct · KZ → TR / AE / US / DE', href: '/transfers.html?method=international', kw: 'международный перевод swift bic страна отправки назначения халықаралық international зарубеж' },
-    { group: 'sections', icon: '🧾', title: t('nav.payments'), sub: 'Beeline, Activ, Onay, коммуналка, госуслуги', href: '/payments.html', kw: 'платежи платеж оплата төлемдер төлем payments услуги мобильная связь интернет коммунальные' },
-    { group: 'sections', icon: '◎', title: t('menu.budgets'), sub: 'Лимиты по категориям и расходам', href: '/limits.html', kw: 'лимиты лимит бюджеты бюджет расходы контроль limits budgets' },
-    { group: 'sections', icon: '◔', title: t('menu.analytics'), sub: 'Графики расходов и доходов', href: '/analytics.html', kw: 'аналитика графики диаграмма статистика расходы analytics' },
-    { group: 'sections', icon: '⏱', title: t('menu.history'), sub: 'CSV, PDF, Печать выписок', href: '/history.html', kw: 'история выписка транзакции операции чек pdf печать тарих history' },
-    { group: 'sections', icon: '◈', title: t('nav.credits'), sub: 'Кредитные программы и калькулятор', href: '/credits.html', kw: 'кредиты кредит несиелер несие рассрочка заем калькулятор ипотека автокредит credits loan' },
-    { group: 'sections', icon: '⬡', title: t('nav.savings'), sub: 'Вклады, депозиты и финансовые цели', href: '/savings.html', kw: 'накопления накопление жинақтар депозиты депозит вклады вклад цели цель копилка savings deposit' },
-    { group: 'sections', icon: '🎓', title: t('nav.education'), sub: 'Контракты вузов и оплата обучения', href: '/education.html', kw: 'обучение оқу университет контракт стипендия есенов yessenov education учеба' },
-    { group: 'sections', icon: '★', title: t('nav.bonuses'), sub: 'Кешбэк категории и начисления', href: '/bonuses.html', kw: 'бонусы бонус кешбэк кэшбэк cashback подарки акции bonuses' },
+    { group: 'sections', icon: '⇄', title: t('nav.transfers'), sub: t('ui.searchSub.transfers'), href: '/transfers.html', kw: 'переводы перевод аударымдар аударым transfers swift visa international международные комиссия телефон' },
+    { group: 'sections', icon: '🌍', title: t('transfers.methods.international.title'), sub: t('ui.searchSub.international'), href: '/transfers.html?method=international', kw: 'международный перевод swift bic страна отправки назначения халықаралық international зарубеж' },
+    { group: 'sections', icon: '🧾', title: t('nav.payments'), sub: t('ui.searchSub.payments'), href: '/payments.html', kw: 'платежи платеж оплата төлемдер төлем payments услуги мобильная связь интернет коммунальные' },
+    { group: 'sections', icon: '◎', title: t('menu.budgets'), sub: t('ui.searchSub.budgets'), href: '/limits.html', kw: 'лимиты лимит бюджеты бюджет расходы контроль limits budgets' },
+    { group: 'sections', icon: '◔', title: t('menu.analytics'), sub: t('ui.searchSub.analytics'), href: '/analytics.html', kw: 'аналитика графики диаграмма статистика расходы analytics' },
+    { group: 'sections', icon: '⏱', title: t('menu.history'), sub: t('ui.searchSub.history'), href: '/history.html', kw: 'история выписка транзакции операции чек pdf печать тарих history' },
+    { group: 'sections', icon: '◈', title: t('nav.credits'), sub: t('ui.searchSub.credits'), href: '/credits.html', kw: 'кредиты кредит несиелер несие рассрочка заем калькулятор ипотека автокредит credits loan' },
+    { group: 'sections', icon: '⬡', title: t('nav.savings'), sub: t('ui.searchSub.savings'), href: '/savings.html', kw: 'накопления накопление жинақтар депозиты депозит вклады вклад цели цель копилка savings deposit' },
+    { group: 'sections', icon: '🎓', title: t('nav.education'), sub: t('ui.searchSub.education'), href: '/education.html', kw: 'обучение оқу университет контракт стипендия есенов yessenov education учеба' },
+    { group: 'sections', icon: '★', title: t('nav.bonuses'), sub: t('ui.searchSub.bonuses'), href: '/bonuses.html', kw: 'бонусы бонус кешбэк кэшбэк cashback подарки акции bonuses' },
     { group: 'sections', icon: '↗', title: t('nav.stocks'), sub: 'AAPL, TSLA, NVDA, KSPI, MSFT, GOOGL', href: '/invest.html', kw: 'биржа акции акция инвестиции портфель купить продать stocks invest market' },
-    { group: 'sections', icon: '¤', title: t('nav.exchange'), sub: 'USD, EUR, RUB ↔ KZT в реальном времени', href: '/invest.html?tab=exchange', kw: 'обмен валют курсы валют курс валюта доллар евро рубль тенге fx exchange rates' },
-    { group: 'sections', icon: '?', title: t('nav.support'), sub: 'Чат, карта отделения, FAQ', href: '/support.html', kw: 'поддержка қолдау контакты отделение карта google maps актау помощь support' },
-    { group: 'sections', icon: '⚙', title: t('nav.settings'), sub: 'Язык, тема, безопасность PIN / 2FA', href: '/settings.html', kw: 'настройки настройка баптаулар профиль язык тема пароль безопасность pin 2fa settings' },
-    { group: 'sections', icon: '✦', title: t('search.openAi'), sub: 'AI-помощник по финансам и банку', action: 'ai', kw: 'ии ai ассистент помощник orda ai чат bot' },
+    { group: 'sections', icon: '¤', title: t('nav.exchange'), sub: t('ui.searchSub.exchange'), href: '/invest.html?tab=exchange', kw: 'обмен валют курсы валют курс валюта доллар евро рубль тенге fx exchange rates' },
+    { group: 'sections', icon: '?', title: t('nav.support'), sub: t('ui.searchSub.support'), href: '/support.html', kw: 'поддержка қолдау контакты отделение карта google maps актау помощь support' },
+    { group: 'sections', icon: '⚙', title: t('nav.settings'), sub: t('ui.searchSub.settings'), href: '/settings.html', kw: 'настройки настройка баптаулар профиль язык тема пароль безопасность pin 2fa settings' },
+    { group: 'sections', icon: '✦', title: t('search.openAi'), sub: t('ui.searchSub.ai'), action: 'ai', kw: 'ии ai ассистент помощник orda ai чат bot' },
   ];
 
   if (isAdminUser) {
@@ -1011,7 +999,7 @@ function getStaticSearchSections(isAdminUser) {
       group: 'sections',
       icon: '🛡',
       title: t('menu.adminCabinet'),
-      sub: 'ORDA Shield · Контроль банка',
+      sub: t('ui.searchSub.admin'),
       href: '/admin.html',
       kw: 'админ администратор защита shield аудит admin security',
     });
@@ -1095,9 +1083,9 @@ async function buildDynamicSearchItems() {
     }
     if (invest?.rates) {
       [
-        { code: 'USD', name: 'Доллар США / KZT', val: invest.rates.USD_KZT, sym: '$' },
-        { code: 'EUR', name: 'Евро / KZT', val: invest.rates.EUR_KZT, sym: '€' },
-        { code: 'RUB', name: 'Российский рубль / KZT', val: invest.rates.RUB_KZT, sym: '₽' },
+        { code: 'USD', name: t('ui.fx.USD'), val: invest.rates.USD_KZT, sym: '$' },
+        { code: 'EUR', name: t('ui.fx.EUR'), val: invest.rates.EUR_KZT, sym: '€' },
+        { code: 'RUB', name: t('ui.fx.RUB'), val: invest.rates.RUB_KZT, sym: '₽' },
       ].forEach((fx) => {
         if (!fx.val) return;
         items.push({
@@ -1118,7 +1106,7 @@ async function buildDynamicSearchItems() {
       items.push({
         group: 'products',
         icon: '⬡',
-        title: translateDynamic(s.name || s.title || 'Депозит'),
+        title: translateDynamic(s.name || s.title || t('ui.deposit')),
         sub: `${s.annualRate || s.rate ? `${s.annualRate || s.rate}% · ` : ''}${t('nav.savings')}`,
         meta: formatMoney(s.balance || 0),
         href: '/savings.html',
@@ -1130,7 +1118,7 @@ async function buildDynamicSearchItems() {
       items.push({
         group: 'products',
         icon: '◎',
-        title: translateDynamic(g.title || 'Цель'),
+        title: translateDynamic(g.title || t('ui.goal')),
         sub: `${t('nav.savings')} · ${formatMoney(g.currentAmount || 0)} / ${formatMoney(g.targetAmount || 0)}`,
         href: '/savings.html',
         kw: `${g.title || ''} ${g.category || ''} цель копилка`,
@@ -1141,8 +1129,8 @@ async function buildDynamicSearchItems() {
       items.push({
         group: 'products',
         icon: '%',
-        title: translateDynamic(d.name || d.title || 'Вклад'),
-        sub: `${d.annualRate || d.rate || ''}% · ${d.defaultMonths || d.termMonths || 12} мес.`,
+        title: translateDynamic(d.name || d.title || t('ui.depositProduct')),
+        sub: `${d.annualRate || d.rate || ''}% · ${d.defaultMonths || d.termMonths || 12} ${t('ui.monthsShort')}`,
         href: '/savings.html',
         kw: `${d.name || ''} ${d.title || ''} ${d.shortDesc || ''} депозит вклад`,
       });
@@ -1161,7 +1149,7 @@ async function buildDynamicSearchItems() {
       items.push({
         group: 'products',
         icon: '◈',
-        title: translateDynamic(c.name || c.title || 'Кредит'),
+        title: translateDynamic(c.name || c.title || t('ui.loan')),
         sub: `${c.rate || ''}% · ${t('nav.credits')}`,
         href: '/credits.html',
         kw: `${c.name || ''} ${c.title || ''} кредит ипотека автокредит рассрочка заем`,
@@ -1175,7 +1163,7 @@ async function buildDynamicSearchItems() {
       items.push({
         group: 'products',
         icon: '🎓',
-        title: translateDynamic(e.institution || e.university || e.title || 'Обучение'),
+        title: translateDynamic(e.institution || e.university || e.title || t('ui.study')),
         sub: `${e.studentName || ''} · ${e.contractNumber || ''}`,
         meta: formatMoney(remain),
         href: '/education.html',
@@ -1229,7 +1217,7 @@ async function buildDynamicSearchItems() {
         group: 'products',
         icon: '★',
         title: translateDynamic(b.name || b.title || ''),
-        sub: `${b.rate || b.percent || 0}% кешбэк · ${t('nav.bonuses')}`,
+        sub: `${b.rate || b.percent || 0}% ${t('ui.cashbackWord')} · ${t('nav.bonuses')}`,
         href: '/bonuses.html',
         kw: `${b.name || ''} ${b.title || ''} бонус кешбэк кэшбэк`,
       });

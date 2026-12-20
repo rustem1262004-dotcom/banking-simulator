@@ -337,7 +337,7 @@ function renderPage() {
                     <th>${escapeHtml(t('credits.colMonthly'))}</th>
                     <th>${escapeHtml(t('credits.colRemaining'))}</th>
                     <th>${escapeHtml(t('common.status'))}</th>
-                    <th>Платёж</th>
+                    <th>${escapeHtml(t('ui.payment'))}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -351,10 +351,10 @@ function renderPage() {
                           <td class="tabular">${c.monthsPaid} / ${c.monthsTotal} ${escapeHtml(t('credits.monthsShort'))}</td>
                           <td class="tabular"><strong>${formatMoney(c.monthlyPayment)}</strong></td>
                           <td class="tabular"><strong>${formatMoney(c.remainingDebt)}</strong></td>
-                          <td><span class="orda-pill ${c.status === 'PAID' ? 'orda-pill--blue' : 'orda-pill--success'}">${escapeHtml(c.status === 'PAID' ? 'Погашен' : t('common.active'))}</span></td>
+                          <td><span class="orda-pill ${c.status === 'PAID' ? 'orda-pill--blue' : 'orda-pill--success'}">${escapeHtml(c.status === 'PAID' ? t('ui.repaid') : t('common.active'))}</span></td>
                           <td style="white-space:nowrap;">${c.status === 'ACTIVE'
-                            ? `<button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-pay="${c.id}" title="Следующий платёж: ${escapeHtml(c.nextPaymentDate || '')}">Внести платёж</button>
-                               <button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-payoff="${c.id}">Погасить</button>`
+                            ? `<button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-pay="${c.id}" title="${escapeHtml(t('ui.nextPayment'))}: ${escapeHtml(c.nextPaymentDate || '')}">${escapeHtml(t('ui.makePayment'))}</button>
+                               <button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-payoff="${c.id}">${escapeHtml(t('ui.payOff'))}</button>`
                             : ''}</td>
                         </tr>
                       `
@@ -373,7 +373,7 @@ function renderPage() {
 
 async function payOnCredit(creditId, full) {
   if (!state.accountId) {
-    showGlobalNotice('Выберите счёт списания в форме заявки.');
+    showGlobalNotice(t('ui.pickDebitAccount'));
     return;
   }
   try {
@@ -381,7 +381,7 @@ async function payOnCredit(creditId, full) {
     state.accounts = await getAccounts();
     state.activeCredits = await getActiveCredits();
     await refreshNotificationsBadge();
-    showGlobalNotice(credit.status === 'PAID' ? 'Кредит полностью погашен.' : 'Платёж по кредиту внесён.');
+    showGlobalNotice(credit.status === 'PAID' ? t('ui.loanRepaid') : t('ui.loanPaymentDone'));
   } catch (err) {
     showGlobalNotice(err.message || 'Error');
   }

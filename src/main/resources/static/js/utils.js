@@ -20,7 +20,8 @@ export function formatMoney(amount, currencySymbol = '₸', showSign = false) {
   });
 
   const sign = num < 0 ? '− ' : showSign && num > 0 ? '+ ' : '';
-  return `${sign}${formatted} ${currencySymbol}`;
+  const symbol = currencySymbol === 'Б' && localStorage.getItem('orda_lang') === 'en' ? 'B' : currencySymbol;
+  return `${sign}${formatted} ${symbol}`;
 }
 
 export function formatDateTime(isoString) {

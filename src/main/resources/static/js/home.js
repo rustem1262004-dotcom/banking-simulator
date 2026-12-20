@@ -102,7 +102,7 @@ document.addEventListener('visibilitychange', () => {
 function renderLoading() {
   renderShell({
     activeNavId: 'home',
-    user: { fullName: '...', initials: 'Р' },
+    user: { fullName: '...', initials: '·' },
     onLanguageChange: () => renderPage(),
   });
 
@@ -213,7 +213,7 @@ function renderMarketStripHtml() {
       <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
         <div>
           <h2 class="orda-card-title" style="margin-bottom:2px;">${escapeHtml(t('home.fxStripTitle'))}</h2>
-          <div style="font-size:13px; color:var(--orda-text-secondary);">${escapeHtml(t('home.fxStripSub'))}${r.sourceLabel ? ` · ${escapeHtml(r.sourceLabel)}` : ''}${syncClock ? ` (${escapeHtml(syncClock)})` : ''}</div>
+          <div style="font-size:13px; color:var(--orda-text-secondary);">${escapeHtml(t('home.fxStripSub'))}${r.sourceLabel ? ` · ${escapeHtml(translateDynamic(r.sourceLabel))}` : ''}${syncClock ? ` (${escapeHtml(syncClock)})` : ''}</div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <a href="/invest.html?tab=exchange" class="orda-btn-secondary" style="height:38px;">${escapeHtml(t('nav.exchange'))}</a>
@@ -252,7 +252,7 @@ function renderPromosStripHtml() {
       href: '/credits.html?program=student-edu',
       pill: '0·0·12',
       pillClass: 'is-red',
-      bonus: '10% Б',
+      bonus: `10% ${t('ui.bonusSym')}`,
       title: t('home.promo1Title'),
       desc: t('home.promo1Desc'),
       cta: t('home.promo1Cta'),
@@ -260,7 +260,7 @@ function renderPromosStripHtml() {
     },
     {
       href: '/education.html',
-      pill: '5% Б',
+      pill: `5% ${t('ui.bonusSym')}`,
       pillClass: 'is-green',
       bonus: '0 ₸',
       title: t('home.promo2Title'),
@@ -280,9 +280,9 @@ function renderPromosStripHtml() {
     },
     {
       href: '/bonuses.html',
-      pill: '10% Б',
+      pill: `10% ${t('ui.bonusSym')}`,
       pillClass: 'is-green',
-      bonus: '1 Б = 1 ₸',
+      bonus: `1 ${t('ui.bonusSym')} = 1 ₸`,
       title: t('home.promo4Title'),
       desc: t('home.promo4Desc'),
       cta: t('home.promo4Cta'),

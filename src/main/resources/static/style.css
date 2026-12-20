@@ -42,6 +42,12 @@
   --orda-shadow-card: 0 6px 24px rgba(30, 50, 120, 0.07);
   --orda-shadow-dropdown: 0 14px 36px rgba(14, 42, 120, 0.14);
 
+  /* Волны боковой панели */
+  --wave-fill-a: rgba(36, 82, 205, 0.55);
+  --wave-fill-b: rgba(36, 82, 205, 0);
+  --wave-rim-a: rgba(232, 176, 74, 0.15);
+  --wave-rim-b: #E8B04A;
+
   /* Макет */
   --orda-sidebar-w: 234px;
   --orda-transition: 160ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -2749,9 +2755,11 @@ button {
   color: #5A6B96;
 }
 
-[data-theme="light"] .orda-sidebar-wave-mid,
-[data-theme="light"] .orda-sidebar-wave-bottom {
-  opacity: 0.18;
+[data-theme="light"] {
+  --wave-fill-a: rgba(232, 176, 74, 0.38);
+  --wave-fill-b: rgba(232, 176, 74, 0);
+  --wave-rim-a: rgba(232, 176, 74, 0.2);
+  --wave-rim-b: #D99A2B;
 }
 
 [data-theme="light"] .orda-nav-item {
@@ -4357,7 +4365,7 @@ button {
 /* ------------------------------------------------------------------
    Логотип ORDA и боковая панель — как в исходном макете (orda-reference.webp).
    Размеры взяты из прежней версии сайта (панель 198 px) и умножены на 234/198 ≈ 1,18.
-   Волны вырезаны из того же макета: img/orda-art.webp (1600 px → 1891 px).
+   Волны — SVG на CSS-переменных (--wave-*), цвета зависят от темы.
    ------------------------------------------------------------------ */
 .orda-logo-img {
   display: block;
@@ -4382,47 +4390,18 @@ button {
       linear-gradient(180deg, #0a1842 0%, #0b1b49 60%, #0d1f52 100%);
   }
 
-  .orda-sidebar-wave-mid,
-  .orda-sidebar-wave-bottom {
-    display: none;
-  }
-
-  .orda-sidebar::before,
-  .orda-sidebar::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    width: 100%;
+  /* Волны — живая SVG-графика (layout.js), без растровых вырезок и без текста из макета */
+  .orda-sidebar-wave-mid {
+    display: block;
+    top: 146px;
+    height: 80px;
     z-index: 0;
-    pointer-events: none;
-    background: url(/img/orda-art.webp) no-repeat;
-    background-size: 1891px auto;
   }
 
-  /* вырезка без белой рамки планшета из макета: берём чуть уже и растягиваем по ширине панели */
-  .orda-sidebar::before {
-    width: 225.7px;
-    transform-origin: left;
-    scale: 1.037 1;
-    top: 124px;
-    height: 86px;
-    background-position: -29.5px -179.6px;
-    -webkit-mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
-    mask: linear-gradient(transparent, #000 35%, #000 82%, transparent);
-  }
-
-  .orda-sidebar::after {
-    width: 223.4px;
-    transform-origin: left;
-    scale: 1.048 1;
-    bottom: 0;
-    height: 90px;
-    background-position: -33px -818px;
-    /* верх плавно проявляется, а белый скруглённый угол рамки макета в левом нижнем углу скрыт */
-    -webkit-mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 0 100%, transparent 34px, #000 44px);
-    -webkit-mask-composite: source-in;
-    mask: linear-gradient(transparent, #000 45%), radial-gradient(circle at 0 100%, transparent 34px, #000 44px);
-    mask-composite: intersect;
+  .orda-sidebar-wave-bottom {
+    display: block;
+    height: 110px;
+    z-index: 0;
   }
 
   .orda-brand {

@@ -55,7 +55,7 @@ function renderPage() {
       <section class="orda-card">
         <div class="orda-card-head">
           <h2 class="orda-card-title">${escapeHtml(t('bonuses.bonusAccountTitle'))}</h2>
-          <span class="orda-pill orda-pill--gold">1 Б = 1,00 ₸</span>
+          <span class="orda-pill orda-pill--gold">1 ${escapeHtml(t('ui.bonusSym'))} = 1,00 ₸</span>
         </div>
 
         <div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#0B193D 0%,#1B42B0 100%);color:#fff;margin-bottom:18px;">

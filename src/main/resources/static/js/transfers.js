@@ -10,7 +10,7 @@ import {
   syncRealMarketQuotes,
   getSecurityState,
 } from './api.js';
-import { t, translateDynamic } from './i18n.js';
+import { t, translateDynamic, getLang } from './i18n.js';
 import { formatMoney, formatDateTime, escapeHtml, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
 import {
   renderShell,
@@ -35,31 +35,46 @@ const EXTERNAL_BANKS = [
   { id: 'jusan', name: 'Jusan Bank' },
 ];
 
+// Название страны берётся из Intl.DisplayNames на языке интерфейса (рус/қаз/eng)
+function regionName(code) {
+  try {
+    return new Intl.DisplayNames([getLang()], { type: 'region' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+const withCountryName = (o) => Object.defineProperty(o, 'name', {
+  get() {
+    return `${regionName(this.code)} (${this.code})`;
+  },
+  enumerable: true,
+});
+
 const INTL_COUNTRIES = [
-  { code: 'KZ', name: 'Казахстан (KZ)', defaultCur: 'USD', sampleSwift: 'ORDKAZ22' },
-  { code: 'RU', name: 'Россия (RU)', defaultCur: 'USD', sampleSwift: 'SABRRUMM' },
-  { code: 'UZ', name: 'Узбекистан (UZ)', defaultCur: 'USD', sampleSwift: 'NBFAUZ2X' },
-  { code: 'KG', name: 'Кыргызстан (KG)', defaultCur: 'USD', sampleSwift: 'DEMIKG22' },
-  { code: 'AZ', name: 'Азербайджан (AZ)', defaultCur: 'USD', sampleSwift: 'IBAZAZ2X' },
-  { code: 'GE', name: 'Грузия (GE)', defaultCur: 'USD', sampleSwift: 'TBCBGE22' },
-  { code: 'TR', name: 'Турция (TR)', defaultCur: 'USD', sampleSwift: 'TCZBTR2A' },
-  { code: 'AE', name: 'ОАЭ (AE)', defaultCur: 'USD', sampleSwift: 'EBILAEAD' },
-  { code: 'US', name: 'США (US)', defaultCur: 'USD', sampleSwift: 'CHASUS33' },
-  { code: 'CA', name: 'Канада (CA)', defaultCur: 'USD', sampleSwift: 'ROYCCAT2' },
-  { code: 'DE', name: 'Германия / SEPA (DE)', defaultCur: 'EUR', sampleSwift: 'DEUTDEFF' },
-  { code: 'GB', name: 'Великобритания (GB)', defaultCur: 'EUR', sampleSwift: 'BARCGB22' },
-  { code: 'FR', name: 'Франция (FR)', defaultCur: 'EUR', sampleSwift: 'BNPAFRPP' },
-  { code: 'IT', name: 'Италия (IT)', defaultCur: 'EUR', sampleSwift: 'UNCRITMM' },
-  { code: 'ES', name: 'Испания (ES)', defaultCur: 'EUR', sampleSwift: 'BSCHESMM' },
-  { code: 'PL', name: 'Польша (PL)', defaultCur: 'EUR', sampleSwift: 'BPKOPLPW' },
-  { code: 'NL', name: 'Нидерланды (NL)', defaultCur: 'EUR', sampleSwift: 'INGBNL2A' },
-  { code: 'CH', name: 'Швейцария (CH)', defaultCur: 'EUR', sampleSwift: 'UBSWCHZH' },
-  { code: 'KR', name: 'Южная Корея (KR)', defaultCur: 'USD', sampleSwift: 'KOEXKRSE' },
-  { code: 'CN', name: 'Китай (CN)', defaultCur: 'USD', sampleSwift: 'BKCHCNBJ' },
-  { code: 'JP', name: 'Япония (JP)', defaultCur: 'USD', sampleSwift: 'BOTKJPJT' },
-  { code: 'IN', name: 'Индия (IN)', defaultCur: 'USD', sampleSwift: 'SBININBB' },
-  { code: 'SG', name: 'Сингапур (SG)', defaultCur: 'USD', sampleSwift: 'DBSSSGSG' },
-];
+  { code: 'KZ', defaultCur: 'USD', sampleSwift: 'ORDKAZ22' },
+  { code: 'RU', defaultCur: 'USD', sampleSwift: 'SABRRUMM' },
+  { code: 'UZ', defaultCur: 'USD', sampleSwift: 'NBFAUZ2X' },
+  { code: 'KG', defaultCur: 'USD', sampleSwift: 'DEMIKG22' },
+  { code: 'AZ', defaultCur: 'USD', sampleSwift: 'IBAZAZ2X' },
+  { code: 'GE', defaultCur: 'USD', sampleSwift: 'TBCBGE22' },
+  { code: 'TR', defaultCur: 'USD', sampleSwift: 'TCZBTR2A' },
+  { code: 'AE', defaultCur: 'USD', sampleSwift: 'EBILAEAD' },
+  { code: 'US', defaultCur: 'USD', sampleSwift: 'CHASUS33' },
+  { code: 'CA', defaultCur: 'USD', sampleSwift: 'ROYCCAT2' },
+  { code: 'DE', defaultCur: 'EUR', sampleSwift: 'DEUTDEFF' },
+  { code: 'GB', defaultCur: 'EUR', sampleSwift: 'BARCGB22' },
+  { code: 'FR', defaultCur: 'EUR', sampleSwift: 'BNPAFRPP' },
+  { code: 'IT', defaultCur: 'EUR', sampleSwift: 'UNCRITMM' },
+  { code: 'ES', defaultCur: 'EUR', sampleSwift: 'BSCHESMM' },
+  { code: 'PL', defaultCur: 'EUR', sampleSwift: 'BPKOPLPW' },
+  { code: 'NL', defaultCur: 'EUR', sampleSwift: 'INGBNL2A' },
+  { code: 'CH', defaultCur: 'EUR', sampleSwift: 'UBSWCHZH' },
+  { code: 'KR', defaultCur: 'USD', sampleSwift: 'KOEXKRSE' },
+  { code: 'CN', defaultCur: 'USD', sampleSwift: 'BKCHCNBJ' },
+  { code: 'JP', defaultCur: 'USD', sampleSwift: 'BOTKJPJT' },
+  { code: 'IN', defaultCur: 'USD', sampleSwift: 'SBININBB' },
+  { code: 'SG', defaultCur: 'USD', sampleSwift: 'DBSSSGSG' },
+].map(withCountryName);
 
 // Справочник стран приходит с сервера (/api/transfers/international/countries); этот список — запасной.
 let INTL_SERVER = false;
@@ -114,9 +129,9 @@ async function init() {
   const serverCountries = await getInternationalCountries().catch(() => []);
   if (serverCountries.length) {
     INTL_COUNTRIES.splice(0, INTL_COUNTRIES.length,
-      { code: 'KZ', name: 'Казахстан (KZ)', defaultCur: 'USD', sampleSwift: 'ORDKAZ22', origin: true },
-      ...serverCountries.map((c) => ({
-        code: c.code, name: `${c.nameRu} (${c.code})`, defaultCur: c.defaultCurrency, sampleSwift: c.sampleSwift,
+      withCountryName({ code: 'KZ', defaultCur: 'USD', sampleSwift: 'ORDKAZ22', origin: true }),
+      ...serverCountries.map((c) => withCountryName({
+        code: c.code, defaultCur: c.defaultCurrency, sampleSwift: c.sampleSwift,
         swiftPercent: c.swiftPercent, visaPercent: c.visaPercent, instant: c.instant, eta: c.eta,
       })));
     INTL_SERVER = true;
@@ -315,7 +330,7 @@ function renderPage() {
         <label class="orda-label">${escapeHtml(t('transfers.bankSelectLabel'))}</label>
         <div class="orda-bank-chips">
           ${EXTERNAL_BANKS.map(
-            (b) => `<button type="button" class="orda-bank-chip ${state.otherBankId === b.id ? 'is-active' : ''}" data-ext-bank="${b.id}">${escapeHtml(b.name)}</button>`
+            (b) => `<button type="button" class="orda-bank-chip ${state.otherBankId === b.id ? 'is-active' : ''}" data-ext-bank="${b.id}">${escapeHtml(translateDynamic(b.name))}</button>`
           ).join('')}
         </div>
       </div>

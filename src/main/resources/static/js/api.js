@@ -2,7 +2,7 @@
 
 
 import { SERVICE_CATEGORIES } from './service-catalog.js';
-import { getLang } from './i18n.js';
+import { getLang, translateError, translateDynamic, t as tr } from './i18n.js';
 
 
 function getLangSafe() {
@@ -63,7 +63,7 @@ async function request(path, options = {}) {
 
   if (res.status === 401 && !options.noAuthRedirect) {
     window.location.href = '/login.html';
-    throw new Error('Требуется авторизация');
+    throw new Error(translateError('Требуется авторизация'));
   }
 
   let body = null;
@@ -85,7 +85,7 @@ async function request(path, options = {}) {
         : res.status === 409
         ? 'Конфликт операции: проверьте баланс или лимит.'
         : 'Ошибка при обращении к серверу.');
-    const err = new Error(serverMsg);
+    const err = new Error(translateError(serverMsg));
     err.status = res.status;
     throw err;
   }
@@ -215,10 +215,11 @@ async function realAllTransactions() {
 
 function relativeDateLabel(iso) {
   const d = new Date(iso);
-  const hhmm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const locale = getLangSafe() === 'kk' ? 'kk-KZ' : getLangSafe() === 'en' ? 'en-GB' : 'ru-RU';
+  const hhmm = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return `Сегодня, ${hhmm}`;
-  return `${d.toLocaleDateString('ru-RU')}, ${hhmm}`;
+  if (d.toDateString() === today.toDateString()) return `${tr('ui.today')}, ${hhmm}`;
+  return `${d.toLocaleDateString(locale)}, ${hhmm}`;
 }
 
 // ---- Категории, бюджет, аналитика, платежи (настоящий бэкенд) ----
@@ -362,7 +363,7 @@ export async function getCurrentUser() {
 
 export async function loginSession({ username, password }) {
     const email = String(username || '').trim();
-  if (!email || !password) throw new Error('Введите email и пароль.');
+  if (!email || !password) throw new Error(translateError('Введите email и пароль.'));
   const u = await request('/auth/login', {
     method: 'POST',
     noAuthRedirect: true,
@@ -374,10 +375,10 @@ export async function loginSession({ username, password }) {
 
 export async function registerSession({ fullName, email, password, confirmPassword }) {
   const cleanEmail = String(email || '').trim();
-  if (String(fullName || '').trim().length < 2) throw new Error('Укажите имя и фамилию (минимум 2 символа).');
-  if (!cleanEmail.includes('@')) throw new Error('Укажите корректный email.');
-  if (!password || password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
-  if (password !== confirmPassword) throw new Error('Пароли не совпадают');
+  if (String(fullName || '').trim().length < 2) throw new Error(translateError('Укажите имя и фамилию (минимум 2 символа).'));
+  if (!cleanEmail.includes('@')) throw new Error(translateError('Укажите корректный email.'));
+  if (!password || password.length < 8) throw new Error(translateError('Пароль должен содержать минимум 8 символов.'));
+  if (password !== confirmPassword) throw new Error(translateError('Пароли не совпадают'));
   await request('/auth/register', {
     method: 'POST',
     noAuthRedirect: true,
@@ -410,7 +411,7 @@ export async function getAccounts() {
 
 export async function openNewAccount({ title, currency = 'KZT', initialDeposit = 0 }) {
     const deposit = initialDeposit === '' || initialDeposit == null ? '0' : String(initialDeposit);
-  if (!(Number(deposit) >= 0)) throw new Error('Первоначальный взнос должен быть 0 или больше.');
+  if (!(Number(deposit) >= 0)) throw new Error(translateError('Первоначальный взнос должен быть 0 или больше.'));
   const created = await request('/accounts', {
     method: 'POST',
     body: JSON.stringify({ name: (title || '').trim() || `Новый счёт ${currency}`, currency, initialDeposit: deposit }),
@@ -440,8 +441,8 @@ export async function getCards() {
 
 export async function toggleCardFreeze(cardId, nextStatus) {
     const card = (await getCards()).find((c) => c.id === Number(cardId));
-  if (!card) throw new Error('Карта не найдена.');
-  if (card.status === 'BLOCKED') throw new Error('Карта заблокирована банком. Обратитесь в поддержку.');
+  if (!card) throw new Error(translateError('Карта не найдена.'));
+  if (card.status === 'BLOCKED') throw new Error(translateError('Карта заблокирована банком. Обратитесь в поддержку.'));
   await request(`/cards/${cardId}/status`, {
     method: 'PUT',
     body: JSON.stringify({ status: nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN' }),
@@ -451,7 +452,7 @@ export async function toggleCardFreeze(cardId, nextStatus) {
 
 export async function updateCardLimit(cardId, dailyLimit) {
     const num = Number(dailyLimit);
-  if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000,00 ₸.');
+  if (!Number.isFinite(num) || num < 1000) throw new Error(translateError('Минимальный дневной лимит — 1 000,00 ₸.'));
   await request(`/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
   return (await getCards()).find((c) => c.id === Number(cardId));
 }
@@ -520,7 +521,7 @@ async function realInternationalTransfer(payload, from) {
 async function realTransfer(payload) {
   const accounts = await realAccounts();
   const from = accounts.find((a) => a.id === Number(payload.fromAccountId));
-  if (!from) throw new Error('Счёт списания не найден.');
+  if (!from) throw new Error(translateError('Счёт списания не найден.'));
   if (payload.method === 'international') return realInternationalTransfer(payload, from);
   // Заморозку карты и дневной лимит проверяет сервер (CardService), сообщение придёт в ошибке запроса.
   let method;
@@ -528,9 +529,9 @@ async function realTransfer(payload) {
   else if (payload.method === 'client') method = payload.channel === 'card' ? 'CARD' : 'PHONE';
   else if (payload.method === 'iban') method = 'ACCOUNT';
   else if (payload.method === 'other-bank') {
-    if (payload.channel === 'phone') throw new Error('Перевод в другой банк возможен только по номеру карты.');
+    if (payload.channel === 'phone') throw new Error(translateError('Перевод в другой банк возможен только по номеру карты.'));
     method = 'EXTERNAL';
-  } else throw new Error('Этот способ перевода пока недоступен.');
+  } else throw new Error(translateError('Этот способ перевода пока недоступен.'));
 
   const body = {
     method,
@@ -595,7 +596,7 @@ export async function getExpenseCategories() {
 }
 
 export async function updateCategoryLimit(categoryId, monthlyLimit) {
-    if (!(Number(monthlyLimit) >= 0)) throw new Error('Лимит не может быть отрицательным.');
+    if (!(Number(monthlyLimit) >= 0)) throw new Error(translateError('Лимит не может быть отрицательным.'));
   await saveBudgetLimits([{ id: categoryId, limit: monthlyLimit }]);
   return (await realExpenseCategories()).find((c) => c.id === Number(categoryId));
 }
@@ -613,7 +614,7 @@ export async function updateExpenseCategoryName(categoryId, name) {
 
 export async function saveAllCategoryLimits(updates) {
     for (const item of updates || []) {
-    if (!(Number(item.monthlyLimit) >= 0)) throw new Error('Лимит не может быть отрицательным.');
+    if (!(Number(item.monthlyLimit) >= 0)) throw new Error(translateError('Лимит не может быть отрицательным.'));
   }
   await saveBudgetLimits((updates || []).map((u) => ({ id: u.id, limit: u.monthlyLimit })));
   return realExpenseCategories();
@@ -668,7 +669,7 @@ export async function getRecentPayments() {
 
 /** Платёж и комиссию проводит сервер (/api/payments): комиссия берётся из его тарифов, а не от браузера. */
 export async function createPayment(payload) {
-  if (!(Number(payload.amount) > 0)) throw new Error('Сумма платежа должна быть больше нуля.');
+  if (!(Number(payload.amount) > 0)) throw new Error(translateError('Сумма платежа должна быть больше нуля.'));
   const r = await request('/payments', {
     method: 'POST',
     body: JSON.stringify({
@@ -976,7 +977,7 @@ export async function tickMarketQuotes() {
 
 export async function tradeStock({ symbol, side, quantity }) {
   const qty = Math.floor(Number(quantity));
-  if (!Number.isFinite(qty) || qty <= 0) throw new Error('Укажите целое количество акций (минимум 1).');
+  if (!Number.isFinite(qty) || qty <= 0) throw new Error(translateError('Укажите целое количество акций (минимум 1).'));
   return mapInvestState(await request('/invest/trade', { method: 'POST', body: JSON.stringify({ symbol, side, quantity: qty }) }));
 }
 
@@ -989,7 +990,7 @@ export async function exchangeCurrency({ fromCurrency, toCurrency, amount }) {
 }
 
 export async function depositInvestAccount({ currency, amount, sourceAccountId }) {
-  if (!sourceAccountId) throw new Error('Выберите банковский счёт для списания.');
+  if (!sourceAccountId) throw new Error(translateError('Выберите банковский счёт для списания.'));
   return mapInvestState(await request('/invest/deposit', {
     method: 'POST',
     body: JSON.stringify({ currency, amount: String(amount), sourceAccountId: Number(sourceAccountId) }),
@@ -1140,7 +1141,7 @@ export async function adminToggleCardFreeze(cardId, currentlyBlocked) {
 
 export async function adminUpdateCardLimit(cardId, dailyLimit) {
   const num = Number(dailyLimit);
-  if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000 ₸.');
+  if (!Number.isFinite(num) || num < 1000) throw new Error(translateError('Минимальный дневной лимит — 1 000 ₸.'));
   await request(`/admin/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
 }
 
@@ -1209,9 +1210,9 @@ export async function askOrdaAi({
     res = await sendRequest(wantStream);
   } catch (err) {
     if (err?.name === 'AbortError') {
-      throw new Error('Сервер ORDA AI не успел ответить. Попробуйте ещё раз.');
+      throw new Error(translateError('Сервер ORDA AI не успел ответить. Попробуйте ещё раз.'));
     }
-    throw new Error('Не удалось связаться с сервером ORDA AI.');
+    throw new Error(translateError('Не удалось связаться с сервером ORDA AI.'));
   }
 
   const ctype = res.headers.get('content-type') || '';
@@ -1263,10 +1264,10 @@ export async function askOrdaAi({
   try {
     data = await res.json();
   } catch {
-    throw new Error('Сервер ORDA AI вернул некорректный ответ.');
+    throw new Error(translateError('Сервер ORDA AI вернул некорректный ответ.'));
   }
   if (!res.ok || !data?.ok || !data?.reply) {
-    throw new Error(data?.error || `Ошибка сервера ORDA AI (${res.status}).`);
+    throw new Error(translateError(data?.error || `Ошибка сервера ORDA AI (${res.status}).`));
   }
   if (wantStream) onChunk(data.reply);
   return { ok: true, reply: data.reply, model: data.model || null };
