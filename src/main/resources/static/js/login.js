@@ -29,6 +29,7 @@ const usernameInput = document.getElementById('login-username');
 const passwordInput = document.getElementById('login-password');
 
 let activeTab = 'login';
+let regBusy = false;
 
 function initTabFromUrl() {
   const tab = new URLSearchParams(window.location.search).get('tab');
@@ -115,9 +116,10 @@ function applyLoginLang() {
   if (submitBtn && !submitBtn.disabled) {
     submitBtn.textContent = t('login.submitBtn');
   }
-  if (regSubmitBtn && !regSubmitBtn.disabled) {
+  if (regSubmitBtn && !regBusy) {
     regSubmitBtn.textContent = t('login.regSubmitBtn');
   }
+  updateRegValidation();
 
   document.querySelectorAll('[data-login-lang]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.getAttribute('data-login-lang') === lang);
@@ -225,6 +227,7 @@ registerForm?.addEventListener('submit', async (e) => {
     document.getElementById('reg-password-confirm').focus();
     return; // форма не отправляется
   }
+  regBusy = true;
   regSubmitBtn.disabled = true;
   regSubmitBtn.textContent = t('login.regSubmittingBtn');
 
@@ -233,7 +236,58 @@ registerForm?.addEventListener('submit', async (e) => {
     window.location.href = '/index.html';
   } catch (err) {
     errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(err.message || 'Error')}</div>`;
-    regSubmitBtn.disabled = false;
+    regBusy = false;
     regSubmitBtn.textContent = t('login.regSubmitBtn');
+    updateRegValidation();
   }
 });
+
+// ---- Регистрация: проверка полей «на лету» ----
+var regName = document.getElementById('reg-fullname');
+var regEmail = document.getElementById('reg-username');
+var regPass = document.getElementById('reg-password');
+var regConfirm = document.getElementById('reg-password-confirm');
+var regConfirmMsg = document.getElementById('reg-confirm-msg');
+var regReqs = document.getElementById('reg-pass-reqs');
+const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const DOT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>';
+
+function updateRegValidation() {
+  if (!regPass || !regConfirm || !regSubmitBtn) return;
+  const pass = regPass.value;
+  const conf = regConfirm.value;
+  const email = (regEmail?.value || '').trim();
+  const checks = {
+    len: pass.length >= 8,
+    mix: /[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ]/.test(pass) && /\d/.test(pass),
+    email: pass.length > 0 && (!email || pass.toLowerCase() !== email.toLowerCase()),
+  };
+  const recommended = { len: false, mix: true, email: true };
+  regReqs?.querySelectorAll('[data-req]').forEach((li) => {
+    const key = li.getAttribute('data-req');
+    const ok = checks[key];
+    li.classList.toggle('is-ok', ok);
+    li.classList.toggle('is-optional', recommended[key]);
+    li.innerHTML = (ok ? TICK : DOT) + '<span>' + escapeHtml(t('ui.reg.' + key)) +
+      (recommended[key] ? ' <em>(' + escapeHtml(t('ui.reg.rec')) + ')</em>' : '') + '</span>';
+  });
+  regReqs?.setAttribute('aria-label', t('ui.reg.reqTitle'));
+  regPass.classList.toggle('is-valid', checks.len);
+
+  let matchState = '';
+  if (conf.length > 0) matchState = conf === pass ? 'ok' : 'bad';
+  regConfirm.classList.toggle('is-invalid', matchState === 'bad');
+  regConfirm.classList.toggle('is-valid', matchState === 'ok');
+  regConfirm.setAttribute('aria-invalid', matchState === 'bad' ? 'true' : 'false');
+  if (regConfirmMsg) {
+    regConfirmMsg.className = 'orda-field-msg' + (matchState ? ' is-' + matchState : '');
+    regConfirmMsg.innerHTML = matchState === 'ok' ? TICK + '<span>' + escapeHtml(t('ui.reg.match')) + '</span>'
+      : matchState === 'bad' ? '<span>' + escapeHtml(t('login.regPasswordMismatch')) + '</span>' : '';
+  }
+
+  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && conf === pass && conf.length > 0;
+  if (!regBusy) regSubmitBtn.disabled = !valid;
+}
+
+[regName, regEmail, regPass, regConfirm].forEach((el) => el?.addEventListener('input', updateRegValidation));
+updateRegValidation();

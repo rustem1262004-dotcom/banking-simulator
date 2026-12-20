@@ -159,6 +159,12 @@
             </div>
           </div>
 
+          <ul class="orda-pass-reqs" id="reg-pass-reqs" aria-live="polite">
+            <li data-req="len"></li>
+            <li data-req="mix"></li>
+            <li data-req="email"></li>
+          </ul>
+
           <div class="orda-field">
             <label class="orda-label" for="reg-password-confirm" id="reg-confirm-label">Подтвердите пароль</label>
             <div class="orda-input-wrap">
@@ -169,7 +175,9 @@
             </div>
           </div>
 
-          <button type="submit" class="orda-btn-primary" id="reg-submit-btn">Создать кабинет и войти</button>
+          <div class="orda-field-msg" id="reg-confirm-msg" role="status" aria-live="polite"></div>
+
+          <button type="submit" class="orda-btn-primary" id="reg-submit-btn" disabled>Создать кабинет и войти</button>
         </form>
 
         <div class="orda-auth-shield-note">
