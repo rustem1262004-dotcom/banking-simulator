@@ -45,7 +45,12 @@ public class TicketMessageMigration implements ApplicationRunner {
             }
             messages.save(message(t, "CLIENT", t.getMessage(), t.getCreatedAt()));
             if (t.getAnswer() != null && !t.getAnswer().isBlank()) {
-                messages.save(message(t, "ADMIN", t.getAnswer(), t.getAnsweredAt() != null ? t.getAnsweredAt() : t.getCreatedAt()));
+                // ответ не может быть раньше вопроса: берём не меньшее из времён, порядок сообщений детерминирован
+                java.time.LocalDateTime answeredAt = t.getAnsweredAt() != null ? t.getAnsweredAt() : t.getCreatedAt();
+                if (t.getCreatedAt() != null && answeredAt != null && answeredAt.isBefore(t.getCreatedAt())) {
+                    answeredAt = t.getCreatedAt();
+                }
+                messages.save(message(t, "ADMIN", t.getAnswer(), answeredAt));
             }
             moved++;
         }

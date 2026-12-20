@@ -20,6 +20,7 @@ const EXACT = [
   [['Укажите имя и фамилию (минимум 2 символа).'], 'Укажите имя и фамилию (минимум 2 символа).', 'Аты-жөніңізді көрсетіңіз (кемінде 2 таңба).', 'Enter your first and last name (at least 2 characters).'],
   [['Укажите корректный email.', 'Invalid email'], 'Укажите корректный email.', 'Дұрыс email көрсетіңіз.', 'Enter a valid email address.'],
   [['Пароль должен содержать минимум 8 символов.', 'Password must be at least 8 characters'], 'Пароль должен содержать минимум 8 символов.', 'Құпия сөз кемінде 8 таңбадан тұруы керек.', 'Password must be at least 8 characters.'],
+  [['Пароль должен содержать хотя бы одну букву и одну цифру'], 'Пароль должен содержать хотя бы одну букву и одну цифру.', 'Құпия сөзде кемінде бір әріп және бір сан болуы керек.', 'Password must contain at least one letter and one digit.'],
   [['Email is required'], 'Укажите email.', 'Email көрсетіңіз.', 'Email is required.'],
   [['Password is required', 'Введите новый пароль'], 'Введите пароль.', 'Құпия сөзді енгізіңіз.', 'Password is required.'],
   [['Full name is required', 'Укажите имя'], 'Укажите имя.', 'Атыңызды көрсетіңіз.', 'Full name is required.'],

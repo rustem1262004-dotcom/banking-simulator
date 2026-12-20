@@ -46,6 +46,22 @@ class RegistrationTest extends BankingTestBase {
     }
 
     @Test
+    @DisplayName("Пароль без цифры или без буквы: 400 с понятным сообщением, пользователь не создан")
+    void passwordNeedsLetterAndDigit() throws Exception {
+        for (String bad : new String[] {"abcdefgh", "12345678", "!!!!????"}) {
+            mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                            .content(body("weak@test.local", bad, bad)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Пароль должен содержать хотя бы одну букву и одну цифру"));
+        }
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body("weak@test.local", "short1", "short1")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Password must be at least 8 characters"));
+        assertThat(users.existsByEmail("weak@test.local")).isFalse();
+    }
+
+    @Test
     @DisplayName("Без confirmPassword: 400, пользователь не создан")
     void missingConfirmation() throws Exception {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)

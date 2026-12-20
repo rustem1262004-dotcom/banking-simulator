@@ -262,7 +262,7 @@ function updateRegValidation() {
     mix: /[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІіҺһ]/.test(pass) && /\d/.test(pass),
     email: pass.length > 0 && (!email || pass.toLowerCase() !== email.toLowerCase()),
   };
-  const recommended = { len: false, mix: true, email: true };
+  const recommended = { len: false, mix: false, email: true };
   regReqs?.querySelectorAll('[data-req]').forEach((li) => {
     const key = li.getAttribute('data-req');
     const ok = checks[key];
@@ -272,7 +272,7 @@ function updateRegValidation() {
       (recommended[key] ? ' <em>(' + escapeHtml(t('ui.reg.rec')) + ')</em>' : '') + '</span>';
   });
   regReqs?.setAttribute('aria-label', t('ui.reg.reqTitle'));
-  regPass.classList.toggle('is-valid', checks.len);
+  regPass.classList.toggle('is-valid', checks.len && checks.mix);
 
   let matchState = '';
   if (conf.length > 0) matchState = conf === pass ? 'ok' : 'bad';
@@ -285,7 +285,7 @@ function updateRegValidation() {
       : matchState === 'bad' ? '<span>' + escapeHtml(t('login.regPasswordMismatch')) + '</span>' : '';
   }
 
-  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && conf === pass && conf.length > 0;
+  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && checks.mix && conf === pass && conf.length > 0;
   if (!regBusy) regSubmitBtn.disabled = !valid;
 }
 
