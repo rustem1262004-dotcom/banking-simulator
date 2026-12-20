@@ -3,6 +3,18 @@
 export const EXTRA = {
   ru: {
     ui: {
+      print: {
+        defaultTitle: "Официальный документ ORDA Bank",
+        footerNote: "Документ сформирован в системе ORDA Digital (БИК ORDKAZ22, г. Актау, 32-й микрорайон, дом 1) и подтверждён электронной подписью ORDA Shield.",
+        orgLine: "АО «ORDA Bank Kazakhstan» · БИК ORDKAZ22",
+        generated: "Сформировано",
+        continued: "продолжение",
+        verifiedBy: "Верифицировано ORDA Shield Digital",
+        page: "Стр.",
+        previewTitle: "Предпросмотр печати",
+        print: "Печать",
+        savePdf: "Скачать PDF",
+      },
       today: 'Сегодня',
       back: 'Назад',
       bonusSym: 'Б',
@@ -81,6 +93,18 @@ export const EXTRA = {
   },
   kk: {
     ui: {
+      print: {
+        defaultTitle: "ORDA Bank ресми құжаты",
+        footerNote: "Құжат ORDA Digital жүйесінде қалыптастырылды (БСК ORDKAZ22, Ақтау қ., 32-шағын аудан, 1-үй) және ORDA Shield электрондық қолтаңбасымен расталды.",
+        orgLine: "«ORDA Bank Kazakhstan» АҚ · БСК ORDKAZ22",
+        generated: "Қалыптастырылды",
+        continued: "жалғасы",
+        verifiedBy: "ORDA Shield Digital тексерген",
+        page: "Бет",
+        previewTitle: "Басып шығаруды алдын ала қарау",
+        print: "Басып шығару",
+        savePdf: "PDF жүктеу",
+      },
       today: 'Бүгін',
       back: 'Артқа',
       bonusSym: 'Б',
@@ -152,6 +176,18 @@ export const EXTRA = {
   },
   en: {
     ui: {
+      print: {
+        defaultTitle: "ORDA Bank official document",
+        footerNote: "The document was generated in ORDA Digital (BIC ORDKAZ22, Aktau, microdistrict 32, building 1) and confirmed with an ORDA Shield electronic signature.",
+        orgLine: "ORDA Bank Kazakhstan JSC · BIC ORDKAZ22",
+        generated: "Generated",
+        continued: "continued",
+        verifiedBy: "Verified by ORDA Shield Digital",
+        page: "Page",
+        previewTitle: "Print preview",
+        print: "Print",
+        savePdf: "Download PDF",
+      },
       today: 'Today',
       back: 'Back',
       bonusSym: 'B',

@@ -236,7 +236,7 @@ function renderPage() {
       metaPairs: [
         [t('cards.reqTitle'), state.user?.fullName || ''],
         [t('history.accountLabel'), state.accountFilter === 'ALL' ? t('history.allAccounts') : state.accountFilter],
-        [t('history.typeLabel'), state.typeFilter],
+        [t('history.typeLabel'), state.typeFilter === 'ALL' ? t('history.typeAll') : state.typeFilter],
         [t('history.foundCount'), String(rows.length)],
       ],
       columns: [
@@ -250,7 +250,7 @@ function renderPage() {
         const isIn = tx.direction === 'IN';
         return [
           `${tx.txCode} · ${formatDateTime(tx.createdAt)}`,
-          `${translateDynamic(tx.title)} (${translateDynamic(tx.counterparty)})`,
+          tx.counterparty ? `${translateDynamic(tx.title)} (${translateDynamic(tx.counterparty)})` : translateDynamic(tx.title),
           tx.accountNumber,
           translateDynamic(tx.categoryName),
           formatMoney(isIn ? tx.amount : -Number(tx.amount), '₸', isIn),

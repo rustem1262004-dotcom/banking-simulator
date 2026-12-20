@@ -1,3 +1,5 @@
+import { t, getLang } from './i18n.js';
+
 // Общие утилиты форматирования, оригинальные логотипы акций и официальная PDF-печать ORDA Bank
 
 /**
@@ -32,7 +34,7 @@ export function formatDateTime(isoString) {
   const locale = lang === 'kk' ? 'kk-KZ' : lang === 'en' ? 'en-US' : 'ru-RU';
   return date.toLocaleString(locale, {
     day: '2-digit',
-    month: 'short',
+    month: lang === 'kk' ? '2-digit' : 'short',
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -250,8 +252,18 @@ function dataUrlToBytes(dataUrl) {
  * Прямое скачивание настоящего .pdf файла (без вызова диалога печати).
  * Использует чистый canvas-to-PDF-1.4 генератор с полной поддержкой кириллицы и қазақ тілі.
  */
+// Тот же оригинальный логотип (золотая книга), что и на сайте; грузим заранее, чтобы PDF строился синхронно
+const PRINT_LOGO_SRC = '/assets/orda-logo.png';
+let printLogoImg = null;
+if (typeof Image !== 'undefined') {
+  printLogoImg = new Image();
+  printLogoImg.src = PRINT_LOGO_SRC;
+}
+
+const printLocale = () => (getLang() === 'kk' ? 'kk-KZ' : getLang() === 'en' ? 'en-GB' : 'ru-RU');
+
 export function downloadOrdaPdf({
-  title = 'Официальный документ ORDA Bank',
+  title = t('ui.print.defaultTitle'),
   subtitle = '',
   docCode = '',
   fileName = '',
@@ -259,7 +271,7 @@ export function downloadOrdaPdf({
   columns = [],
   rows = [],
   summaryPairs = [],
-  footerNote = 'Документ сформирован в системе ORDA Digital (БИК ORDKAZ22, г. Актау, 32-й микрорайон, дом 1) и подтверждён электронной подписью ORDA Shield.',
+  footerNote = t('ui.print.footerNote'),
 }) {
   const W = 1240; // ~150 DPI A4
   const H = 1754;
@@ -267,7 +279,7 @@ export function downloadOrdaPdf({
   const contentW = W - M * 2;
   const fontStack = "'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif";
 
-  const nowStr = new Date().toLocaleString('ru-RU', {
+  const nowStr = new Date().toLocaleString(printLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -281,54 +293,32 @@ export function downloadOrdaPdf({
   let y = 0;
 
   const drawHeader = (isFirst) => {
-    // Logo mark (ORDA open book geometric mark)
-    ctx.save();
-    ctx.translate(M, 64);
-    ctx.scale(1.15, 1.15);
-    ctx.fillStyle = '#B97B1C';
-    ctx.beginPath();
-    ctx.moveTo(3.5, 11.2); ctx.lineTo(7.6, 13.4); ctx.lineTo(7.6, 24.4);
-    ctx.bezierCurveTo(12.4, 26.2, 17.2, 28.8, 21.8, 32.4);
-    ctx.lineTo(21.8, 35.6);
-    ctx.bezierCurveTo(15.8, 31.4, 9.6, 28.6, 3.5, 27.6);
-    ctx.closePath(); ctx.fill();
-
-    ctx.fillStyle = '#E8B04A';
-    ctx.beginPath();
-    ctx.moveTo(9.6, 3.2); ctx.bezierCurveTo(15.2, 5.2, 19.4, 9.4, 22, 15.2);
-    ctx.lineTo(22, 30.2); ctx.bezierCurveTo(18.2, 26.6, 13.8, 24.2, 9.6, 22.8);
-    ctx.closePath(); ctx.fill();
-
-    ctx.fillStyle = '#CE8C24';
-    ctx.beginPath();
-    ctx.moveTo(27.8, 9.2); ctx.bezierCurveTo(32.6, 6.8, 37.6, 5.6, 42.4, 5.8);
-    ctx.lineTo(42.4, 25.4); ctx.bezierCurveTo(38.8, 26, 36.2, 26.8, 34.4, 27.8);
-    ctx.lineTo(34.4, 11.2); ctx.bezierCurveTo(32.2, 11.4, 30, 12.2, 27.8, 13.4);
-    ctx.closePath(); ctx.fill();
-
-    ctx.fillStyle = '#0F286E';
-    ctx.beginPath();
-    ctx.moveTo(22.8, 15.2); ctx.bezierCurveTo(26.4, 11.6, 31, 10.2, 35.6, 10.8);
-    ctx.lineTo(35.6, 28.2); ctx.bezierCurveTo(31, 28.2, 26.6, 29.6, 22.8, 31.8);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
+    // Оригинальный логотип ORDA (золотая книга) — тот же файл, что на сайте
+    if (printLogoImg && printLogoImg.complete && printLogoImg.naturalWidth) {
+      const lh = 56;
+      const lw = (printLogoImg.naturalWidth / printLogoImg.naturalHeight) * lh;
+      ctx.drawImage(printLogoImg, M, 56, lw, lh);
+    }
 
     ctx.fillStyle = '#0A183D';
     ctx.font = `800 30px ${fontStack}`;
-    ctx.fillText('ORDA Bank · Digital', M + 68, 86);
+    ctx.fillText('ORDA', M + 84, 86);
+    const orderW = ctx.measureText('ORDA ').width;
+    ctx.font = `400 30px ${fontStack}`;
+    ctx.fillText('Digital', M + 84 + orderW, 86);
     ctx.fillStyle = '#5B647A';
     ctx.font = `500 18px ${fontStack}`;
-    ctx.fillText('АО «ORDA Bank Kazakhstan» · БИК ORDKAZ22', M + 68, 112);
+    ctx.fillText(t('ui.print.orgLine'), M + 84, 112);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#475569';
     ctx.font = `600 18px ${fontStack}`;
     if (docCode) ctx.fillText(`№ ${docCode}`, W - M, 84);
     ctx.font = `400 17px ${fontStack}`;
-    ctx.fillText(`Сформировано: ${nowStr}`, W - M, 110);
+    ctx.fillText(`${t('ui.print.generated')}: ${nowStr}`, W - M, 110);
     ctx.textAlign = 'left';
 
-    ctx.strokeStyle = '#0E2A78';
+    ctx.strokeStyle = '#E8B04A';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(M, 138);
@@ -339,7 +329,7 @@ export function downloadOrdaPdf({
     if (!isFirst) {
       ctx.fillStyle = '#64748B';
       ctx.font = `600 18px ${fontStack}`;
-      ctx.fillText(`${title} (продолжение)`, M, y);
+      ctx.fillText(`${title} (${t('ui.print.continued')})`, M, y);
       y += 38;
     }
   };
@@ -366,7 +356,7 @@ export function downloadOrdaPdf({
 
       ctx.fillStyle = '#0F1B3D';
       ctx.font = `700 18px ${fontStack}`;
-      ctx.fillText('Верифицировано ORDA Shield Digital', M, fy + 34);
+      ctx.fillText(t('ui.print.verifiedBy'), M, fy + 34);
 
       ctx.fillStyle = '#475569';
       ctx.font = `400 16px ${fontStack}`;
@@ -377,7 +367,7 @@ export function downloadOrdaPdf({
       const sx = W - M - 70;
       const sy = fy + 68;
       ctx.save();
-      ctx.strokeStyle = '#1E40AF';
+      ctx.strokeStyle = '#8F5F0B';
       ctx.lineWidth = 3;
       ctx.setLineDash([7, 4]);
       ctx.beginPath();
@@ -389,13 +379,13 @@ export function downloadOrdaPdf({
       ctx.arc(sx, sy, 42, 0, Math.PI * 2);
       ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#1E40AF';
+      ctx.fillStyle = '#8F5F0B';
       ctx.font = `800 12px ${fontStack}`;
       ctx.fillText('ORDA BANK', sx, sy - 10);
       ctx.fillStyle = '#16A34A';
       ctx.font = `800 12px ${fontStack}`;
       ctx.fillText('VERIFIED', sx, sy + 7);
-      ctx.fillStyle = '#1E40AF';
+      ctx.fillStyle = '#8F5F0B';
       ctx.font = `600 10px ${fontStack}`;
       ctx.fillText('ORDKAZ22', sx, sy + 23);
       ctx.restore();
@@ -405,7 +395,7 @@ export function downloadOrdaPdf({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#94A3B8';
     ctx.font = `500 15px ${fontStack}`;
-    ctx.fillText(`ORDA Digital · Стр. ${pages.length + 1}`, W / 2, H - 36);
+    ctx.fillText(`ORDA Digital · ${t('ui.print.page')} ${pages.length + 1}`, W / 2, H - 36);
     ctx.textAlign = 'left';
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
@@ -609,7 +599,7 @@ function buildPrintableDocumentHtml({
   summaryPairs = [],
   footerNote,
 }) {
-  const nowStr = new Date().toLocaleString('ru-RU', {
+  const nowStr = new Date().toLocaleString(printLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -649,7 +639,7 @@ function buildPrintableDocumentHtml({
               (r) => `
             <tr>
               ${r
-                .map((cell, idx) => `<td${columns[idx]?.align === 'right' ? ' style="text-align:right;font-variant-numeric:tabular-nums;"' : ''}>${escapeHtml(cell)}</td>`)
+                .map((cell, idx) => `<td${columns[idx]?.align === 'right' ? ' style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;"' : ''}>${escapeHtml(cell)}</td>`)
                 .join('')}
             </tr>
           `
@@ -681,20 +671,15 @@ function buildPrintableDocumentHtml({
     <div class="orda-print-doc">
       <header class="orda-print-header">
         <div class="orda-print-brand">
-          <svg width="40" height="34" viewBox="0 0 46 38" fill="none" aria-hidden="true">
-            <path d="M3.5 11.2 L7.6 13.4 L7.6 24.4 C12.4 26.2 17.2 28.8 21.8 32.4 L21.8 35.6 C15.8 31.4 9.6 28.6 3.5 27.6 Z" fill="#B97B1C"/>
-            <path d="M9.6 3.2 C15.2 5.2 19.4 9.4 22.0 15.2 L22.0 30.2 C18.2 26.6 13.8 24.2 9.6 22.8 Z" fill="#E8B04A"/>
-            <path d="M27.8 9.2 C32.6 6.8 37.6 5.6 42.4 5.8 L42.4 25.4 C38.8 26.0 36.2 26.8 34.4 27.8 L34.4 11.2 C32.2 11.4 30.0 12.2 27.8 13.4 Z" fill="#CE8C24"/>
-            <path d="M22.8 15.2 C26.4 11.6 31.0 10.2 35.6 10.8 L35.6 28.2 C31.0 28.2 26.6 29.6 22.8 31.8 Z" fill="#0F286E"/>
-          </svg>
+          <img src="/assets/orda-logo.png" alt="ORDA" width="47" height="41" style="display:block;" />
           <div>
-            <div style="font-size:17px;font-weight:800;letter-spacing:-0.02em;color:#0A183D;">ORDA Bank · Digital</div>
-            <div style="font-size:11px;color:#5B647A;">АО «ORDA Bank Kazakhstan» · БИК ORDKAZ22</div>
+            <div style="font-size:18px;letter-spacing:-0.01em;color:#0A183D;"><strong style="font-weight:800;">ORDA</strong> <span style="font-weight:400;">Digital</span></div>
+            <div style="font-size:11px;color:#5B647A;">${escapeHtml(t('ui.print.orgLine'))}</div>
           </div>
         </div>
         <div style="text-align:right;font-size:11.5px;color:#475569;">
           <div>${docCode ? `№ ${escapeHtml(docCode)}` : ''}</div>
-          <div>Сформировано: ${escapeHtml(nowStr)}</div>
+          <div>${escapeHtml(t('ui.print.generated'))}: ${escapeHtml(nowStr)}</div>
         </div>
       </header>
 
@@ -709,16 +694,16 @@ function buildPrintableDocumentHtml({
 
       <footer class="orda-print-footer">
         <div style="max-width:74%;">
-          <div style="font-weight:700;color:#0F1B3D;margin-bottom:3px;">Верифицировано ORDA Shield Digital</div>
+          <div style="font-weight:700;color:#0F1B3D;margin-bottom:3px;">${escapeHtml(t('ui.print.verifiedBy'))}</div>
           <div>${escapeHtml(footerNote)}</div>
         </div>
         <div class="orda-print-stamp">
           <svg width="78" height="78" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-            <circle cx="40" cy="40" r="35" stroke="#1E40AF" stroke-width="2" stroke-dasharray="4 2"/>
-            <circle cx="40" cy="40" r="28" stroke="#1E40AF" stroke-width="1"/>
-            <text x="40" y="34" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="800">ORDA BANK</text>
+            <circle cx="40" cy="40" r="35" stroke="#8F5F0B" stroke-width="2" stroke-dasharray="4 2"/>
+            <circle cx="40" cy="40" r="28" stroke="#8F5F0B" stroke-width="1"/>
+            <text x="40" y="34" text-anchor="middle" fill="#8F5F0B" font-size="8.5" font-weight="800">ORDA BANK</text>
             <text x="40" y="45" text-anchor="middle" fill="#16A34A" font-size="8" font-weight="800">VERIFIED</text>
-            <text x="40" y="55" text-anchor="middle" fill="#1E40AF" font-size="6.5" font-weight="600">ORDKAZ22</text>
+            <text x="40" y="55" text-anchor="middle" fill="#8F5F0B" font-size="6.5" font-weight="600">ORDKAZ22</text>
           </svg>
         </div>
       </footer>
@@ -736,11 +721,11 @@ function openPrintPreviewModal(docHtml, options) {
   overlay.innerHTML = `
     <div class="orda-print-preview-dialog">
       <div class="orda-print-preview-toolbar">
-        <span class="orda-print-preview-title">Предпросмотр печати — ${escapeHtml(options.title)}</span>
+        <span class="orda-print-preview-title">${escapeHtml(t('ui.print.previewTitle'))} — ${escapeHtml(options.title)}</span>
         <div class="orda-print-preview-actions">
-          <button type="button" id="orda-pp-print-btn" style="height:34px;padding:0 14px;border-radius:9px;border:none;background:#2563EB;color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;">Печать</button>
-          <button type="button" id="orda-pp-pdf-btn" style="height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;">Скачать PDF</button>
-          <button type="button" id="orda-pp-close-btn" style="height:34px;width:34px;border-radius:9px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#fff;font-size:18px;line-height:1;cursor:pointer;" aria-label="Закрыть">&times;</button>
+          <button type="button" id="orda-pp-print-btn" style="height:34px;padding:0 14px;border-radius:9px;border:none;background:#E8B04A;color:#1B1405;font-weight:700;font-size:12.5px;cursor:pointer;">${escapeHtml(t('ui.print.print'))}</button>
+          <button type="button" id="orda-pp-pdf-btn" style="height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);color:#fff;font-weight:600;font-size:12.5px;cursor:pointer;">${escapeHtml(t('ui.print.savePdf'))}</button>
+          <button type="button" id="orda-pp-close-btn" style="height:34px;width:34px;border-radius:9px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#fff;font-size:18px;line-height:1;cursor:pointer;" aria-label="${escapeHtml(t('ui.close'))}">&times;</button>
         </div>
       </div>
       <div class="orda-print-preview-body">
@@ -785,7 +770,7 @@ function triggerHiddenIframePrint(docHtml, docTitle = 'ORDA Bank Document') {
   document.body.appendChild(frame);
 
   const standaloneHtml = `<!DOCTYPE html>
-<html lang="ru">
+<html lang="${getLang()}">
 <head>
 <meta charset="UTF-8" />
 <title>${escapeHtml(docTitle)}</title>
@@ -793,7 +778,7 @@ function triggerHiddenIframePrint(docHtml, docTitle = 'ORDA Bank Document') {
   @page { size: A4; margin: 14mm; }
   body { margin: 0; padding: 0; background: #fff; color: #0F1B3D; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
   .orda-print-doc { max-width: 780px; margin: 0 auto; padding: 10px 14px; }
-  .orda-print-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #0E2A78; }
+  .orda-print-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #E8B04A; }
   .orda-print-brand { display: flex; align-items: center; gap: 11px; }
   .orda-print-title-block { margin: 18px 0 14px; }
   .orda-print-title-block h1 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: #0A183D; }
@@ -840,7 +825,7 @@ function triggerHiddenIframePrint(docHtml, docTitle = 'ORDA Bank Document') {
  */
 export function printOrdaDocument(options = {}) {
   const normalized = {
-    title: options.title || 'Официальный документ ORDA Bank',
+    title: options.title || t('ui.print.defaultTitle'),
     subtitle: options.subtitle || '',
     docCode: options.docCode || '',
     fileName: options.fileName || '',
@@ -850,7 +835,7 @@ export function printOrdaDocument(options = {}) {
     summaryPairs: options.summaryPairs || [],
     footerNote:
       options.footerNote ||
-      'Документ сформирован в системе ORDA Digital (БИК ORDKAZ22, г. Актау, 32-й микрорайон, дом 1) и подтверждён электронной подписью ORDA Shield.',
+      t('ui.print.footerNote'),
   };
 
   const docHtml = buildPrintableDocumentHtml(normalized);
