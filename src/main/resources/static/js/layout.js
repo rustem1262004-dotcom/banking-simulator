@@ -27,25 +27,9 @@ import {
   getPaymentTemplates,
 } from './api.js';
 import { formatMoney, formatDateTime, escapeHtml } from './utils.js';
+import { getTheme, setTheme, toggleTheme } from './theme.js';
 
-const THEMES = ['default', 'light', 'dark'];
-
-export function getTheme() {
-  const saved = localStorage.getItem('orda_theme');
-  return THEMES.includes(saved) ? saved : 'default';
-}
-
-export function setTheme(theme) {
-  const next = THEMES.includes(theme) ? theme : 'default';
-  localStorage.setItem('orda_theme', next);
-  document.documentElement.setAttribute('data-theme', next);
-  document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.getAttribute('data-theme-pick') === next);
-  });
-}
-
-// Инициализируем сохранённую тему сразу при загрузке модуля
-document.documentElement.setAttribute('data-theme', getTheme());
+export { getTheme, setTheme };
 
 const NAV_ITEMS = [
   { id: 'home', href: '/index.html', icon: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>' },
@@ -125,7 +109,7 @@ function renderNotificationRows(notifs) {
           : n.type === 'IN'
           ? '#16A34A'
           : n.type === 'OUT'
-          ? '#2347D6'
+          ? 'var(--orda-blue)'
           : '#E8B04A';
       const inner = `
         <span style="width:8px; height:8px; border-radius:50%; background:${dotColor}; margin-top:5px; flex-shrink:0; opacity:${n.read ? '0.45' : '1'};"></span>
@@ -726,6 +710,11 @@ export function renderShell({
 
         <div class="orda-topbar-actions">
 
+          <button type="button" class="orda-icon-btn orda-theme-toggle" id="orda-theme-toggle" aria-label="${escapeHtml(currentTheme === 'dark' ? t('ui.themeToLight') : t('ui.themeToDark'))}" title="${escapeHtml(currentTheme === 'dark' ? t('ui.themeToLight') : t('ui.themeToDark'))}">
+            <svg class="orda-theme-icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="orda-theme-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+
           <div class="orda-dropdown-wrap">
             <button type="button" class="orda-icon-btn" id="orda-notif-btn" aria-label="${escapeHtml(t('notif.title'))}">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -829,18 +818,6 @@ export function renderShell({
                 <button type="button" class="orda-lang-btn ${currentLang === 'en' ? 'is-active' : ''}" data-lang="en">eng</button>
               </div>
 
-              <div class="orda-dropdown-sublabel">${escapeHtml(t('theme.label'))}</div>
-              <div class="orda-theme-switch" role="group" aria-label="Theme">
-                <button type="button" class="orda-theme-btn ${currentTheme === 'default' ? 'is-active' : ''}" data-theme-pick="default">
-                  <span>●</span><span>${escapeHtml(t('theme.default'))}</span>
-                </button>
-                <button type="button" class="orda-theme-btn ${currentTheme === 'light' ? 'is-active' : ''}" data-theme-pick="light">
-                  <span>☀</span><span>${escapeHtml(t('theme.light'))}</span>
-                </button>
-                <button type="button" class="orda-theme-btn ${currentTheme === 'dark' ? 'is-active' : ''}" data-theme-pick="dark">
-                  <span>🌙</span><span>${escapeHtml(t('theme.dark'))}</span>
-                </button>
-              </div>
 
               <div class="orda-dropdown-divider"></div>
 
@@ -935,10 +912,12 @@ export function renderShell({
       });
     });
 
-    topbarEl.querySelectorAll('[data-theme-pick]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setTheme(btn.getAttribute('data-theme-pick'));
-      });
+    const themeBtn = document.getElementById('orda-theme-toggle');
+    themeBtn?.addEventListener('click', toggleTheme);
+    document.addEventListener('orda-theme-change', (e) => {
+      const label = e.detail.theme === 'dark' ? t('ui.themeToLight') : t('ui.themeToDark');
+      themeBtn?.setAttribute('aria-label', label);
+      themeBtn?.setAttribute('title', label);
     });
 
     document.getElementById('orda-lock-screen-btn')?.addEventListener('click', () => {

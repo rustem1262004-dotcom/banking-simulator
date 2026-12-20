@@ -3,6 +3,7 @@
 
 import { SERVICE_CATEGORIES } from './service-catalog.js';
 import { getLang, translateError, translateDynamic, t as tr } from './i18n.js';
+import { chartPalette } from './theme.js';
 
 
 function getLangSafe() {
@@ -278,7 +279,7 @@ async function saveBudgetLimits(items) {
   });
 }
 
-const ANALYTICS_COLORS = ['#2347D6', '#E8B04A', '#16A34A', '#7C3AED', '#E5484D', '#0EA5E9'];
+const analyticsColors = () => chartPalette();
 
 async function monthExpenses(accounts, month) {
   const reports = await Promise.all(accounts.map((a) => request(`/reports/monthly?accountId=${a.id}&month=${month}`)));
@@ -315,7 +316,7 @@ async function realExpenseAnalytics(period) {
       name,
       amount: fromCents(c),
       percent: total > 0 ? Number(((c / total) * 100).toFixed(1)) : 0,
-      color: ANALYTICS_COLORS[i % ANALYTICS_COLORS.length],
+      color: analyticsColors()[i % 6],
     })),
   };
 }

@@ -1,3 +1,4 @@
+import { chartPalette } from './theme.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t, translateDynamic } from './i18n.js';
 import {
@@ -77,7 +78,7 @@ function renderChart(principal, overpay) {
       datasets: [
         {
           data: [Math.round(principal), Math.round(overpay)],
-          backgroundColor: ['#2347D6', '#E8B04A'],
+          backgroundColor: [chartPalette()[1], chartPalette()[2]],
           borderWidth: 0,
         },
       ],
@@ -232,15 +233,15 @@ function renderPage() {
         <div class="orda-gold-callout" style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
           <div>
             <div style="font-size:11.5px;opacity:0.85;">${escapeHtml(t('credits.monthlyPay'))}</div>
-            <div class="tabular" id="credit-preview-monthly" style="font-size:16px;font-weight:700;color:#0F1B3D;margin-top:2px;">${formatMoney(monthly)}</div>
+            <div class="tabular" id="credit-preview-monthly" style="font-size:16px;font-weight:700;color:var(--orda-text);margin-top:2px;">${formatMoney(monthly)}</div>
           </div>
           <div>
             <div style="font-size:11.5px;opacity:0.85;">${escapeHtml(t('credits.totalPay'))}</div>
-            <div class="tabular" id="credit-preview-total" style="font-size:16px;font-weight:700;color:#0F1B3D;margin-top:2px;">${formatMoney(total)}</div>
+            <div class="tabular" id="credit-preview-total" style="font-size:16px;font-weight:700;color:var(--orda-text);margin-top:2px;">${formatMoney(total)}</div>
           </div>
           <div>
             <div style="font-size:11.5px;opacity:0.85;">${escapeHtml(t('credits.overpay'))}</div>
-            <div class="tabular" id="credit-preview-overpay" style="font-size:16px;font-weight:700;color:#0F1B3D;margin-top:2px;">${formatMoney(overpay)}</div>
+            <div class="tabular" id="credit-preview-overpay" style="font-size:16px;font-weight:700;color:var(--orda-text);margin-top:2px;">${formatMoney(overpay)}</div>
           </div>
         </div>
 
@@ -254,7 +255,7 @@ function renderPage() {
           </div>
           <div class="orda-legend">
             <div class="orda-legend-row">
-              <span class="orda-legend-name"><span class="orda-legend-dot" style="background:#2347D6;"></span>${escapeHtml(t('credits.principalPart'))}</span>
+              <span class="orda-legend-name"><span class="orda-legend-dot" style="background:${chartPalette()[1]};"></span>${escapeHtml(t('credits.principalPart'))}</span>
               <strong class="tabular" id="credit-principal-pct">${principalPct}%</strong>
             </div>
             <div class="orda-legend-row">

@@ -58,7 +58,7 @@ function renderPage() {
           <span class="orda-pill orda-pill--gold">1 ${escapeHtml(t('ui.bonusSym'))} = 1,00 ₸</span>
         </div>
 
-        <div style="padding:20px;border-radius:16px;background:linear-gradient(135deg,#0B193D 0%,#1B42B0 100%);color:#fff;margin-bottom:18px;">
+        <div style="padding:20px;border-radius:16px;background:var(--orda-banner-grad);color:#fff;margin-bottom:18px;">
           <div style="font-size:13px;color:rgba(255,255,255,0.78);">${escapeHtml(t('bonuses.availableLabel'))}</div>
           <div class="tabular" style="font-size:34px;font-weight:700;margin:6px 0 8px;">${formatMoney(b.balanceBonuses, 'Б')}</div>
           <div style="font-size:12.5px;color:#FCD34D;">

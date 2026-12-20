@@ -121,8 +121,8 @@ export function getStockLogoSvg(symbol, size = 40) {
 
   return `
     <svg width="${s}" height="${s}" viewBox="0 0 40 40" fill="none" aria-label="${escapeHtml(sym)}" style="flex-shrink:0;">
-      <rect width="40" height="40" rx="${radius}" fill="#EBF2FF"/>
-      <text x="20" y="24" text-anchor="middle" fill="#2347D6" font-weight="700" font-size="13">${escapeHtml(sym.slice(0, 3))}</text>
+      <rect width="40" height="40" rx="${radius}" fill="#FFF4DC"/>
+      <text x="20" y="24" text-anchor="middle" fill="#8F5F0B" font-weight="700" font-size="13">${escapeHtml(sym.slice(0, 3))}</text>
     </svg>
   `;
 }

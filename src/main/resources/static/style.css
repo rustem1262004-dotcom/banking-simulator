@@ -5,27 +5,64 @@
 
 :root {
   /* Фирменная палитра */
-  --orda-blue: #2347D6;
-  --orda-blue-hover: #1C3BB8;
-  --orda-blue-soft: #EEF3FF;
-  --orda-navy: #0E2A78;
-  --orda-navy-deep: #0A1E5C;
-  --orda-sidebar-top: #0B193D;
-  --orda-sidebar-mid: #081330;
-  --orda-sidebar-bot: #050D24;
+  /* Светлая тема (по умолчанию): белая поверхность, золотой акцент #E8B04A и его оттенки.
+     Имя --orda-blue историческое: это основной акцентный цвет (текст, рамки, ссылки). */
+  color-scheme: light;
+  --orda-blue: #8F5F0B;
+  --orda-blue-hover: #6F4807;
+  --orda-blue-soft: #FFF4DC;
+  --orda-navy: #2B2110;
+  --orda-navy-deep: #1E1709;
+  --orda-sidebar-top: #FFFFFF;
+  --orda-sidebar-mid: #FFFFFF;
+  --orda-sidebar-bot: #FFFFFF;
   --orda-gold: #E8B04A;
-  --orda-gold-soft: #FFF7E6;
+  --orda-gold-soft: #FFF4DC;
   --orda-gold-text: #8F5F0B;
 
+  /* Акцентные заливки (кнопки, активные пункты, переключатели) */
+  --orda-accent-fill: #E8B04A;
+  --orda-on-accent: #2B1D02;
+  --orda-btn-grad: linear-gradient(135deg, #E8B04A 0%, #F4CB78 100%);
+  --orda-fab-grad: linear-gradient(135deg, #C98B1A 0%, #E8B04A 100%);
+  --orda-fab-ink: #2B1D02;
+  --orda-hero-grad: linear-gradient(135deg, #8F5F0B 0%, #C98B1A 100%);
+  --orda-banner-grad: linear-gradient(135deg, #5C3C05 0%, #B97F14 100%);
+  --orda-promo-grad: linear-gradient(125deg, #4D3204 0%, #A87012 100%);
+
+  /* Боковая панель */
+  --orda-side-bg: #FFFFFF;
+  --orda-side-glow: transparent;
+  --orda-side-border: 1px solid #EADFC8;
+  --orda-brand-ink: #1E1709;
+  --orda-brand-ink-2: #3B2E14;
+  --orda-brand-sub: #7A6A45;
+  --orda-nav-color: #5A4B2C;
+  --orda-nav-hover: #8F5F0B;
+  --orda-nav-shadow: none;
+  --orda-nav-active-bg: linear-gradient(100deg, #F6D88F 0%, #E8B04A 100%);
+  --orda-nav-active-fg: #2B1D02;
+  --orda-nav-divider: rgba(143, 95, 11, 0.18);
+
   /* Типографика и поверхности */
-  --orda-text: #0F1B3D;
-  --orda-text-secondary: #4A5780;
-  --orda-text-muted: #7C88A8;
-  --orda-bg: #F4F7FC;
+  --orda-text: #1E1709;
+  --orda-text-secondary: #5A4B2C;
+  --orda-text-muted: #7A6A45;
+  --orda-bg: #FFFFFF;
   --orda-card: #FFFFFF;
-  --orda-field-bg: #F7F9FE;
-  --orda-border: #DDE3F4;
-  --orda-border-light: #ECF0FA;
+  --orda-field-bg: #FBF7EC;
+  --orda-border: #E6D9BB;
+  --orda-border-light: #F2E9D3;
+
+  /* Цвета графиков (Chart.js читает их из CSS) */
+  --chart-1: #E8B04A;
+  --chart-2: #8F5F0B;
+  --chart-3: #16A34A;
+  --chart-4: #7C3AED;
+  --chart-5: #E5484D;
+  --chart-6: #B9A27A;
+  --chart-grid: rgba(143, 95, 11, 0.12);
+  --chart-text: #5A4B2C;
 
   /* Семантические статусы */
   --orda-success: #16A34A;
@@ -39,14 +76,14 @@
   --orda-radius-card: 20px;
   --orda-radius-btn: 14px;
   --orda-radius-input: 12px;
-  --orda-shadow-card: 0 6px 24px rgba(30, 50, 120, 0.07);
-  --orda-shadow-dropdown: 0 14px 36px rgba(14, 42, 120, 0.14);
+  --orda-shadow-card: 0 6px 24px rgba(120, 80, 10, 0.09);
+  --orda-shadow-dropdown: 0 14px 36px rgba(90, 60, 8, 0.16);
 
   /* Волны боковой панели */
-  --wave-fill-a: rgba(36, 82, 205, 0.55);
-  --wave-fill-b: rgba(36, 82, 205, 0);
-  --wave-rim-a: rgba(232, 176, 74, 0.15);
-  --wave-rim-b: #E8B04A;
+  --wave-fill-a: rgba(232, 176, 74, 0.42);
+  --wave-fill-b: rgba(232, 176, 74, 0);
+  --wave-rim-a: rgba(232, 176, 74, 0.25);
+  --wave-rim-b: #D99A2B;
 
   /* Макет */
   --orda-sidebar-w: 234px;
@@ -114,8 +151,9 @@ button {
   position: relative;
   width: var(--orda-sidebar-w);
   flex-shrink: 0;
-  background: linear-gradient(180deg, #0A1842 0%, #0B1A48 52%, #132B73 100%);
-  color: #FFFFFF;
+  background: var(--orda-side-bg);
+  border-right: var(--orda-side-border);
+  color: var(--orda-brand-ink);
   display: flex;
   flex-direction: column;
   padding: 22px 12px 24px;
@@ -192,21 +230,21 @@ button {
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.02em;
-  color: #FFFFFF;
+  color: var(--orda-brand-ink);
 }
 
 .orda-brand-title span {
   display: block;
   font-weight: 400;
   font-size: 18.5px;
-  color: rgba(244, 247, 255, 0.94);
+  color: var(--orda-brand-ink-2);
 }
 
 .orda-brand-sub {
   margin-top: 12px;
   font-size: 12.5px;
   line-height: 1.36;
-  color: #93A7D2;
+  color: var(--orda-brand-sub);
 }
 
 .orda-nav {
@@ -228,7 +266,7 @@ button {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(241, 245, 255, 0.88);
+  color: var(--orda-nav-color);
   background: transparent;
   border: none;
   box-shadow: none;
@@ -247,32 +285,32 @@ button {
 .orda-nav-item:hover,
 .orda-nav-item:focus-visible {
   background: transparent;
-  color: #60A5FA;
-  text-shadow: 0 0 12px rgba(96, 165, 250, 0.42);
+  color: var(--orda-nav-hover);
+  text-shadow: var(--orda-nav-shadow);
 }
 
 .orda-nav-item:hover svg,
 .orda-nav-item:focus-visible svg {
   opacity: 1;
-  color: #60A5FA;
+  color: var(--orda-nav-hover);
 }
 
 .orda-nav-item.is-active {
   background: transparent;
-  color: #60A5FA;
+  color: var(--orda-nav-hover);
   font-weight: 700;
   box-shadow: none;
-  text-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
+  text-shadow: var(--orda-nav-shadow);
 }
 
 .orda-nav-item.is-active svg {
   opacity: 1;
-  color: #60A5FA;
+  color: var(--orda-nav-hover);
 }
 
 .orda-nav-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--orda-nav-divider);
   margin: 14px 10px;
 }
 
@@ -468,7 +506,7 @@ button {
   padding: 10px 12px;
   margin-bottom: 10px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #0D225D 0%, #1B3B96 100%);
+  background: var(--orda-hero-grad);
   border: 1px solid rgba(232, 176, 74, 0.42);
   color: #FFFFFF;
 }
@@ -598,8 +636,8 @@ button {
 }
 
 .orda-lang-btn.is-active {
-  background: var(--orda-blue);
-  color: #FFFFFF;
+  background: var(--orda-accent-fill);
+  color: var(--orda-on-accent);
   border: 2px solid #8B5A2B;
   box-shadow: 0 2px 8px rgba(139, 90, 43, 0.28);
 }
@@ -806,8 +844,8 @@ button {
   width: 100%;
   height: 52px;
   border-radius: var(--orda-radius-btn);
-  background: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
-  color: #FFFFFF;
+  background: var(--orda-btn-grad);
+  color: var(--orda-on-accent);
   font-size: 15px;
   font-weight: 600;
   display: inline-flex;
@@ -816,13 +854,13 @@ button {
   gap: 8px;
   padding: 0 22px;
   transition: transform var(--orda-transition), box-shadow var(--orda-transition), opacity var(--orda-transition);
-  box-shadow: 0 6px 18px rgba(35, 71, 214, 0.26);
+  box-shadow: 0 6px 18px rgba(232, 176, 74, 0.26);
   white-space: nowrap;
 }
 
 .orda-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(35, 71, 214, 0.34);
+  box-shadow: 0 8px 22px rgba(232, 176, 74, 0.34);
 }
 
 .orda-btn-primary:disabled {
@@ -926,7 +964,7 @@ button {
 }
 
 .orda-skeleton {
-  background: linear-gradient(90deg, #EEF2FA 25%, #F7F9FE 50%, #EEF2FA 75%);
+  background: linear-gradient(90deg, var(--orda-border-light) 25%, var(--orda-field-bg) 50%, var(--orda-border-light) 75%);
   background-size: 200% 100%;
   animation: ordaShimmer 1.3s infinite linear;
   border-radius: 12px;
@@ -1300,7 +1338,7 @@ button {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(35, 71, 214, 0.08);
+  box-shadow: 0 2px 8px rgba(232, 176, 74, 0.08);
 }
 
 .orda-quick-tile--edu .orda-quick-icon {
@@ -1664,7 +1702,7 @@ button {
 .orda-service-tile.is-active {
   border-color: var(--orda-blue);
   background: #F9FBFF;
-  box-shadow: 0 4px 16px rgba(35, 71, 214, 0.12);
+  box-shadow: 0 4px 16px rgba(232, 176, 74, 0.12);
 }
 
 .orda-service-icon {
@@ -1785,7 +1823,7 @@ button {
 .orda-budget-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--orda-blue);
+  background: var(--orda-accent-fill);
   transition: width 220ms ease;
 }
 
@@ -1962,7 +2000,7 @@ button {
   color: var(--orda-text);
 }
 
-.cat-mobile { background: #EEF3FF; color: #2347D6; }
+.cat-mobile { background: var(--orda-blue-soft); color: var(--orda-blue); }
 .cat-utilities { background: #FEF5E7; color: #D97706; }
 .cat-transport { background: #EAF9F0; color: #16A34A; }
 .cat-education { background: #FEECEC; color: #DC2626; }
@@ -2142,9 +2180,9 @@ button {
 }
 
 .orda-tab-btn.is-active {
-  background: var(--orda-blue);
-  color: #FFFFFF;
-  box-shadow: 0 3px 10px rgba(35, 71, 214, 0.28);
+  background: var(--orda-accent-fill);
+  color: var(--orda-on-accent);
+  box-shadow: 0 3px 10px rgba(143, 95, 11, 0.28);
 }
 
 .orda-btn-gold {
@@ -2152,7 +2190,7 @@ button {
   padding: 0 18px;
   border-radius: 12px;
   background: var(--orda-gold);
-  color: #0F1B3D;
+  color: var(--orda-text);
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -2179,7 +2217,7 @@ button {
 .orda-account-item.is-selected {
   border-color: var(--orda-blue);
   background: #FAFBFD;
-  box-shadow: 0 4px 16px rgba(35, 71, 214, 0.08);
+  box-shadow: 0 4px 16px rgba(232, 176, 74, 0.08);
 }
 
 .orda-credit-col-card {
@@ -2219,7 +2257,7 @@ button {
   color: #FFFFFF;
   background:
     radial-gradient(90% 90% at 86% 90%, rgba(232, 176, 74, 0.45) 0%, rgba(164, 120, 44, 0.14) 52%, rgba(9, 23, 59, 0) 80%),
-    linear-gradient(125deg, #09173B 0%, #153896 100%);
+    var(--orda-promo-grad);
   margin-bottom: 18px;
 }
 
@@ -2383,9 +2421,9 @@ button {
 }
 
 .orda-bank-chip.is-active {
-  background: var(--orda-blue);
+  background: var(--orda-accent-fill);
   border-color: var(--orda-blue);
-  color: #FFFFFF;
+  color: var(--orda-on-accent);
 }
 
 .orda-optional-details {
@@ -2549,7 +2587,7 @@ button {
 .orda-theme-card.is-active {
   border-color: var(--orda-blue);
   background: var(--orda-blue-soft);
-  box-shadow: 0 4px 12px rgba(35, 71, 214, 0.12);
+  box-shadow: 0 4px 12px rgba(232, 176, 74, 0.12);
 }
 
 .orda-theme-preview {
@@ -2561,10 +2599,8 @@ button {
   border: 1px solid rgba(120, 140, 190, 0.28);
 }
 
-.orda-theme-preview--default .p-side { width: 32%; background: #0B1A48; }
-.orda-theme-preview--default .p-main { flex: 1; background: #F4F7FC; }
 
-.orda-theme-preview--light .p-side { width: 32%; background: #E9EFFC; }
+.orda-theme-preview--light .p-side { width: 32%; background: #F6D88F; }
 .orda-theme-preview--light .p-main { flex: 1; background: #FFFFFF; }
 
 .orda-theme-preview--dark .p-side { width: 32%; background: #060B18; }
@@ -2586,8 +2622,8 @@ button {
 .orda-ai-audit-box {
   border-radius: 18px;
   padding: 20px 22px;
-  background: linear-gradient(135deg, rgba(35, 71, 214, 0.08) 0%, rgba(232, 176, 74, 0.12) 100%);
-  border: 1px solid rgba(35, 71, 214, 0.24);
+  background: linear-gradient(135deg, rgba(232, 176, 74, 0.08) 0%, rgba(232, 176, 74, 0.12) 100%);
+  border: 1px solid rgba(232, 176, 74, 0.24);
   margin-bottom: 22px;
 }
 
@@ -2610,8 +2646,8 @@ button {
   height: 50px;
   padding: 0 20px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #0D225D 0%, #2347D6 100%);
-  color: #FFFFFF;
+  background: var(--orda-fab-grad);
+  color: var(--orda-fab-ink);
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -2686,8 +2722,8 @@ button {
 
 .orda-ai-msg.is-user {
   align-self: flex-end;
-  background: var(--orda-blue);
-  color: #FFFFFF;
+  background: var(--orda-accent-fill);
+  color: var(--orda-on-accent);
   border-bottom-right-radius: 4px;
 }
 
@@ -2732,69 +2768,42 @@ button {
    Темы оформления: Светлый (light) и Тёмный (dark) банковские режимы
    ========================================================================== */
 
-[data-theme="light"] {
-  --orda-bg: #F8FAFF;
-  --orda-card: #FFFFFF;
-  --orda-field-bg: #F2F5FC;
-  --orda-border: #D9E2F5;
-  --orda-border-light: #EBF0FB;
-}
-
-[data-theme="light"] .orda-sidebar {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2F6FF 60%, #E7EEFC 100%);
-  color: #0F1B3D;
-  border-right: 1px solid var(--orda-border);
-}
-
-[data-theme="light"] .orda-brand-title,
-[data-theme="light"] .orda-brand-title span {
-  color: #0E235E;
-}
-
-[data-theme="light"] .orda-brand-sub {
-  color: #5A6B96;
-}
-
-[data-theme="light"] {
-  --wave-fill-a: rgba(232, 176, 74, 0.38);
-  --wave-fill-b: rgba(232, 176, 74, 0);
-  --wave-rim-a: rgba(232, 176, 74, 0.2);
-  --wave-rim-b: #D99A2B;
-}
-
-[data-theme="light"] .orda-nav-item {
-  color: #364770;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  text-shadow: none;
-}
-
-[data-theme="light"] .orda-nav-item:hover,
-[data-theme="light"] .orda-nav-item:focus-visible {
-  background: transparent;
-  color: #2347D6;
-  text-shadow: none;
-}
-
-[data-theme="light"] .orda-nav-item.is-active {
-  background: transparent;
-  color: #2347D6;
-  font-weight: 700;
-  box-shadow: none;
-  text-shadow: none;
-}
-
-[data-theme="light"] .orda-nav-divider {
-  background: rgba(35, 71, 214, 0.14);
-}
-
-[data-theme="light"] .orda-mobile-toggle {
-  background: #EEF3FF;
-  color: #0F1B3D;
-}
+/* Светлая тема задана в :root, поэтому отдельный блок не нужен: см. выше. */
 
 [data-theme="dark"] {
+  color-scheme: dark;
+  --orda-accent-fill: #2347D6;
+  --orda-on-accent: #FFFFFF;
+  --orda-btn-grad: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
+  --orda-fab-grad: linear-gradient(135deg, #0D225D 0%, #2347D6 100%);
+  --orda-fab-ink: #FFFFFF;
+  --orda-hero-grad: linear-gradient(135deg, #0D225D 0%, #1B3B96 100%);
+  --orda-banner-grad: linear-gradient(135deg, #0B1B46 0%, #1B42B0 100%);
+  --orda-promo-grad: linear-gradient(125deg, #09173B 0%, #153896 100%);
+  --orda-side-bg: linear-gradient(180deg, #050A17 0%, #071024 55%, #0D1C42 100%);
+  --orda-side-glow: rgba(36, 82, 205, 0.45);
+  --orda-side-border: 1px solid #19284C;
+  --orda-brand-ink: #FFFFFF;
+  --orda-brand-ink-2: #F4F7FF;
+  --orda-brand-sub: #93A7D2;
+  --orda-nav-color: rgba(241, 245, 255, 0.88);
+  --orda-nav-hover: #60A5FA;
+  --orda-nav-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
+  --orda-nav-active-bg: linear-gradient(100deg, #173FB4, #1D4CC4);
+  --orda-nav-active-fg: #FFFFFF;
+  --orda-nav-divider: rgba(255, 255, 255, 0.11);
+  --chart-1: #4B74FF;
+  --chart-2: #E8B04A;
+  --chart-3: #22C55E;
+  --chart-4: #A78BFA;
+  --chart-5: #F87171;
+  --chart-6: #38BDF8;
+  --chart-grid: rgba(166, 182, 219, 0.16);
+  --chart-text: #A6B6DB;
+  --wave-fill-a: rgba(36, 82, 205, 0.55);
+  --wave-fill-b: rgba(36, 82, 205, 0);
+  --wave-rim-a: rgba(232, 176, 74, 0.15);
+  --wave-rim-b: #E8B04A;
   --orda-blue: #4B74FF;
   --orda-blue-hover: #3B64F0;
   --orda-blue-soft: rgba(75, 116, 255, 0.16);
@@ -2815,10 +2824,6 @@ button {
   --orda-shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
-[data-theme="dark"] .orda-sidebar {
-  background: linear-gradient(180deg, #050A17 0%, #071024 55%, #0D1C42 100%);
-  border-right: 1px solid #19284C;
-}
 
 [data-theme="dark"] .orda-topbar,
 [data-theme="dark"] .orda-footer,
@@ -2889,7 +2894,7 @@ button {
     padding: 0;
     margin: 0;
     background: #FFFFFF;
-    color: #0F1B3D;
+    color: #1E1709;
   }
 
   .orda-pay-grid {
@@ -2910,7 +2915,7 @@ button {
   min-height: 100vh;
   position: relative;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: #F4F7FC;
+  background: var(--orda-bg);
   color: var(--orda-text);
   display: flex;
   flex-direction: column;
@@ -3022,7 +3027,7 @@ button {
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.03em;
-  color: #0F1B3D;
+  color: var(--orda-text);
   text-wrap: balance;
 }
 
@@ -3453,11 +3458,11 @@ button {
 
 .orda-offer-badge.is-gold {
   background: #E8B04A;
-  color: #0F1B3D;
+  color: var(--orda-text);
 }
 
 .orda-offer-badge.is-sub {
-  background: rgba(35, 71, 214, 0.1);
+  background: rgba(232, 176, 74, 0.1);
   color: var(--orda-blue);
 }
 
@@ -3504,15 +3509,15 @@ button {
   padding: 15px 17px;
   border-radius: 16px;
   background: var(--orda-blue-soft);
-  border: 1px solid rgba(35, 71, 214, 0.22);
+  border: 1px solid rgba(232, 176, 74, 0.22);
 }
 
 .orda-safe-notice-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--orda-blue);
-  color: #FFFFFF;
+  background: var(--orda-accent-fill);
+  color: var(--orda-on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3636,7 +3641,7 @@ button {
 }
 
 .orda-toggle:checked {
-  background: var(--orda-blue);
+  background: var(--orda-accent-fill);
 }
 
 .orda-toggle:checked::after {
@@ -3691,9 +3696,9 @@ button {
 }
 
 .orda-notif-filter-btn.is-active {
-  background: var(--orda-blue);
+  background: var(--orda-accent-fill);
   border-color: var(--orda-blue);
-  color: #FFFFFF;
+  color: var(--orda-on-accent);
 }
 
 .orda-notif-row {
@@ -3825,7 +3830,7 @@ button {
   margin: 0 auto;
   padding: 20px 24px;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  color: #0F1B3D;
+  color: var(--orda-text);
 }
 
 .orda-print-header {
@@ -3886,7 +3891,7 @@ button {
 
 .orda-print-meta-v {
   font-size: 12.5px;
-  color: #0F1B3D;
+  color: var(--orda-text);
 }
 
 .orda-print-table {
@@ -4004,7 +4009,7 @@ button {
 
 .orda-print-preview-paper {
   background: #FFFFFF;
-  color: #0F1B3D;
+  color: var(--orda-text);
   border-radius: 10px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
   overflow: hidden;
@@ -4037,7 +4042,7 @@ button {
 .orda-global-search-box:focus-within {
   background: var(--orda-card);
   border-color: var(--orda-blue);
-  box-shadow: 0 0 0 3px rgba(35, 71, 214, 0.14);
+  box-shadow: 0 0 0 3px rgba(232, 176, 74, 0.14);
 }
 
 .orda-global-search-icon {
@@ -4298,27 +4303,6 @@ button {
   border-color: #243660;
 }
 
-[data-theme="dark"] .orda-nav-item {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-[data-theme="dark"] .orda-nav-item:hover,
-[data-theme="dark"] .orda-nav-item:focus-visible {
-  background: transparent;
-  color: #60A5FA;
-  text-shadow: 0 0 12px rgba(96, 165, 250, 0.42);
-}
-
-[data-theme="dark"] .orda-nav-item.is-active {
-  background: transparent;
-  color: #60A5FA;
-  font-weight: 700;
-  box-shadow: none;
-  text-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
-}
-
 /* Переключатель стран (Отправка ↔ Назначение) в международных переводах */
 .orda-country-route-grid {
   display: grid;
@@ -4386,8 +4370,8 @@ button {
     display: block;
     padding: 0;
     background:
-      radial-gradient(154px 248px at 0% 100%, rgba(36, 82, 205, 0.7), transparent 75%),
-      linear-gradient(180deg, #0a1842 0%, #0b1b49 60%, #0d1f52 100%);
+      radial-gradient(154px 248px at 0% 100%, var(--orda-side-glow), transparent 75%),
+      var(--orda-side-bg);
   }
 
   /* Волны — живая SVG-графика (layout.js), без растровых вырезок и без текста из макета */
@@ -4434,7 +4418,7 @@ button {
     font-size: 24px;
     line-height: 25.4px;
     font-weight: 400;
-    color: #fff;
+    color: var(--orda-brand-ink-2);
   }
 
   .orda-brand-sub {
@@ -4445,7 +4429,7 @@ button {
     width: 177px;
     font-size: 13.7px;
     line-height: 18.3px;
-    color: #93a7d2;
+    color: var(--orda-brand-sub);
   }
 
   .orda-sidebar .orda-nav {
@@ -4481,14 +4465,14 @@ button {
   }
 
   .orda-sidebar .orda-nav-item.is-active {
-    background: linear-gradient(100deg, #173fb4, #1d4cc4);
-    color: #fff;
-    font-weight: 500;
+    background: var(--orda-nav-active-bg);
+    color: var(--orda-nav-active-fg);
+    font-weight: 600;
     text-shadow: none;
   }
 
   .orda-sidebar .orda-nav-item.is-active svg {
-    color: #fff;
+    color: var(--orda-nav-active-fg);
   }
 
   .orda-sidebar .orda-nav-divider {
@@ -4560,3 +4544,8 @@ button {
 .orda-vcard-hint:empty {
   display: none;
 }
+
+/* Переключатель темы в верхней панели: луна в светлой теме, солнце в тёмной */
+.orda-theme-toggle .orda-theme-icon-sun { display: none; }
+[data-theme="dark"] .orda-theme-toggle .orda-theme-icon-sun { display: block; }
+[data-theme="dark"] .orda-theme-toggle .orda-theme-icon-moon { display: none; }

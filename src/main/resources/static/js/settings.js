@@ -1,4 +1,5 @@
-import { renderShell, showGlobalNotice, refreshNotificationsBadge, getTheme, setTheme } from './layout.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
+import { getTheme, setTheme } from './theme.js';
 import { getLang, setLang, t, translateDynamic } from './i18n.js';
 import {
   getCurrentUser,
@@ -83,7 +84,6 @@ function renderPage() {
           <p style="margin:0 0 10px;font-size:12.5px;color:var(--orda-text-secondary);">${escapeHtml(t('theme.desc'))}</p>
           <div class="orda-theme-grid">
             ${[
-              { id: 'default', label: t('theme.defaultFull') },
               { id: 'light', label: t('theme.light') },
               { id: 'dark', label: t('theme.dark') },
             ]

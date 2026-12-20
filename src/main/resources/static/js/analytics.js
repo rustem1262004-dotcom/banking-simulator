@@ -1,4 +1,5 @@
-import { renderShell, refreshNotificationsBadge, getTheme } from './layout.js';
+import { renderShell, refreshNotificationsBadge } from './layout.js';
+import { chartPalette, chartText, chartGrid } from './theme.js';
 import { getLang, t, translateDynamic } from './i18n.js';
 import {
   getCurrentUser,
@@ -167,9 +168,8 @@ function buildMetrics(filteredTx) {
 function renderCharts(metrics) {
   if (typeof window.Chart === 'undefined') return;
 
-  const isDark = getTheme() === 'dark';
-  const tickColor = isDark ? '#A6B6DB' : '#4A5780';
-  const gridColor = isDark ? 'rgba(166, 182, 219, 0.12)' : 'rgba(74, 87, 128, 0.1)';
+  const tickColor = chartText();
+  const gridColor = chartGrid();
 
   const barCanvas = document.getElementById('analytics-cashflow-chart');
   if (barCanvas) {
@@ -181,7 +181,7 @@ function renderCharts(metrics) {
         datasets: [
           {
             data: [metrics.inflow, metrics.outflow, metrics.depositsTotal],
-            backgroundColor: ['#16A34A', '#2347D6', '#E8B04A'],
+            backgroundColor: [chartPalette()[2], chartPalette()[0], chartPalette()[1]],
             borderRadius: 10,
             barThickness: 42,
           },
@@ -221,7 +221,7 @@ function renderCharts(metrics) {
     const cats = metrics.sortedCategories.length
       ? metrics.sortedCategories
       : [{ name: t('common.noData'), amount: 1 }];
-    const palette = ['#2347D6', '#E8B04A', '#16A34A', '#7C3AED', '#0891B2', '#DC2626'];
+    const palette = chartPalette();
     categoriesChart = new window.Chart(pieCanvas.getContext('2d'), {
       type: 'doughnut',
       data: {

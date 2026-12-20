@@ -1,3 +1,4 @@
+import { chartPalette } from './theme.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import {
   getCurrentUser,
@@ -196,7 +197,7 @@ function openStockChartModal(symbol) {
           {
             label: stock.symbol,
             data: hist,
-            borderColor: isUp ? '#16A34A' : '#2347D6',
+            borderColor: isUp ? chartPalette()[2] : chartPalette()[0],
             backgroundColor: isUp ? 'rgba(22, 163, 74, 0.12)' : 'rgba(35, 71, 214, 0.12)',
             fill: true,
             tension: 0.32,
@@ -264,7 +265,7 @@ function renderFxChart() {
         {
           label: 'USD / KZT',
           data: usdSeries,
-          borderColor: '#2347D6',
+          borderColor: chartPalette()[0],
           backgroundColor: 'rgba(35, 71, 214, 0.10)',
           fill: true,
           tension: 0.35,
@@ -324,7 +325,7 @@ function renderStocksTab() {
 
     <!-- 3 KPI карточки как на референсе -->
     <div class="orda-grid-3" style="margin-bottom:22px;">
-      <section class="orda-card" style="background:linear-gradient(135deg,#0B1B46 0%,#1B42B0 100%); color:#fff; border:none;">
+      <section class="orda-card" style="background:var(--orda-banner-grad); color:#fff; border:none;">
         <div style="font-size:13px; color:rgba(255,255,255,0.78);">${escapeHtml(t('invest.kpiAvailUsd'))}</div>
         <div class="tabular" id="inv-kpi-usd" style="font-size:30px; font-weight:700; margin:8px 0 6px;">${escapeHtml(formatMoney(inv.balances.USD, '$'))}</div>
         <div style="font-size:12.5px; color:rgba(255,255,255,0.74);">${escapeHtml(t('invest.kpiAvailUsdSub'))}</div>
@@ -919,7 +920,7 @@ function updateLiveQuotesDom() {
       if (state.modalChart && Array.isArray(modalStock.history)) {
         state.modalChart.data.labels = modalStock.history.map((_, i) => `T-${modalStock.history.length - 1 - i}`);
         state.modalChart.data.datasets[0].data = [...modalStock.history];
-        state.modalChart.data.datasets[0].borderColor = mUp ? '#16A34A' : '#2347D6';
+        state.modalChart.data.datasets[0].borderColor = mUp ? chartPalette()[2] : chartPalette()[0];
         state.modalChart.update('none');
       }
     }
