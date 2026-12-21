@@ -1,4 +1,3 @@
-import { chartPalette } from './theme.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t, translateDynamic, getLang } from './i18n.js';
 import {
@@ -105,7 +104,7 @@ function renderYieldChart() {
         {
           label: t('savings.chartTotal'),
           data: proj.totalSeries,
-          borderColor: chartPalette()[0],
+          borderColor: '#2347D6',
           backgroundColor: 'rgba(35, 71, 214, 0.12)',
           fill: true,
           tension: 0.3,
@@ -404,7 +403,7 @@ function renderOpenDepositTab() {
         <div class="orda-gold-callout" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
           <div>
             <div style="font-size:12px;">${escapeHtml(t('savings.byEndTerm'))}</div>
-            <div class="tabular" id="sav-proj-final" style="font-size:20px;font-weight:700;color:var(--orda-text);">${formatMoney(proj.finalBalance)}</div>
+            <div class="tabular" id="sav-proj-final" style="font-size:20px;font-weight:700;color:#0F1B3D;">${formatMoney(proj.finalBalance)}</div>
           </div>
           <div>
             <div style="font-size:12px;">${escapeHtml(t('savings.interestIncome'))}</div>
@@ -672,7 +671,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'savings',
-    user: { fullName: '', initials: '' },
+    user: { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   try {

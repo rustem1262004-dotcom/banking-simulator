@@ -1,9 +1,9 @@
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t } from './i18n.js';
-import { getCurrentUser, submitSupportTicket, getMySupportTickets, addSupportTicketMessage } from './api.js';
+import { getCurrentUser, submitSupportTicket, getMySupportTickets } from './api.js';
 import { escapeHtml, formatDateTime } from './utils.js';
 
-const TICKET_STATUS = { OPEN: ['ui.ticketOpen', 'orda-pill--gold'], ANSWERED: ['ui.ticketAnswered', 'orda-pill--success'], CLOSED: ['ui.ticketClosed', 'orda-pill--blue'] };
+const TICKET_STATUS = { OPEN: ['В работе', 'orda-pill--gold'], ANSWERED: ['Есть ответ', 'orda-pill--success'], CLOSED: ['Закрыто', 'orda-pill--blue'] };
 
 const rootEl = document.getElementById('support-content-root');
 
@@ -82,24 +82,17 @@ function renderPage() {
 
     ${state.tickets.length ? `
     <section class="orda-card" id="my-tickets" style="margin-bottom:24px;">
-      <h2 class="orda-card-title">${escapeHtml(t('ui.myTickets'))}</h2>
+      <h2 class="orda-card-title">Мои обращения</h2>
       <div style="display:flex;flex-direction:column;gap:10px;">
         ${state.tickets.map((x) => `
           <div style="border:1px solid var(--orda-border);border-radius:12px;padding:12px 14px;background:var(--orda-field-bg);">
             <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
               <strong style="font-size:13.5px;">${escapeHtml(x.id)} · ${escapeHtml(x.topic)}</strong>
-              <span class="orda-pill ${(TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[1]}">${escapeHtml(t((TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[0]))}</span>
+              <span class="orda-pill ${(TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[1]}">${escapeHtml((TICKET_STATUS[x.status] || TICKET_STATUS.OPEN)[0])}</span>
             </div>
             <div style="font-size:12px;color:var(--orda-text-muted);margin-bottom:6px;">${escapeHtml(formatDateTime(x.createdAt))}</div>
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              ${(x.messages.length ? x.messages : [{ author: 'CLIENT', text: x.message }]).map((m) => m.author === 'ADMIN'
-                ? `<div class="orda-gold-callout"><strong>${escapeHtml(t('ui.bankReply'))}:</strong> ${escapeHtml(m.text)}</div>`
-                : `<div style="font-size:13px;color:var(--orda-text-secondary);"><strong>${escapeHtml(t('ui.you'))}:</strong> ${escapeHtml(m.text)}</div>`).join('')}
-            </div>
-            ${x.status !== 'CLOSED' ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-              <input class="orda-input" style="flex:1;min-width:160px;height:36px;" maxlength="1000" placeholder="${escapeHtml(t('ui.addMessage'))}" data-ticket-msg="${x.dbId}" />
-              <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-send="${x.dbId}">${escapeHtml(t('ui.send'))}</button>
-            </div>` : ''}
+            <div style="font-size:13px;color:var(--orda-text-secondary);">${escapeHtml(x.message)}</div>
+            ${x.answer ? `<div class="orda-gold-callout" style="margin-top:10px;"><strong>Ответ банка:</strong> ${escapeHtml(x.answer)}</div>` : ''}
           </div>`).join('')}
       </div>
     </section>` : ''}
@@ -177,24 +170,6 @@ function renderPage() {
     </div>
   `;
 
-  document.querySelectorAll('[data-ticket-send]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-ticket-send');
-      const input = document.querySelector(`[data-ticket-msg="${id}"]`);
-      const text = (input?.value || '').trim();
-      if (!text) return;
-      btn.disabled = true;
-      try {
-        await addSupportTicketMessage(id, text);
-        state.tickets = await getMySupportTickets().catch(() => state.tickets);
-        renderPage();
-      } catch (err) {
-        showGlobalNotice(err.message);
-        btn.disabled = false;
-      }
-    });
-  });
-
   document.getElementById('support-ticket-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (state.submitting) return;
@@ -222,7 +197,7 @@ function renderPage() {
 async function init() {
   renderShell({
     activeNavId: 'support',
-    user: { fullName: '', initials: '' },
+    user: { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   try {

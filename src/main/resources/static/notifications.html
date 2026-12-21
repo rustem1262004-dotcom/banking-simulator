@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0a1640" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="ORDA" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-v2.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <title>ORDA Digital — Уведомления</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="orda-app">
+    <aside class="orda-sidebar" id="orda-sidebar"></aside>
+    <div class="orda-main-wrap">
+      <header class="orda-topbar" id="orda-topbar"></header>
+      <main class="orda-content" id="notifications-content-root"></main>
+      <footer class="orda-footer" id="orda-footer"></footer>
+    </div>
+  </div>
+
+  <script type="module" src="/js/notifications.js"></script>
+</body>
+</html>

@@ -27,15 +27,10 @@ public class TransactionService {
     private final CategoryRepository categoryRepository;
     private final CardService cardService;
     private final SecurityService securityService;
-    private final NotificationService notificationService;
-    private final BonusAccrual bonusAccrual;
 
     public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
                               CategoryRepository categoryRepository, CardService cardService,
-                              SecurityService securityService, NotificationService notificationService,
-                              BonusAccrual bonusAccrual) {
-        this.notificationService = notificationService;
-        this.bonusAccrual = bonusAccrual;
+                              SecurityService securityService) {
         this.cardService = cardService;
         this.securityService = securityService;
         this.accountRepository = accountRepository;
@@ -49,20 +44,7 @@ public class TransactionService {
         checkActive(account);
         account.setBalance(account.getBalance().add(r.amount()));
         accountRepository.save(account);
-        TransactionResponse response = record(TransactionType.DEPOSIT, null, account, r.amount(), r.categoryId(), r.description());
-        notificationService.add(userId, "IN", "Зачисление на счёт",
-                r.description() == null || r.description().isBlank() ? "Пополнение счёта" : r.description(),
-                r.amount(), symbol(account.getCurrency()), account.getNumber(), "/history.html", null);
-        return response;
-    }
-
-    private static String symbol(String currency) {
-        return switch (currency) {
-            case "KZT" -> "₸";
-            case "USD" -> "$";
-            case "EUR" -> "€";
-            default -> currency;
-        };
+        return record(TransactionType.DEPOSIT, null, account, r.amount(), r.categoryId(), r.description());
     }
 
     @Transactional
@@ -78,13 +60,7 @@ public class TransactionService {
         }
         account.setBalance(account.getBalance().subtract(r.amount()));
         accountRepository.save(account);
-        TransactionResponse response = record(TransactionType.WITHDRAWAL, account, null, r.amount(), r.categoryId(), r.description());
-        if (Boolean.TRUE.equals(r.onlinePayment()) && "KZT".equals(account.getCurrency())) {
-            // Кэшбэк бонусами за платёж: ставка зависит от категории и выбора клиента на странице «Бонусы».
-            bonusAccrual.onPayment(userId, r.amount(), response.categoryName(), "Бонусы за платёж: " + (r.description() == null ? "" : r.description()));
-        }
-        notificationService.checkBudget(userId, r.categoryId());
-        return response;
+        return record(TransactionType.WITHDRAWAL, account, null, r.amount(), r.categoryId(), r.description());
     }
 
     // Atomic transfer: if anything fails, the whole transaction is rolled back.
@@ -113,9 +89,7 @@ public class TransactionService {
         to.setBalance(to.getBalance().add(r.amount()));
         accountRepository.save(from);
         accountRepository.save(to);
-        TransactionResponse response = record(TransactionType.TRANSFER, from, to, r.amount(), r.categoryId(), r.description());
-        notifyRecipient(userId, to, r.amount());
-        return response;
+        return record(TransactionType.TRANSFER, from, to, r.amount(), r.categoryId(), r.description());
     }
 
     @Transactional
@@ -146,17 +120,7 @@ public class TransactionService {
         String description = r.description() == null || r.description().isBlank()
                 ? "Transfer to ORDA client"
                 : r.description().trim();
-        TransactionResponse response = record(TransactionType.TRANSFER, source, recipient, r.amount(), null, description);
-        notifyRecipient(userId, recipient, r.amount());
-        return response;
-    }
-
-    /** Получатель другого клиента видит входящий перевод в уведомлениях. */
-    private void notifyRecipient(Long senderId, Account recipient, BigDecimal amount) {
-        if (!recipient.getUser().getId().equals(senderId)) {
-            notificationService.add(recipient.getUser().getId(), "IN", "Входящий перевод", "Вам поступил перевод от клиента ORDA.",
-                    amount, symbol(recipient.getCurrency()), recipient.getNumber(), "/history.html", null);
-        }
+        return record(TransactionType.TRANSFER, source, recipient, r.amount(), null, description);
     }
 
     @Transactional(readOnly = true)

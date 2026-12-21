@@ -73,41 +73,8 @@ function getFilteredAudit() {
   return list.filter((row) => row.level === state.auditFilter);
 }
 
-/** Поток денег банка за 6 месяцев: пополнения и списания (в тенге) из таблицы transactions; чистый SVG, без внешних библиотек. */
-function renderFlowChart(flow) {
-  const data = Array.isArray(flow) ? flow : [];
-  const max = Math.max(1, ...data.flatMap((p) => [p.income, p.expenses]));
-  const W = 600;
-  const H = 190;
-  const base = H - 28;
-  const slot = W / Math.max(1, data.length);
-  const bar = Math.min(34, slot / 3);
-  const h = (v) => Math.round((v / max) * (base - 14));
-  const monthName = (m) => new Date(m + '-01T00:00:00').toLocaleDateString(undefined, { month: 'short' });
-  const cols = data.map((p, i) => {
-    const x = i * slot + slot / 2;
-    return `<g>
-      <rect x="${x - bar - 2}" y="${base - h(p.income)}" width="${bar}" height="${h(p.income)}" rx="4" fill="var(--orda-success)"><title>${escapeHtml(p.month)} · ${escapeHtml(t('ui.flowIn').toLowerCase())}: ${escapeHtml(formatMoney(p.income))}</title></rect>
-      <rect x="${x + 2}" y="${base - h(p.expenses)}" width="${bar}" height="${h(p.expenses)}" rx="4" fill="var(--orda-danger)"><title>${escapeHtml(p.month)} · ${escapeHtml(t('ui.flowOut').toLowerCase())}: ${escapeHtml(formatMoney(p.expenses))}</title></rect>
-      <text x="${x}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--orda-text-muted)">${escapeHtml(monthName(p.month))}</text>
-    </g>`;
-  }).join('');
-  const total = data.reduce((a, p) => [a[0] + p.income, a[1] + p.expenses], [0, 0]);
-  return `<section class="orda-card" style="margin-bottom:20px;" id="admin-flow-chart">
-    <div class="orda-card-head">
-      <h2 class="orda-card-title">${escapeHtml(t('ui.flowTitle'))}</h2>
-      <span style="font-size:12.5px;color:var(--orda-text-muted);">${escapeHtml(t('ui.flowIn'))}: <strong style="color:var(--orda-success);">${escapeHtml(formatMoney(total[0]))}</strong> · ${escapeHtml(t('ui.flowOut'))}: <strong style="color:var(--orda-danger);">${escapeHtml(formatMoney(total[1]))}</strong></span>
-    </div>
-    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${escapeHtml(t('ui.flowAria'))}" style="max-height:230px;">
-      <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="var(--orda-border)" />
-      ${cols}
-    </svg>
-    <div style="font-size:12px;color:var(--orda-text-muted);margin-top:4px;">${escapeHtml(t('ui.flowNote'))}</div>
-  </section>`;
-}
-
 function renderOverviewTab() {
-  const { stats, transactions, tickets, flow } = state.data;
+  const { stats, transactions, tickets } = state.data;
   return `
     <div class="orda-admin-kpi-grid" style="margin-bottom:20px;">
       <article class="orda-card orda-admin-kpi">
@@ -131,8 +98,6 @@ function renderOverviewTab() {
         <span class="orda-admin-kpi-sub">${escapeHtml(t('admin.warningsSuffix'))}</span>
       </article>
     </div>
-
-    ${renderFlowChart(flow)}
 
     <div class="orda-grid-2" style="align-items:start;">
       <section class="orda-card">
@@ -203,13 +168,11 @@ function renderOverviewTab() {
                     </div>
                     <div style="font-size:13px;color:var(--orda-text-secondary);line-height:1.45;">${escapeHtml(tk.message)}</div>
                     <div style="font-size:11.5px;color:var(--orda-text-muted);margin-top:6px;">${escapeHtml(tk.userEmail || '')} · ${escapeHtml(formatDateTime(tk.createdAt))}</div>
-                    ${(tk.messages || []).slice(1).map((m) => m.author === 'ADMIN'
-                      ? `<div class="orda-gold-callout" style="margin-top:8px;"><strong>${escapeHtml(t('ui.bankLabel'))}:</strong> ${escapeHtml(m.text)}</div>`
-                      : `<div style="margin-top:8px;font-size:13px;"><strong>${escapeHtml(t('ui.clientLabel'))}:</strong> ${escapeHtml(m.text)}</div>`).join('')}
+                    ${tk.answer ? `<div class="orda-gold-callout" style="margin-top:8px;"><strong>Ответ:</strong> ${escapeHtml(tk.answer)}</div>` : ''}
                     ${tk.status !== 'CLOSED' ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                      <input class="orda-input" style="flex:1;min-width:160px;height:36px;" placeholder="${escapeHtml(t('ui.replyPlaceholder'))}" data-ticket-answer="${tk.dbId}" />
-                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-reply="${tk.dbId}">${escapeHtml(t('ui.reply'))}</button>
-                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-close="${tk.dbId}">${escapeHtml(t('ui.close'))}</button>
+                      <input class="orda-input" style="flex:1;min-width:160px;height:36px;" placeholder="Ответ клиенту" data-ticket-answer="${tk.dbId}" />
+                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-reply="${tk.dbId}">Ответить</button>
+                      <button type="button" class="orda-btn-secondary" style="height:36px;font-size:12.5px;" data-ticket-close="${tk.dbId}">Закрыть</button>
                     </div>` : ''}
                   </div>
                 `
@@ -257,8 +220,8 @@ function renderClientsTab() {
                   <span class="orda-pill ${u.role === 'ADMIN' ? 'orda-pill--gold' : 'orda-pill--blue'}">${escapeHtml(u.role || 'CLIENT')}</span>
                 </td>
                 <td style="text-align:right;white-space:nowrap;">
-                  <span class="orda-pill ${u.active === false ? 'orda-pill--error' : u.loginLocked ? 'orda-pill--gold' : 'orda-pill--success'}">${escapeHtml(u.active === false ? t('ui.blocked') : u.loginLocked ? t('ui.loginLocked') : t('common.active'))}</span>
-                  ${u.id !== state.user?.id ? `<button type="button" class="orda-btn-secondary" style="height:30px;padding:0 10px;font-size:12px;margin-left:8px;" data-user-toggle="${u.id}" data-user-active="${u.active === false ? '0' : '1'}">${u.active === false ? t('ui.unblock') : t('ui.block')}</button>` : ''}
+                  <span class="orda-pill ${u.active === false ? 'orda-pill--error' : u.loginLocked ? 'orda-pill--gold' : 'orda-pill--success'}">${escapeHtml(u.active === false ? 'Blocked' : u.loginLocked ? 'Login locked' : t('common.active'))}</span>
+                  ${u.id !== state.user?.id ? `<button type="button" class="orda-btn-secondary" style="height:30px;padding:0 10px;font-size:12px;margin-left:8px;" data-user-toggle="${u.id}" data-user-active="${u.active === false ? '0' : '1'}">${u.active === false ? 'Разблокировать' : 'Заблокировать'}</button>` : ''}
                 </td>
               </tr>
             `
@@ -472,7 +435,7 @@ function renderShieldTab() {
                 (s) => `
               <div class="orda-switch-row" style="padding:10px 12px;">
                 <div>
-                  <div style="font-weight:600;font-size:13px;color:var(--orda-text);">${escapeHtml(translateDynamic(s.device))}</div>
+                  <div style="font-weight:600;font-size:13px;color:var(--orda-text);">${escapeHtml(s.device)}</div>
                   <div style="font-size:12px;color:var(--orda-text-muted);">${escapeHtml(s.location)} · ${escapeHtml(s.lastActive)}</div>
                 </div>
                 ${s.current ? `<span class="orda-pill orda-pill--success">${escapeHtml(t('security.currentSessionBadge'))}</span>` : `<span class="orda-pill orda-pill--blue">Active</span>`}
@@ -556,8 +519,8 @@ function renderAuditTab() {
                   <tr>
                     <td style="white-space:nowrap;color:var(--orda-text-secondary);">${escapeHtml(formatDateTime(row.createdAt || row.at))}</td>
                     <td><span class="orda-pill ${levelBadgeClass(row.level)}">${escapeHtml(row.type)}</span></td>
-                    <td style="font-weight:600;color:var(--orda-text);">${escapeHtml(translateDynamic(row.title))}</td>
-                    <td style="color:var(--orda-text-secondary);">${escapeHtml(translateDynamic(row.details || '—'))}</td>
+                    <td style="font-weight:600;color:var(--orda-text);">${escapeHtml(row.title)}</td>
+                    <td style="color:var(--orda-text-secondary);">${escapeHtml(row.details || '—')}</td>
                   </tr>
                 `
                   )
@@ -590,7 +553,7 @@ function renderPage() {
   rootEl.innerHTML = `
     <div class="orda-page-header">
       <div>
-        <div class="orda-admin-eyebrow">ADMIN DEPARTMENT · ${escapeHtml(state.user?.email || '')}</div>
+        <div class="orda-admin-eyebrow">ADMIN DEPARTMENT · ${escapeHtml(state.user?.email || 'Rustem.1262004@gmail.com')}</div>
         <h1 class="orda-page-title">${escapeHtml(t('admin.title'))}</h1>
         <p class="orda-page-subtitle">${escapeHtml(t('admin.subtitle'))}</p>
       </div>
@@ -741,7 +704,7 @@ function bindEvents() {
     const mins = Number(document.getElementById('admin-autolock-select')?.value || 5);
     state.pinError = '';
     if (rawPin && !/^\d{4}$/.test(rawPin)) {
-      state.pinError = t('ui.pinFourDigits');
+      state.pinError = 'PIN должен состоять ровно из 4 цифр.';
       renderPage();
       return;
     }
@@ -824,7 +787,7 @@ function bindEvents() {
       docCode: `SHD-${Date.now().toString().slice(-6)}`,
       fileName: 'ORDA_Shield_Audit',
       metaPairs: [
-        [t('admin.colUser'), state.user?.email || ''],
+        [t('admin.colUser'), state.user?.email || 'Rustem.1262004@gmail.com'],
         [t('common.status'), state.auditFilter],
         ['Events', String(rows.length)],
       ],

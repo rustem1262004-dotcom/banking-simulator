@@ -1,4 +1,3 @@
-import { chartPalette } from './theme.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import { t, translateDynamic } from './i18n.js';
 import {
@@ -7,7 +6,6 @@ import {
   getCreditPrograms,
   getActiveCredits,
   applyForCredit,
-  payCredit,
 } from './api.js';
 import { formatMoney, formatDateTime, escapeHtml } from './utils.js';
 
@@ -78,7 +76,7 @@ function renderChart(principal, overpay) {
       datasets: [
         {
           data: [Math.round(principal), Math.round(overpay)],
-          backgroundColor: [chartPalette()[1], chartPalette()[2]],
+          backgroundColor: ['#2347D6', '#E8B04A'],
           borderWidth: 0,
         },
       ],
@@ -255,7 +253,7 @@ function renderPage() {
           </div>
           <div class="orda-legend">
             <div class="orda-legend-row">
-              <span class="orda-legend-name"><span class="orda-legend-dot" style="background:${chartPalette()[1]};"></span>${escapeHtml(t('credits.principalPart'))}</span>
+              <span class="orda-legend-name"><span class="orda-legend-dot" style="background:#2347D6;"></span>${escapeHtml(t('credits.principalPart'))}</span>
               <strong class="tabular" id="credit-principal-pct">${principalPct}%</strong>
             </div>
             <div class="orda-legend-row">
@@ -338,7 +336,6 @@ function renderPage() {
                     <th>${escapeHtml(t('credits.colMonthly'))}</th>
                     <th>${escapeHtml(t('credits.colRemaining'))}</th>
                     <th>${escapeHtml(t('common.status'))}</th>
-                    <th>${escapeHtml(t('ui.payment'))}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -352,11 +349,7 @@ function renderPage() {
                           <td class="tabular">${c.monthsPaid} / ${c.monthsTotal} ${escapeHtml(t('credits.monthsShort'))}</td>
                           <td class="tabular"><strong>${formatMoney(c.monthlyPayment)}</strong></td>
                           <td class="tabular"><strong>${formatMoney(c.remainingDebt)}</strong></td>
-                          <td><span class="orda-pill ${c.status === 'PAID' ? 'orda-pill--blue' : 'orda-pill--success'}">${escapeHtml(c.status === 'PAID' ? t('ui.repaid') : t('common.active'))}</span></td>
-                          <td style="white-space:nowrap;">${c.status === 'ACTIVE'
-                            ? `<button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-pay="${c.id}" title="${escapeHtml(t('ui.nextPayment'))}: ${escapeHtml(c.nextPaymentDate || '')}">${escapeHtml(t('ui.makePayment'))}</button>
-                               <button type="button" class="orda-btn-secondary" style="height:32px;font-size:12px;" data-credit-payoff="${c.id}">${escapeHtml(t('ui.payOff'))}</button>`
-                            : ''}</td>
+                          <td><span class="orda-pill orda-pill--success">${escapeHtml(t('common.active'))}</span></td>
                         </tr>
                       `
                     )
@@ -372,30 +365,7 @@ function renderPage() {
   updatePreviewDom();
 }
 
-async function payOnCredit(creditId, full) {
-  if (!state.accountId) {
-    showGlobalNotice(t('ui.pickDebitAccount'));
-    return;
-  }
-  try {
-    const credit = await payCredit({ creditId, accountId: state.accountId, full });
-    state.accounts = await getAccounts();
-    state.activeCredits = await getActiveCredits();
-    await refreshNotificationsBadge();
-    showGlobalNotice(credit.status === 'PAID' ? t('ui.loanRepaid') : t('ui.loanPaymentDone'));
-  } catch (err) {
-    showGlobalNotice(err.message || 'Error');
-  }
-  renderPage();
-}
-
 function bindEvents() {
-  rootEl.querySelectorAll('[data-credit-pay]').forEach((btn) => {
-    btn.addEventListener('click', () => payOnCredit(btn.getAttribute('data-credit-pay'), false));
-  });
-  rootEl.querySelectorAll('[data-credit-payoff]').forEach((btn) => {
-    btn.addEventListener('click', () => payOnCredit(btn.getAttribute('data-credit-payoff'), true));
-  });
   rootEl.querySelectorAll('[data-prog-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.selectedProgram = findProgramById(btn.getAttribute('data-prog-id'));
@@ -446,7 +416,6 @@ function bindEvents() {
 
     try {
       const credit = await applyForCredit({
-        programId: state.selectedProgram.id,
         programName: state.selectedProgram.name,
         rate: state.selectedProgram.rate,
         amount: state.amount,
@@ -474,7 +443,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'credits',
-    user: { fullName: '', initials: '' },
+    user: { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   renderLoading();

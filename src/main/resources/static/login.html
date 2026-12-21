@@ -3,14 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0a1640" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="ORDA" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-v2.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <title>ORDA Digital — Вход и регистрация</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/png" href="/assets/orda-logo.png" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body class="orda-auth-body">
+  <div class="orda-auth-bg-glow" aria-hidden="true"></div>
+
   <header class="orda-auth-navbar">
     <div class="orda-auth-navbar-inner">
       <a href="/login.html" class="orda-auth-brand">
@@ -150,25 +159,7 @@
             </div>
           </div>
 
-          <ul class="orda-pass-reqs" id="reg-pass-reqs" aria-live="polite">
-            <li data-req="len"></li>
-            <li data-req="mix"></li>
-            <li data-req="special"></li>
-          </ul>
-
-          <div class="orda-field">
-            <label class="orda-label" for="reg-password-confirm" id="reg-confirm-label">Подтвердите пароль</label>
-            <div class="orda-input-wrap">
-              <input type="password" class="orda-input has-suffix" id="reg-password-confirm" placeholder="Повторите пароль" autocomplete="new-password" required />
-              <button type="button" class="orda-pass-eye" data-toggle-pass="reg-password-confirm" aria-label="Show password">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="orda-field-msg" id="reg-confirm-msg" role="status" aria-live="polite"></div>
-
-          <button type="submit" class="orda-btn-primary" id="reg-submit-btn" disabled>Создать кабинет и войти</button>
+          <button type="submit" class="orda-btn-primary" id="reg-submit-btn">Создать кабинет и войти</button>
         </form>
 
         <div class="orda-auth-shield-note">

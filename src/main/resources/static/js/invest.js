@@ -1,4 +1,3 @@
-import { chartPalette } from './theme.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
 import {
   getCurrentUser,
@@ -197,7 +196,7 @@ function openStockChartModal(symbol) {
           {
             label: stock.symbol,
             data: hist,
-            borderColor: isUp ? chartPalette()[2] : chartPalette()[0],
+            borderColor: isUp ? '#16A34A' : '#2347D6',
             backgroundColor: isUp ? 'rgba(22, 163, 74, 0.12)' : 'rgba(35, 71, 214, 0.12)',
             fill: true,
             tension: 0.32,
@@ -265,7 +264,7 @@ function renderFxChart() {
         {
           label: 'USD / KZT',
           data: usdSeries,
-          borderColor: chartPalette()[0],
+          borderColor: '#2347D6',
           backgroundColor: 'rgba(35, 71, 214, 0.10)',
           fill: true,
           tension: 0.35,
@@ -325,7 +324,7 @@ function renderStocksTab() {
 
     <!-- 3 KPI карточки как на референсе -->
     <div class="orda-grid-3" style="margin-bottom:22px;">
-      <section class="orda-card" style="background:var(--orda-banner-grad); color:#fff; border:none;">
+      <section class="orda-card" style="background:linear-gradient(135deg,#0B1B46 0%,#1B42B0 100%); color:#fff; border:none;">
         <div style="font-size:13px; color:rgba(255,255,255,0.78);">${escapeHtml(t('invest.kpiAvailUsd'))}</div>
         <div class="tabular" id="inv-kpi-usd" style="font-size:30px; font-weight:700; margin:8px 0 6px;">${escapeHtml(formatMoney(inv.balances.USD, '$'))}</div>
         <div style="font-size:12.5px; color:rgba(255,255,255,0.74);">${escapeHtml(t('invest.kpiAvailUsdSub'))}</div>
@@ -351,7 +350,7 @@ function renderStocksTab() {
       <div class="orda-card-head">
         <div>
           <h2 class="orda-card-title" style="margin-bottom:2px;">${escapeHtml(t('invest.quotesHeader'))}</h2>
-          <div style="font-size:12.5px; color:var(--orda-text-muted);" id="inv-sync-meta">${escapeHtml(t('invest.quotesTickerMeta'))}${inv.rates?.lastSyncedAt ? ` · ${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))}` : ''} · ${escapeHtml(t('invest.openChartHint'))}</div>
+          <div style="font-size:12.5px; color:var(--orda-text-muted);" id="inv-sync-meta">${escapeHtml(inv.rates?.sourceLabel || t('invest.quotesTickerMeta'))}${inv.rates?.lastSyncedAt ? ` · ${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))}` : ''} · ${escapeHtml(t('invest.openChartHint'))}</div>
         </div>
       </div>
 
@@ -509,7 +508,7 @@ function renderExchangeTab() {
         </a>
         <div>
           <h1 class="orda-page-title">${escapeHtml(t('invest.exchangeTitle'))}</h1>
-          <p class="orda-page-subtitle" id="fx-sync-subtitle">${escapeHtml(t('invest.exchangeSub'))}${inv.rates?.sourceLabel ? ` · ${escapeHtml(translateDynamic(inv.rates.sourceLabel))}` : ''}${inv.rates?.lastSyncedAt ? ` (${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))})` : ''}</p>
+          <p class="orda-page-subtitle" id="fx-sync-subtitle">${escapeHtml(t('invest.exchangeSub'))}${inv.rates?.sourceLabel ? ` · ${escapeHtml(inv.rates.sourceLabel)}` : ''}${inv.rates?.lastSyncedAt ? ` (${escapeHtml(formatSyncTime(inv.rates.lastSyncedAt))})` : ''}</p>
         </div>
       </div>
       <button type="button" class="orda-btn-secondary" id="inv-refresh-now">${escapeHtml(t('invest.refreshNow'))}</button>
@@ -525,7 +524,7 @@ function renderExchangeTab() {
           <span id="fx-usd-delta" class="orda-pill ${usdUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${usdUp ? '+' : ''}${r.USD_DELTA.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-usd-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.USD_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.USD_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-usd-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.USD_KZT ? `НБ РК: ${Number(r.nbkRates.USD_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
 
@@ -536,7 +535,7 @@ function renderExchangeTab() {
           <span id="fx-eur-delta" class="orda-pill ${eurUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${eurUp ? '+' : ''}${r.EUR_DELTA.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-eur-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.EUR_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.EUR_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-eur-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.EUR_KZT ? `НБ РК: ${Number(r.nbkRates.EUR_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
 
@@ -547,7 +546,7 @@ function renderExchangeTab() {
           <span id="fx-rub-delta" class="orda-pill ${rubUp ? 'orda-pill--success' : 'orda-pill--error'} tabular">
             ${rubUp ? '+' : ''}${rubDelta.toFixed(2)} KZT (${escapeHtml(t('invest.perTick'))})
           </span>
-          <span id="fx-rub-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.RUB_KZT ? `${t('ui.nbk')}: ${Number(r.nbkRates.RUB_KZT).toFixed(2)} ₸` : ''}</span>
+          <span id="fx-rub-nbk" class="tabular" style="font-size:11.5px; color:var(--orda-text-muted);">${r.nbkRates?.RUB_KZT ? `НБ РК: ${Number(r.nbkRates.RUB_KZT).toFixed(2)} ₸` : ''}</span>
         </div>
       </section>
     </div>
@@ -815,7 +814,7 @@ function renderPage() {
   renderShell({
     mode: 'invest',
     activeNavId: tabToNavId(state.tab),
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
     onInvestTabSelect: (nextTab) => {
       state.tab = nextTab;
@@ -920,7 +919,7 @@ function updateLiveQuotesDom() {
       if (state.modalChart && Array.isArray(modalStock.history)) {
         state.modalChart.data.labels = modalStock.history.map((_, i) => `T-${modalStock.history.length - 1 - i}`);
         state.modalChart.data.datasets[0].data = [...modalStock.history];
-        state.modalChart.data.datasets[0].borderColor = mUp ? chartPalette()[2] : chartPalette()[0];
+        state.modalChart.data.datasets[0].borderColor = mUp ? '#16A34A' : '#2347D6';
         state.modalChart.update('none');
       }
     }
@@ -940,10 +939,10 @@ function updateLiveQuotesDom() {
   const eurUsdPill = document.getElementById('fx-eur-usd-pill');
 
   if (syncMeta) {
-    syncMeta.textContent = `${t('invest.quotesTickerMeta')}${inv.rates?.lastSyncedAt ? ` · ${formatSyncTime(inv.rates.lastSyncedAt)}` : ''} · ${t('invest.openChartHint')}`;
+    syncMeta.textContent = `${inv.rates?.sourceLabel || t('invest.quotesTickerMeta')}${inv.rates?.lastSyncedAt ? ` · ${formatSyncTime(inv.rates.lastSyncedAt)}` : ''} · ${t('invest.openChartHint')}`;
   }
   if (fxSub) {
-    fxSub.textContent = `${t('invest.exchangeSub')}${inv.rates?.sourceLabel ? ` · ${translateDynamic(inv.rates.sourceLabel)}` : ''}${inv.rates?.lastSyncedAt ? ` (${formatSyncTime(inv.rates.lastSyncedAt)})` : ''}`;
+    fxSub.textContent = `${t('invest.exchangeSub')}${inv.rates?.sourceLabel ? ` · ${inv.rates.sourceLabel}` : ''}${inv.rates?.lastSyncedAt ? ` (${formatSyncTime(inv.rates.lastSyncedAt)})` : ''}`;
   }
   if (eurUsdPill && inv.rates?.EUR_USD) {
     eurUsdPill.textContent = `1 EUR = ${Number(inv.rates.EUR_USD).toFixed(4)} USD`;
@@ -955,7 +954,7 @@ function updateLiveQuotesDom() {
     usdDelta.textContent = `${up ? '+' : ''}${inv.rates.USD_DELTA.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (usdNbk) {
-    usdNbk.textContent = inv.rates?.nbkRates?.USD_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.USD_KZT).toFixed(2)} ₸` : '';
+    usdNbk.textContent = inv.rates?.nbkRates?.USD_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.USD_KZT).toFixed(2)} ₸` : '';
   }
   if (eurRate) eurRate.textContent = `1 EUR = ${inv.rates.EUR_KZT.toFixed(2)} KZT`;
   if (eurDelta) {
@@ -964,7 +963,7 @@ function updateLiveQuotesDom() {
     eurDelta.textContent = `${up ? '+' : ''}${inv.rates.EUR_DELTA.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (eurNbk) {
-    eurNbk.textContent = inv.rates?.nbkRates?.EUR_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.EUR_KZT).toFixed(2)} ₸` : '';
+    eurNbk.textContent = inv.rates?.nbkRates?.EUR_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.EUR_KZT).toFixed(2)} ₸` : '';
   }
   if (rubRate && inv.rates.RUB_KZT) rubRate.textContent = `1 RUB = ${Number(inv.rates.RUB_KZT).toFixed(2)} KZT`;
   if (rubDelta && inv.rates.RUB_DELTA !== undefined) {
@@ -974,7 +973,7 @@ function updateLiveQuotesDom() {
     rubDelta.textContent = `${up ? '+' : ''}${d.toFixed(2)} KZT (${t('invest.perTick')})`;
   }
   if (rubNbk) {
-    rubNbk.textContent = inv.rates?.nbkRates?.RUB_KZT ? `${t('ui.nbk')}: ${Number(inv.rates.nbkRates.RUB_KZT).toFixed(2)} ₸` : '';
+    rubNbk.textContent = inv.rates?.nbkRates?.RUB_KZT ? `НБ РК: ${Number(inv.rates.nbkRates.RUB_KZT).toFixed(2)} ₸` : '';
   }
 
   // Пересчёт онлайн-конвертера валют и графика 7д при изменении курса

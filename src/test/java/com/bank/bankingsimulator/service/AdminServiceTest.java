@@ -42,28 +42,6 @@ class AdminServiceTest extends BankingTestBase {
     }
 
     @Test
-    @DisplayName("График потока денег: пополнения и списания за 6 месяцев в тенге, переводы между своими счетами не считаются")
-    void flowChart() {
-        User anna = user("Анна");
-        Account kzt = account(anna, "KZT", "10000.00");
-        Account second = account(anna, "KZT", "0.00");
-        Account usd = account(anna, "USD", "0.00");
-        cardService.setDailyLimit(anna.getId(), cardOf(kzt).getId(), money("5000000.00"));
-        transactionService.deposit(anna.getId(), new com.bank.bankingsimulator.dto.OperationRequest(kzt.getId(), money("200000.00"), null, "Пополнение"));
-        transactionService.deposit(anna.getId(), new com.bank.bankingsimulator.dto.OperationRequest(usd.getId(), money("10.00"), null, "Пополнение $"));
-        transactionService.withdraw(anna.getId(), new com.bank.bankingsimulator.dto.OperationRequest(kzt.getId(), money("30000.00"), null, "Снятие"));
-        transactionService.transfer(anna.getId(), new com.bank.bankingsimulator.dto.TransferRequest(kzt.getId(), second.getId(), money("50000.00"), null, "Между своими"));
-
-        var flow = adminService.dashboard().flow();
-
-        assertThat(flow).hasSize(6);
-        assertThat(flow.get(5).month()).isEqualTo(java.time.YearMonth.now().toString());
-        assertThat(flow.get(5).income()).isEqualByComparingTo("204630.20"); // 200 000 + 10 $ × 463,02
-        assertThat(flow.get(5).expenses()).isEqualByComparingTo("30000.00");
-        assertThat(flow.get(0).income()).isEqualByComparingTo("0");
-    }
-
-    @Test
     @DisplayName("Блокировка карты админом: списания запрещены, клиент не может её разморозить, событие видно клиенту")
     void adminBlocksCard() {
         User anna = user("Анна");

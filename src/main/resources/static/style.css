@@ -5,69 +5,27 @@
 
 :root {
   /* Фирменная палитра */
-  /* Светлая тема (по умолчанию): белая поверхность, золотой акцент #E8B04A и его оттенки.
-     Имя --orda-blue историческое: это основной акцентный цвет (текст, рамки, ссылки). */
-  color-scheme: light;
-  --orda-blue: #8F5F0B;
-  --orda-blue-hover: #6F4807;
-  --orda-blue-soft: #FFF4DC;
-  --orda-navy: #2B2110;
-  --orda-navy-deep: #1E1709;
-  --orda-sidebar-top: #FFFFFF;
-  --orda-sidebar-mid: #FFFFFF;
-  --orda-sidebar-bot: #FFFFFF;
+  --orda-blue: #2347D6;
+  --orda-blue-hover: #1C3BB8;
+  --orda-blue-soft: #EEF3FF;
+  --orda-navy: #0E2A78;
+  --orda-navy-deep: #0A1E5C;
+  --orda-sidebar-top: #0B193D;
+  --orda-sidebar-mid: #081330;
+  --orda-sidebar-bot: #050D24;
   --orda-gold: #E8B04A;
-  --orda-gold-soft: #FFF4DC;
+  --orda-gold-soft: #FFF7E6;
   --orda-gold-text: #8F5F0B;
 
-  /* Акцентные заливки (кнопки, активные пункты, переключатели) */
-  --orda-accent-fill: #E8B04A;
-  --orda-on-accent: #2B1D02;
-  --orda-btn-grad: linear-gradient(135deg, #E8B04A 0%, #F4CB78 100%);
-  --orda-fab-grad: linear-gradient(135deg, #C98B1A 0%, #E8B04A 100%);
-  --orda-fab-ink: #2B1D02;
-  --orda-back-ink: #F4C858;
-  --orda-back-border: rgba(255, 255, 255, 0.22);
-  --orda-back-bg: rgba(255, 255, 255, 0.06);
-  --orda-back-bg-hover: rgba(255, 255, 255, 0.13);
-  --orda-auth-nav-bg: rgba(255, 255, 255, 0.94);
-  --orda-hero-grad: linear-gradient(135deg, #8F5F0B 0%, #C98B1A 100%);
-  --orda-banner-grad: linear-gradient(135deg, #5C3C05 0%, #B97F14 100%);
-  --orda-promo-grad: linear-gradient(125deg, #4D3204 0%, #A87012 100%);
-
-  /* Боковая панель */
-  --orda-side-bg: linear-gradient(180deg, #0A1842 0%, #0B1B49 60%, #0D1F52 100%);
-  --orda-side-glow: rgba(36, 82, 205, 0.7);
-  --orda-side-border: none;
-  --orda-brand-ink: #FFFFFF;
-  --orda-brand-ink-2: #F4F7FF;
-  --orda-brand-sub: #93A7D2;
-  --orda-nav-color: rgba(241, 245, 255, 0.88);
-  --orda-nav-hover: #60A5FA;
-  --orda-nav-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
-  --orda-nav-active-bg: linear-gradient(100deg, #173FB4, #1D4CC4);
-  --orda-nav-active-fg: #FFFFFF;
-  --orda-nav-divider: rgba(255, 255, 255, 0.11);
-
   /* Типографика и поверхности */
-  --orda-text: #1E1709;
-  --orda-text-secondary: #5A4B2C;
-  --orda-text-muted: #7A6A45;
-  --orda-bg: #FFFFFF;
+  --orda-text: #0F1B3D;
+  --orda-text-secondary: #4A5780;
+  --orda-text-muted: #7C88A8;
+  --orda-bg: #F4F7FC;
   --orda-card: #FFFFFF;
-  --orda-field-bg: #FFFFFF;
-  --orda-border: #E6D9BB;
-  --orda-border-light: #F2E9D3;
-
-  /* Цвета графиков (Chart.js читает их из CSS) */
-  --chart-1: #E8B04A;
-  --chart-2: #8F5F0B;
-  --chart-3: #16A34A;
-  --chart-4: #7C3AED;
-  --chart-5: #E5484D;
-  --chart-6: #B9A27A;
-  --chart-grid: rgba(143, 95, 11, 0.12);
-  --chart-text: #5A4B2C;
+  --orda-field-bg: #F7F9FE;
+  --orda-border: #DDE3F4;
+  --orda-border-light: #ECF0FA;
 
   /* Семантические статусы */
   --orda-success: #16A34A;
@@ -81,14 +39,8 @@
   --orda-radius-card: 20px;
   --orda-radius-btn: 14px;
   --orda-radius-input: 12px;
-  --orda-shadow-card: 0 6px 24px rgba(120, 80, 10, 0.09);
-  --orda-shadow-dropdown: 0 14px 36px rgba(90, 60, 8, 0.16);
-
-  /* Волны боковой панели */
-  --wave-fill-a: rgba(36, 82, 205, 0.55);
-  --wave-fill-b: rgba(36, 82, 205, 0);
-  --wave-rim-a: rgba(232, 176, 74, 0.15);
-  --wave-rim-b: #E8B04A;
+  --orda-shadow-card: 0 6px 24px rgba(30, 50, 120, 0.07);
+  --orda-shadow-dropdown: 0 14px 36px rgba(14, 42, 120, 0.14);
 
   /* Макет */
   --orda-sidebar-w: 234px;
@@ -156,9 +108,8 @@ button {
   position: relative;
   width: var(--orda-sidebar-w);
   flex-shrink: 0;
-  background: var(--orda-side-bg);
-  border-right: var(--orda-side-border);
-  color: var(--orda-brand-ink);
+  background: linear-gradient(180deg, #0A1842 0%, #0B1A48 52%, #132B73 100%);
+  color: #FFFFFF;
   display: flex;
   flex-direction: column;
   padding: 22px 12px 24px;
@@ -235,21 +186,21 @@ button {
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.02em;
-  color: var(--orda-brand-ink);
+  color: #FFFFFF;
 }
 
 .orda-brand-title span {
   display: block;
   font-weight: 400;
   font-size: 18.5px;
-  color: var(--orda-brand-ink-2);
+  color: rgba(244, 247, 255, 0.94);
 }
 
 .orda-brand-sub {
   margin-top: 12px;
   font-size: 12.5px;
   line-height: 1.36;
-  color: var(--orda-brand-sub);
+  color: #93A7D2;
 }
 
 .orda-nav {
@@ -271,7 +222,7 @@ button {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--orda-nav-color);
+  color: rgba(241, 245, 255, 0.88);
   background: transparent;
   border: none;
   box-shadow: none;
@@ -290,32 +241,32 @@ button {
 .orda-nav-item:hover,
 .orda-nav-item:focus-visible {
   background: transparent;
-  color: var(--orda-nav-hover);
-  text-shadow: var(--orda-nav-shadow);
+  color: #60A5FA;
+  text-shadow: 0 0 12px rgba(96, 165, 250, 0.42);
 }
 
 .orda-nav-item:hover svg,
 .orda-nav-item:focus-visible svg {
   opacity: 1;
-  color: var(--orda-nav-hover);
+  color: #60A5FA;
 }
 
 .orda-nav-item.is-active {
   background: transparent;
-  color: var(--orda-nav-hover);
+  color: #60A5FA;
   font-weight: 700;
   box-shadow: none;
-  text-shadow: var(--orda-nav-shadow);
+  text-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
 }
 
 .orda-nav-item.is-active svg {
   opacity: 1;
-  color: var(--orda-nav-hover);
+  color: #60A5FA;
 }
 
 .orda-nav-divider {
   height: 1px;
-  background: var(--orda-nav-divider);
+  background: rgba(255, 255, 255, 0.11);
   margin: 14px 10px;
 }
 
@@ -328,9 +279,9 @@ button {
   padding: 11px 14px;
   margin-bottom: 14px;
   border-radius: 12px;
-  border: 1px solid var(--orda-back-border);
-  background: var(--orda-back-bg);
-  color: var(--orda-back-ink);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #F4C858;
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.25;
@@ -338,8 +289,8 @@ button {
 }
 
 .orda-sidebar-back-btn:hover {
-  background: var(--orda-back-bg-hover);
-  border-color: rgba(232, 176, 74, 0.7);
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(244, 200, 88, 0.55);
 }
 
 .orda-sidebar-reset-btn {
@@ -511,7 +462,7 @@ button {
   padding: 10px 12px;
   margin-bottom: 10px;
   border-radius: 14px;
-  background: var(--orda-hero-grad);
+  background: linear-gradient(135deg, #0D225D 0%, #1B3B96 100%);
   border: 1px solid rgba(232, 176, 74, 0.42);
   color: #FFFFFF;
 }
@@ -641,8 +592,8 @@ button {
 }
 
 .orda-lang-btn.is-active {
-  background: var(--orda-accent-fill);
-  color: var(--orda-on-accent);
+  background: var(--orda-blue);
+  color: #FFFFFF;
   border: 2px solid #8B5A2B;
   box-shadow: 0 2px 8px rgba(139, 90, 43, 0.28);
 }
@@ -849,8 +800,8 @@ button {
   width: 100%;
   height: 52px;
   border-radius: var(--orda-radius-btn);
-  background: var(--orda-btn-grad);
-  color: var(--orda-on-accent);
+  background: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
+  color: #FFFFFF;
   font-size: 15px;
   font-weight: 600;
   display: inline-flex;
@@ -859,13 +810,13 @@ button {
   gap: 8px;
   padding: 0 22px;
   transition: transform var(--orda-transition), box-shadow var(--orda-transition), opacity var(--orda-transition);
-  box-shadow: 0 6px 18px rgba(232, 176, 74, 0.26);
+  box-shadow: 0 6px 18px rgba(35, 71, 214, 0.26);
   white-space: nowrap;
 }
 
 .orda-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(232, 176, 74, 0.34);
+  box-shadow: 0 8px 22px rgba(35, 71, 214, 0.34);
 }
 
 .orda-btn-primary:disabled {
@@ -969,7 +920,7 @@ button {
 }
 
 .orda-skeleton {
-  background: linear-gradient(90deg, var(--orda-border-light) 25%, var(--orda-field-bg) 50%, var(--orda-border-light) 75%);
+  background: linear-gradient(90deg, #EEF2FA 25%, #F7F9FE 50%, #EEF2FA 75%);
   background-size: 200% 100%;
   animation: ordaShimmer 1.3s infinite linear;
   border-radius: 12px;
@@ -1343,7 +1294,7 @@ button {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(232, 176, 74, 0.08);
+  box-shadow: 0 2px 8px rgba(35, 71, 214, 0.08);
 }
 
 .orda-quick-tile--edu .orda-quick-icon {
@@ -1707,7 +1658,7 @@ button {
 .orda-service-tile.is-active {
   border-color: var(--orda-blue);
   background: #F9FBFF;
-  box-shadow: 0 4px 16px rgba(232, 176, 74, 0.12);
+  box-shadow: 0 4px 16px rgba(35, 71, 214, 0.12);
 }
 
 .orda-service-icon {
@@ -1828,7 +1779,7 @@ button {
 .orda-budget-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--orda-accent-fill);
+  background: var(--orda-blue);
   transition: width 220ms ease;
 }
 
@@ -2005,7 +1956,7 @@ button {
   color: var(--orda-text);
 }
 
-.cat-mobile { background: var(--orda-blue-soft); color: var(--orda-blue); }
+.cat-mobile { background: #EEF3FF; color: #2347D6; }
 .cat-utilities { background: #FEF5E7; color: #D97706; }
 .cat-transport { background: #EAF9F0; color: #16A34A; }
 .cat-education { background: #FEECEC; color: #DC2626; }
@@ -2185,9 +2136,9 @@ button {
 }
 
 .orda-tab-btn.is-active {
-  background: var(--orda-accent-fill);
-  color: var(--orda-on-accent);
-  box-shadow: 0 3px 10px rgba(143, 95, 11, 0.28);
+  background: var(--orda-blue);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(35, 71, 214, 0.28);
 }
 
 .orda-btn-gold {
@@ -2195,7 +2146,7 @@ button {
   padding: 0 18px;
   border-radius: 12px;
   background: var(--orda-gold);
-  color: var(--orda-text);
+  color: #0F1B3D;
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -2222,7 +2173,7 @@ button {
 .orda-account-item.is-selected {
   border-color: var(--orda-blue);
   background: #FAFBFD;
-  box-shadow: 0 4px 16px rgba(232, 176, 74, 0.08);
+  box-shadow: 0 4px 16px rgba(35, 71, 214, 0.08);
 }
 
 .orda-credit-col-card {
@@ -2262,7 +2213,7 @@ button {
   color: #FFFFFF;
   background:
     radial-gradient(90% 90% at 86% 90%, rgba(232, 176, 74, 0.45) 0%, rgba(164, 120, 44, 0.14) 52%, rgba(9, 23, 59, 0) 80%),
-    var(--orda-promo-grad);
+    linear-gradient(125deg, #09173B 0%, #153896 100%);
   margin-bottom: 18px;
 }
 
@@ -2426,9 +2377,9 @@ button {
 }
 
 .orda-bank-chip.is-active {
-  background: var(--orda-accent-fill);
+  background: var(--orda-blue);
   border-color: var(--orda-blue);
-  color: var(--orda-on-accent);
+  color: #FFFFFF;
 }
 
 .orda-optional-details {
@@ -2592,7 +2543,7 @@ button {
 .orda-theme-card.is-active {
   border-color: var(--orda-blue);
   background: var(--orda-blue-soft);
-  box-shadow: 0 4px 12px rgba(232, 176, 74, 0.12);
+  box-shadow: 0 4px 12px rgba(35, 71, 214, 0.12);
 }
 
 .orda-theme-preview {
@@ -2604,8 +2555,10 @@ button {
   border: 1px solid rgba(120, 140, 190, 0.28);
 }
 
+.orda-theme-preview--default .p-side { width: 32%; background: #0B1A48; }
+.orda-theme-preview--default .p-main { flex: 1; background: #F4F7FC; }
 
-.orda-theme-preview--light .p-side { width: 32%; background: #F6D88F; }
+.orda-theme-preview--light .p-side { width: 32%; background: #E9EFFC; }
 .orda-theme-preview--light .p-main { flex: 1; background: #FFFFFF; }
 
 .orda-theme-preview--dark .p-side { width: 32%; background: #060B18; }
@@ -2627,8 +2580,8 @@ button {
 .orda-ai-audit-box {
   border-radius: 18px;
   padding: 20px 22px;
-  background: linear-gradient(135deg, rgba(232, 176, 74, 0.08) 0%, rgba(232, 176, 74, 0.12) 100%);
-  border: 1px solid rgba(232, 176, 74, 0.24);
+  background: linear-gradient(135deg, rgba(35, 71, 214, 0.08) 0%, rgba(232, 176, 74, 0.12) 100%);
+  border: 1px solid rgba(35, 71, 214, 0.24);
   margin-bottom: 22px;
 }
 
@@ -2651,8 +2604,8 @@ button {
   height: 50px;
   padding: 0 20px;
   border-radius: 999px;
-  background: var(--orda-fab-grad);
-  color: var(--orda-fab-ink);
+  background: linear-gradient(135deg, #0D225D 0%, #2347D6 100%);
+  color: #FFFFFF;
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -2727,8 +2680,8 @@ button {
 
 .orda-ai-msg.is-user {
   align-self: flex-end;
-  background: var(--orda-accent-fill);
-  color: var(--orda-on-accent);
+  background: var(--orda-blue);
+  color: #FFFFFF;
   border-bottom-right-radius: 4px;
 }
 
@@ -2773,47 +2726,67 @@ button {
    Темы оформления: Светлый (light) и Тёмный (dark) банковские режимы
    ========================================================================== */
 
-/* Светлая тема задана в :root, поэтому отдельный блок не нужен: см. выше. */
+[data-theme="light"] {
+  --orda-bg: #F8FAFF;
+  --orda-card: #FFFFFF;
+  --orda-field-bg: #F2F5FC;
+  --orda-border: #D9E2F5;
+  --orda-border-light: #EBF0FB;
+}
+
+[data-theme="light"] .orda-sidebar {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F6FF 60%, #E7EEFC 100%);
+  color: #0F1B3D;
+  border-right: 1px solid var(--orda-border);
+}
+
+[data-theme="light"] .orda-brand-title,
+[data-theme="light"] .orda-brand-title span {
+  color: #0E235E;
+}
+
+[data-theme="light"] .orda-brand-sub {
+  color: #5A6B96;
+}
+
+[data-theme="light"] .orda-sidebar-wave-mid,
+[data-theme="light"] .orda-sidebar-wave-bottom {
+  opacity: 0.18;
+}
+
+[data-theme="light"] .orda-nav-item {
+  color: #364770;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+[data-theme="light"] .orda-nav-item:hover,
+[data-theme="light"] .orda-nav-item:focus-visible {
+  background: transparent;
+  color: #2347D6;
+  text-shadow: none;
+}
+
+[data-theme="light"] .orda-nav-item.is-active {
+  background: transparent;
+  color: #2347D6;
+  font-weight: 700;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+[data-theme="light"] .orda-nav-divider {
+  background: rgba(35, 71, 214, 0.14);
+}
+
+[data-theme="light"] .orda-mobile-toggle {
+  background: #EEF3FF;
+  color: #0F1B3D;
+}
 
 [data-theme="dark"] {
-  color-scheme: dark;
-  --orda-accent-fill: #2347D6;
-  --orda-on-accent: #FFFFFF;
-  --orda-btn-grad: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
-  --orda-fab-grad: linear-gradient(135deg, #0D225D 0%, #2347D6 100%);
-  --orda-fab-ink: #FFFFFF;
-  --orda-back-ink: #F4C858;
-  --orda-back-border: rgba(255, 255, 255, 0.22);
-  --orda-back-bg: rgba(255, 255, 255, 0.06);
-  --orda-back-bg-hover: rgba(255, 255, 255, 0.13);
-  --orda-auth-nav-bg: rgba(8, 14, 28, 0.92);
-  --orda-hero-grad: linear-gradient(135deg, #0D225D 0%, #1B3B96 100%);
-  --orda-banner-grad: linear-gradient(135deg, #0B1B46 0%, #1B42B0 100%);
-  --orda-promo-grad: linear-gradient(125deg, #09173B 0%, #153896 100%);
-  --orda-side-bg: linear-gradient(180deg, #050A17 0%, #071024 55%, #0D1C42 100%);
-  --orda-side-glow: rgba(36, 82, 205, 0.45);
-  --orda-side-border: 1px solid #19284C;
-  --orda-brand-ink: #FFFFFF;
-  --orda-brand-ink-2: #F4F7FF;
-  --orda-brand-sub: #93A7D2;
-  --orda-nav-color: rgba(241, 245, 255, 0.88);
-  --orda-nav-hover: #60A5FA;
-  --orda-nav-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
-  --orda-nav-active-bg: linear-gradient(100deg, #173FB4, #1D4CC4);
-  --orda-nav-active-fg: #FFFFFF;
-  --orda-nav-divider: rgba(255, 255, 255, 0.11);
-  --chart-1: #4B74FF;
-  --chart-2: #E8B04A;
-  --chart-3: #22C55E;
-  --chart-4: #A78BFA;
-  --chart-5: #F87171;
-  --chart-6: #38BDF8;
-  --chart-grid: rgba(166, 182, 219, 0.16);
-  --chart-text: #A6B6DB;
-  --wave-fill-a: rgba(36, 82, 205, 0.55);
-  --wave-fill-b: rgba(36, 82, 205, 0);
-  --wave-rim-a: rgba(232, 176, 74, 0.15);
-  --wave-rim-b: #E8B04A;
   --orda-blue: #4B74FF;
   --orda-blue-hover: #3B64F0;
   --orda-blue-soft: rgba(75, 116, 255, 0.16);
@@ -2834,6 +2807,10 @@ button {
   --orda-shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
+[data-theme="dark"] .orda-sidebar {
+  background: linear-gradient(180deg, #050A17 0%, #071024 55%, #0D1C42 100%);
+  border-right: 1px solid #19284C;
+}
 
 [data-theme="dark"] .orda-topbar,
 [data-theme="dark"] .orda-footer,
@@ -2904,7 +2881,7 @@ button {
     padding: 0;
     margin: 0;
     background: #FFFFFF;
-    color: #1E1709;
+    color: #0F1B3D;
   }
 
   .orda-pay-grid {
@@ -2921,34 +2898,11 @@ button {
    Портал входа и регистрации (Светлая композиция в палитре ORDA Digital)
    ========================================================================== */
 
-/* Страница входа и регистрации — один фиксированный светлый дизайн, не зависит от темы кабинета (data-theme / localStorage). */
 .orda-auth-body {
-  color-scheme: light;
-  --orda-blue: #2347D6;
-  --orda-blue-hover: #1C3BB8;
-  --orda-blue-soft: #EEF3FF;
-  --orda-navy: #0E2A78;
-  --orda-gold-soft: #FFF7E6;
-  --orda-gold-text: #8F5F0B;
-  --orda-accent-fill: #2347D6;
-  --orda-on-accent: #FFFFFF;
-  --orda-btn-grad: linear-gradient(135deg, #1C3FBF 0%, #2F5BEA 100%);
-  --orda-text: #0F1B3D;
-  --orda-text-secondary: #4A5780;
-  --orda-text-muted: #7C88A8;
-  --orda-bg: #F4F7FC;
-  --orda-card: #FFFFFF;
-  --orda-field-bg: #F7F9FE;
-  --orda-border: #DDE3F4;
-  --orda-border-light: #ECF0FA;
-  --orda-success-bg: #EAF9F0;
-  --orda-warning-bg: #FEF5E7;
-  --orda-danger-bg: #FEECEC;
-  --orda-shadow-card: 0 6px 24px rgba(30, 50, 120, 0.07);
   min-height: 100vh;
   position: relative;
   font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: var(--orda-bg);
+  background: #F4F7FC;
   color: var(--orda-text);
   display: flex;
   flex-direction: column;
@@ -2956,23 +2910,21 @@ button {
   overflow-x: hidden;
 }
 
-/* Верхняя полоса — тёмно-синяя */
+.orda-auth-bg-glow {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(56% 52% at 8% 12%, rgba(16, 42, 114, 0.08) 0%, rgba(16, 42, 114, 0) 70%),
+    radial-gradient(48% 52% at 92% 84%, rgba(232, 176, 74, 0.16) 0%, rgba(232, 176, 74, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .orda-auth-navbar {
-  --orda-text: #EFF4FF;
-  --orda-text-secondary: #A6B6DB;
-  --orda-text-muted: #7688B2;
-  --orda-navy: #E8EEFF;
-  --orda-blue: #4B74FF;
-  --orda-card: #10192E;
-  --orda-field-bg: #15213B;
-  --orda-border: #22335A;
-  --orda-accent-fill: #2347D6;
-  --orda-on-accent: #FFFFFF;
-  --orda-auth-nav-bg: rgba(8, 14, 28, 0.92);
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--orda-auth-nav-bg);
+  background: rgba(255, 255, 255, 0.94);
   border-bottom: 1px solid var(--orda-border);
   backdrop-filter: blur(10px);
 }
@@ -3016,7 +2968,7 @@ button {
 .orda-auth-lang {
   margin: 0;
   width: 196px;
-  background: var(--orda-card);
+  background: #FFFFFF;
   border-color: #8B5A2B;
 }
 
@@ -3062,7 +3014,7 @@ button {
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.03em;
-  color: var(--orda-text);
+  color: #0F1B3D;
   text-wrap: balance;
 }
 
@@ -3079,7 +3031,7 @@ button {
 }
 
 .orda-auth-ticker {
-  background: var(--orda-card);
+  background: #FFFFFF;
   border: 1px solid var(--orda-border);
   border-radius: 16px;
   padding: 12px 15px;
@@ -3281,7 +3233,7 @@ button {
 .orda-auth-card {
   padding: 28px 30px;
   border-radius: 22px;
-  background: var(--orda-card);
+  background: #FFFFFF;
   border: 1px solid var(--orda-border);
   color: var(--orda-text);
   box-shadow: 0 18px 48px rgba(14, 42, 120, 0.09);
@@ -3493,11 +3445,11 @@ button {
 
 .orda-offer-badge.is-gold {
   background: #E8B04A;
-  color: var(--orda-text);
+  color: #0F1B3D;
 }
 
 .orda-offer-badge.is-sub {
-  background: rgba(232, 176, 74, 0.1);
+  background: rgba(35, 71, 214, 0.1);
   color: var(--orda-blue);
 }
 
@@ -3544,15 +3496,15 @@ button {
   padding: 15px 17px;
   border-radius: 16px;
   background: var(--orda-blue-soft);
-  border: 1px solid rgba(232, 176, 74, 0.22);
+  border: 1px solid rgba(35, 71, 214, 0.22);
 }
 
 .orda-safe-notice-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--orda-accent-fill);
-  color: var(--orda-on-accent);
+  background: var(--orda-blue);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3676,7 +3628,7 @@ button {
 }
 
 .orda-toggle:checked {
-  background: var(--orda-accent-fill);
+  background: var(--orda-blue);
 }
 
 .orda-toggle:checked::after {
@@ -3731,9 +3683,9 @@ button {
 }
 
 .orda-notif-filter-btn.is-active {
-  background: var(--orda-accent-fill);
+  background: var(--orda-blue);
   border-color: var(--orda-blue);
-  color: var(--orda-on-accent);
+  color: #FFFFFF;
 }
 
 .orda-notif-row {
@@ -4044,7 +3996,7 @@ button {
 
 .orda-print-preview-paper {
   background: #FFFFFF;
-  color: var(--orda-text);
+  color: #0F1B3D;
   border-radius: 10px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
   overflow: hidden;
@@ -4077,7 +4029,7 @@ button {
 .orda-global-search-box:focus-within {
   background: var(--orda-card);
   border-color: var(--orda-blue);
-  box-shadow: 0 0 0 3px rgba(232, 176, 74, 0.14);
+  box-shadow: 0 0 0 3px rgba(35, 71, 214, 0.14);
 }
 
 .orda-global-search-icon {
@@ -4338,6 +4290,27 @@ button {
   border-color: #243660;
 }
 
+[data-theme="dark"] .orda-nav-item {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .orda-nav-item:hover,
+[data-theme="dark"] .orda-nav-item:focus-visible {
+  background: transparent;
+  color: #60A5FA;
+  text-shadow: 0 0 12px rgba(96, 165, 250, 0.42);
+}
+
+[data-theme="dark"] .orda-nav-item.is-active {
+  background: transparent;
+  color: #60A5FA;
+  font-weight: 700;
+  box-shadow: none;
+  text-shadow: 0 0 12px rgba(96, 165, 250, 0.35);
+}
+
 /* Переключатель стран (Отправка ↔ Назначение) в международных переводах */
 .orda-country-route-grid {
   display: grid;
@@ -4381,289 +4354,1263 @@ button {
 
 
 
-/* ------------------------------------------------------------------
-   Логотип ORDA и боковая панель — как в исходном макете.
-   Размеры взяты из прежней версии сайта (панель 198 px) и умножены на 234/198 ≈ 1,18.
-   Волны — SVG на CSS-переменных (--wave-*), цвета зависят от темы.
-   ------------------------------------------------------------------ */
-.orda-logo-img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  object-fit: contain;
+/* ==========================================================================
+   Исправления мобильного вида (iPhone / Android)
+   ========================================================================== */
+[data-theme="dark"] .orda-budget-bar {
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.orda-vcard-logo {
-  display: inline-flex;
-  width: 30px;
-  flex-shrink: 0;
-}
-
-@media (min-width: 1000px) {
-  .orda-sidebar {
-    display: block;
-    padding: 0;
-    background:
-      radial-gradient(154px 248px at 0% 100%, var(--orda-side-glow), transparent 75%),
-      var(--orda-side-bg);
+@media (max-width: 999px) {
+  /* Меню открывается под логотипом на всю ширину, а не сбоку от него */
+  .orda-nav {
+    flex: 0 0 100%;
   }
 
-  /* Волны — живая SVG-графика (layout.js), без растровых вырезок и без текста из макета */
-  .orda-sidebar-wave-mid {
-    display: block;
-    top: 146px;
-    height: 80px;
-    z-index: 0;
+  /* Приветствие переносится по строкам и не уходит за правый край */
+  .orda-topbar-inner > :first-child {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
-  .orda-sidebar-wave-bottom {
-    display: block;
-    height: 110px;
-    z-index: 0;
+  .orda-greeting-title,
+  .orda-greeting-sub {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
-  .orda-brand {
-    position: absolute;
-    top: 35px;
-    left: 30px;
+  .orda-topbar-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Колонки не шире экрана, даже если внутри длинный текст или график */
+  .orda-home-hero,
+  .orda-quick-grid,
+  .orda-home-bottom,
+  .orda-templates-grid,
+  .orda-pay-grid,
+  .orda-services-grid,
+  .orda-providers-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orda-card {
+    min-width: 0;
+  }
+
+  /* Уведомления и меню профиля открываются по ширине экрана */
+  .orda-dropdown,
+  #orda-notif-dropdown {
+    position: fixed;
+    top: 72px;
+    left: 12px;
     right: 12px;
-    padding: 0;
-    z-index: 2;
-  }
-
-  .orda-brand-lockup {
-    gap: 13px;
-    align-items: center;
-  }
-
-  .orda-brand-logo {
-    width: 48px;
-    height: auto;
-  }
-
-  .orda-brand-title {
-    font-size: 24px;
-    line-height: 25.4px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
-  .orda-brand-title span {
-    font-size: 24px;
-    line-height: 25.4px;
-    font-weight: 400;
-    color: var(--orda-brand-ink-2);
-  }
-
-  .orda-brand-sub {
-    position: absolute;
-    top: 68px;
-    left: 2px;
-    margin: 0;
-    width: 177px;
-    font-size: 13.7px;
-    line-height: 18.3px;
-    color: var(--orda-brand-sub);
-  }
-
-  /* кнопка «Назад» (Биржа, админка) — под подписью бренда, а не поверх логотипа */
-  .orda-sidebar .orda-sidebar-back-btn {
-    position: absolute;
-    top: 150px;
-    left: 13px;
-    right: 11px;
-    margin: 0;
-    padding: 9px 14px;
-    z-index: 3;
-  }
-
-  .orda-sidebar:has(.orda-sidebar-back-btn) .orda-nav {
-    top: 206px;
-  }
-
-  .orda-sidebar .orda-nav {
-    position: absolute;
-    top: 211px;
-    left: 13px;
-    right: 11px;
-    bottom: 8px;
-    margin: 0;
-    gap: 2px;
+    width: auto !important;
+    max-height: calc(100vh - 96px);
     overflow-y: auto;
-    scrollbar-width: none;
   }
 
-  .orda-sidebar .orda-nav::-webkit-scrollbar {
+  /* Заголовки карточек: кнопки уходят на новую строку, текст не сжимается в столбик */
+  .orda-card-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .orda-card-head > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .orda-card-head .orda-btn-secondary,
+  .orda-card-head .orda-btn-primary {
+    white-space: normal;
+    height: auto !important;
+    min-height: 36px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 599px) {
+  /* Кнопка ORDA AI на телефоне — круглая иконка, меньше закрывает экран */
+  .orda-ai-fab {
+    right: 16px;
+    bottom: 16px;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .orda-ai-fab span {
     display: none;
   }
 
-  .orda-sidebar .orda-nav-item {
-    height: 50px;
-    flex-shrink: 0;
-    padding: 0 0 0 16.5px;
-    gap: 22px;
-    border-radius: 10.6px;
-    font-size: 14.9px;
-    font-weight: 500;
+  .orda-ai-fab svg {
+    width: 22px;
+    height: 22px;
   }
 
-  .orda-sidebar .orda-nav-item svg {
-    width: 23px;
-    height: 23px;
-    opacity: 0.95;
+  /* Строка курсов на странице входа переносится целиком */
+  .orda-auth-ticker-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
   }
 
-  .orda-sidebar .orda-nav-item.is-active {
-    background: var(--orda-nav-active-bg);
-    color: var(--orda-nav-active-fg);
+  .orda-auth-ticker-fx {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 999px) {
+  /* Плашки с длинным текстом переносятся внутри экрана */
+  .orda-pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+/* ==========================================================================
+   Мобильное приложение ORDA (экран телефона до 767px)
+   Структура как у банковских приложений: шапка с поиском, нижняя панель вкладок,
+   сетка сервисов, списки продуктов. Цвета — фирменные ORDA (синий и золотой).
+   ========================================================================== */
+.orda-m-tabbar,
+.orda-m-sheet,
+.orda-m-home,
+.orda-m-page-title {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body.orda-m-ready {
+    background: var(--orda-bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* --- Каркас: боковое меню и подвал заменяет нижняя панель --- */
+  body.orda-m-ready .orda-sidebar,
+  body.orda-m-ready .orda-footer {
+    display: none !important;
+  }
+
+  body.orda-m-ready .orda-main-wrap {
+    min-height: 100vh;
+  }
+
+  body.orda-m-ready .orda-content {
+    padding: 8px 14px calc(104px + env(safe-area-inset-bottom));
+  }
+
+  /* --- Верхняя шапка: аватар · поиск · колокольчик --- */
+  body.orda-m-ready .orda-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    padding: 10px 14px;
+    background: color-mix(in srgb, var(--orda-bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  body.orda-m-ready .orda-topbar-inner {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  body.orda-m-ready .orda-topbar-inner > :first-child,
+  body.orda-m-ready #orda-topbar-lock-btn,
+  body.orda-m-ready .orda-profile-name,
+  body.orda-m-ready .orda-profile-btn > svg,
+  body.orda-m-ready .orda-global-search-kbd {
+    display: none !important;
+  }
+
+  body.orda-m-ready .orda-topbar-actions {
+    display: contents;
+  }
+
+  body.orda-m-ready .orda-topbar-actions > .orda-dropdown-wrap:last-child {
+    order: -1;
+  }
+
+  body.orda-m-ready .orda-global-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 0;
+  }
+
+  body.orda-m-ready .orda-topbar-actions > .orda-dropdown-wrap:first-of-type {
+    order: 1;
+  }
+
+  body.orda-m-ready .orda-global-search-box {
+    height: 42px;
+    border-radius: 14px;
+    background: var(--orda-card);
+    border-color: transparent;
+    box-shadow: 0 1px 0 var(--orda-border-light);
+  }
+
+  body.orda-m-ready .orda-profile-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  body.orda-m-ready .orda-profile-btn .orda-avatar {
+    width: 42px;
+    height: 42px;
+    font-size: 15px;
+    background: var(--orda-gold-soft);
+    color: var(--orda-gold-text);
+  }
+
+  body.orda-m-ready #orda-notif-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: var(--orda-card);
+    border-color: transparent;
+  }
+
+  /* --- Заголовки страниц крупно, без кнопки «назад» и подзаголовка --- */
+  body.orda-m-ready .orda-page-header {
+    margin-bottom: 12px;
+  }
+
+  body.orda-m-ready .orda-back-btn,
+  body.orda-m-ready .orda-page-subtitle {
+    display: none;
+  }
+
+  body.orda-m-ready .orda-page-title,
+  body.orda-m-ready .orda-m-page-title {
+    display: block;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--orda-text);
+    margin: 6px 2px 14px;
+  }
+
+  body.orda-m-ready .orda-card {
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: none;
+    border: 0;
+  }
+
+  /* --- Нижняя панель вкладок --- */
+  body.orda-m-ready .orda-m-tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--orda-card) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--orda-border-light);
+  }
+
+  .orda-m-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0 2px;
+    color: var(--orda-text-muted);
+    font-size: 11px;
     font-weight: 600;
-    text-shadow: none;
+    text-decoration: none;
+    background: none;
+    border: 0;
   }
 
-  .orda-sidebar .orda-nav-item.is-active svg {
-    color: var(--orda-nav-active-fg);
+  .orda-m-tab.is-active {
+    color: var(--orda-navy);
   }
 
-  .orda-sidebar .orda-nav-divider {
-    margin: 10px 13px 11px 16.5px;
-    flex-shrink: 0;
+  [data-theme="dark"] .orda-m-tab.is-active {
+    color: var(--orda-gold-text);
+  }
+
+  .orda-m-tab.is-active svg {
+    stroke-width: 2.2;
+  }
+
+  .orda-m-tab--center {
+    padding: 0;
+  }
+
+  .orda-m-tab-fab {
+    width: 58px;
+    height: 58px;
+    margin-top: -22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #0B193D;
+    background: linear-gradient(145deg, #FBE0A2 0%, #E8B04A 55%, #C08A2E 100%);
+    box-shadow: 0 8px 20px rgba(184, 133, 47, 0.42);
+    border: 3px solid var(--orda-card);
+  }
+
+  /* Плавающая кнопка ORDA AI поднимается над панелью вкладок */
+  body.orda-m-ready .orda-ai-fab {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  /* --- Лист «Ещё» (все разделы) --- */
+  body.orda-m-ready .orda-m-sheet {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: rgba(6, 12, 30, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  body.orda-m-ready .orda-m-sheet.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .orda-m-sheet-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+    background: var(--orda-bg);
+    border-radius: 26px 26px 0 0;
+    transform: translateY(100%);
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .orda-m-sheet.is-open .orda-m-sheet-panel {
+    transform: translateY(0);
+  }
+
+  .orda-m-sheet-grip {
+    width: 42px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--orda-border);
+    margin: 4px auto 12px;
+  }
+
+  .orda-m-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    font-size: 18px;
+    color: var(--orda-text);
+  }
+
+  .orda-m-sheet-close {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--orda-blue);
+    background: none;
+    border: 0;
+  }
+
+  body.orda-m-sheet-open {
+    overflow: hidden;
+  }
+
+  /* --- Общие блоки --- */
+  .orda-m-block {
+    display: block;
+    background: var(--orda-card);
+    border-radius: 22px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    color: var(--orda-text);
+    text-decoration: none;
+  }
+
+  .orda-m-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 16px;
+  }
+
+  .orda-m-block-head a {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--orda-text-muted);
+    text-decoration: none;
+  }
+
+  .orda-m-block-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--orda-text-secondary);
+    margin: 2px 0 6px;
+  }
+
+  .orda-m-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .orda-m-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    color: var(--orda-text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--orda-border-light);
+    position: relative;
+  }
+
+  .orda-m-row:last-child {
+    border-bottom: 0;
+  }
+
+  .orda-m-row-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--orda-navy);
+    background: var(--orda-blue-soft);
+  }
+
+  .orda-m-row-icon--gold { background: var(--orda-gold-soft); color: var(--orda-gold-text); }
+  .orda-m-row-icon--green { background: var(--orda-success-bg); color: var(--orda-success); }
+  .orda-m-row-icon--red { background: var(--orda-danger-bg); color: var(--orda-danger); }
+  .orda-m-row-icon--blue { background: var(--orda-blue-soft); color: var(--orda-blue); }
+
+  .orda-m-row-icon--plus {
+    background: transparent;
+    border: 1.5px dashed var(--orda-border);
+    color: var(--orda-text-muted);
+    font-size: 22px;
+    font-weight: 400;
+  }
+
+  .orda-m-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .orda-m-row-main strong {
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .orda-m-row-main small {
+    font-size: 12.5px;
+    color: var(--orda-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .orda-m-row--add .orda-m-row-main strong {
+    font-weight: 500;
+    color: var(--orda-text-secondary);
+  }
+
+  .orda-m-row-sum {
+    flex: 0 0 auto;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .orda-m-minicard {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 3px 4px;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.92);
+    background: linear-gradient(135deg, #0D225D, #2347D6);
+    margin: 7px 0;
+  }
+
+  .orda-m-minicard--emerald { background: linear-gradient(135deg, #064E3B, #0E9F6E); }
+  .orda-m-minicard--gold { background: linear-gradient(135deg, #8F5F0B, #E8B04A); }
+
+  /* --- Главная: баннеры --- */
+  body.orda-m-ready .orda-m-home {
+    display: block;
+  }
+
+  .orda-m-promos {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 0 -14px 12px;
+    padding: 2px 14px 4px;
+    scrollbar-width: none;
+  }
+
+  .orda-m-promos::-webkit-scrollbar {
+    display: none;
+  }
+
+  .orda-m-promo {
+    flex: 0 0 78%;
+    min-height: 118px;
+    scroll-snap-align: start;
+    border-radius: 22px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    color: #FFFFFF;
+    text-decoration: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .orda-m-promo strong {
+    font-size: 17px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+
+  .orda-m-promo span {
+    font-size: 12.5px;
+    opacity: 0.85;
+  }
+
+  .orda-m-promo::after {
+    content: '';
+    position: absolute;
+    right: -30px;
+    top: -30px;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .orda-m-promo--gold { background: linear-gradient(135deg, #8F5F0B 0%, #E8B04A 100%); }
+  .orda-m-promo--navy { background: linear-gradient(135deg, #0A1640 0%, #13286E 100%); }
+  .orda-m-promo--blue { background: linear-gradient(135deg, #1A2F8C 0%, #3D63F0 100%); }
+
+  /* --- Сетка сервисов (главная и лист «Ещё») --- */
+  .orda-m-services {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 6px;
+  }
+
+  .orda-m-service {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--orda-text);
+    text-align: center;
+  }
+
+  .orda-m-service-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    color: var(--orda-navy);
+    background: var(--orda-blue-soft);
+  }
+
+  .orda-m-service:nth-child(4n + 2) .orda-m-service-icon,
+  .orda-m-service:nth-child(4n + 4) .orda-m-service-icon {
+    background: var(--orda-gold-soft);
+    color: var(--orda-gold-text);
+  }
+
+  .orda-m-services--sheet .orda-m-service-icon {
+    background: var(--orda-card);
+  }
+
+  .orda-m-service-label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* --- Обмен валют --- */
+  .orda-m-fx {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .orda-m-fx-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--orda-field-bg);
+    color: var(--orda-text);
+    text-decoration: none;
+    min-width: 0;
+  }
+
+  .orda-m-fx-item > span:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .orda-m-fx-item strong {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .orda-m-fx-item small {
+    font-size: 11px;
+    color: var(--orda-text-muted);
+  }
+
+  .orda-m-fx-flag {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  /* На главной убираем дублирующие десктопные блоки: приветствие и акции есть в баннерах */
+  body.orda-m-ready #home-content-root .orda-promos-grid {
+    display: none;
+  }
+
+  /* --- Мой банк: аналитика --- */
+  .orda-m-analytics .orda-m-block-head {
+    margin-bottom: 6px;
+  }
+
+  .orda-m-analytics-line {
+    font-size: 13.5px;
+    color: var(--orda-text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .orda-m-analytics-bar {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .orda-m-analytics-bar span {
+    display: block;
+    min-width: 6px;
+  }
+
+  /* --- Уведомления --- */
+  .orda-m-page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .orda-m-link-btn {
+    background: none;
+    border: 0;
+    padding: 4px 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--orda-blue);
+  }
+
+  .orda-m-link-btn--center {
+    display: block;
+    margin: -6px auto 12px;
+  }
+
+  .orda-m-quick2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .orda-m-quick-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 20px;
+    border: 0;
+    background: var(--orda-card);
+    color: var(--orda-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .orda-m-row--notif {
+    align-items: flex-start;
+  }
+
+  .orda-m-notif-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .orda-m-notif-top time {
+    flex: 0 0 auto;
+    font-size: 11.5px;
+    color: var(--orda-text-muted);
+  }
+
+  .orda-m-notif-msg {
+    white-space: normal !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.38;
+  }
+
+  .orda-m-unread {
+    position: absolute;
+    right: 0;
+    bottom: 14px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--orda-gold);
+  }
+
+  .orda-m-empty {
+    text-align: center;
+    padding: 40px 10px;
+    color: var(--orda-text-muted);
+  }
+
+  /* --- Платежи: категории сеткой иконок --- */
+  body.orda-m-ready .orda-services-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px 6px;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 0;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile .orda-service-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile .orda-service-name {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile .orda-service-count {
+    display: none;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile.is-active .orda-service-icon {
+    box-shadow: 0 0 0 2px var(--orda-gold);
+  }
+
+  /* --- Переводы: способы перевода списком --- */
+  body.orda-m-ready .orda-grid-5 {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--orda-card);
+    border-radius: 22px;
+    padding: 4px 14px;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 12px 0;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--orda-border-light);
+    border-radius: 0;
+    box-shadow: none;
+    text-align: left;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile:last-child {
+    border-bottom: 0;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile > div:first-child {
+    display: contents !important;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-service-icon {
+    grid-column: 1;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile > div:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-pill {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 10.5px;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-service-name {
+    font-size: 15px;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile.is-active .orda-service-name {
+    color: var(--orda-blue);
+  }
+
+  /* Вкладки «Перевод / История» как переключатель */
+  body.orda-m-ready .orda-tabs {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--orda-card);
+  }
+
+  body.orda-m-ready .orda-tab-btn {
+    border-radius: 12px;
+    text-align: center;
   }
 }
 
-/* Показ и копирование номера карты */
-.orda-vcard-reveal {
-  flex-wrap: nowrap;
+@media (max-width: 767px) {
+  /* Баннеры: отступ слева при прокрутке */
+  .orda-m-promos {
+    scroll-padding-left: 14px;
+  }
+
+  /* Платежи: 3 категории в ряд, чтобы длинные названия не рвались посреди слова */
+  body.orda-m-ready .orda-services-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  body.orda-m-ready .orda-services-grid > .orda-service-tile .orda-service-name {
+    overflow-wrap: normal;
+    word-break: normal;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
+
+  /* Переводы: плашка комиссии справа, не налезает на текст */
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-pill {
+    white-space: nowrap;
+    max-width: none;
+    justify-self: end;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-service-count {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
-.orda-vcard-reveal .orda-vcard-number {
-  cursor: pointer;
-  text-align: left;
+@media (max-width: 767px) {
+  /* Переводы: комиссия маленькой плашкой под названием способа */
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile {
+    grid-template-columns: 44px minmax(0, 1fr);
+    row-gap: 5px;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-service-icon {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  body.orda-m-ready .orda-grid-5 > .orda-service-tile .orda-pill {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    padding: 2px 8px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Переключатели вкладок: длинные названия переносятся внутри кнопки */
+  body.orda-m-ready .orda-tab-btn {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.2;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
+}
+
+/* ==========================================================================
+   Проверка приложения: мелкие исправления для телефона
+   ========================================================================== */
+
+/* Кнопки под квитанцией («Скачать PDF квитанцию» + «Печать») не помещались в карточку */
+.orda-receipt-actions-3 {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.orda-receipt-actions-3 > * {
   min-width: 0;
-  white-space: nowrap;
 }
 
-.orda-vcard-tools {
-  position: relative;
-  display: inline-flex;
+@media (max-width: 767px) {
+  .orda-receipt-actions-3 > * {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  /* Всплывающее сообщение («Исполнено…», «Счёт пополнен…») закрывало нижнее меню */
+  body.orda-m-ready #orda-global-toast {
+    left: 14px !important;
+    right: 14px !important;
+    max-width: none !important;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    text-align: center;
+  }
+}
+
+@media (max-width: 767px) {
+  /* При прокрутке к форме оплаты её заголовок не прячется под верхней панелью */
+  #pay-form-container {
+    scroll-margin-top: 84px;
+  }
+}
+
+/* Таблицы на телефоне: вместо прокрутки вбок каждая строка — карточка «название столбца — значение».
+   Названия столбцов подставляет js/mobile-app.js (атрибут data-label). */
+@media (max-width: 767px) {
+  body.orda-m-ready .orda-table-wrap {
+    overflow: visible;
+  }
+  body.orda-m-ready table.orda-table,
+  body.orda-m-ready table.orda-table tbody,
+  body.orda-m-ready table.orda-table tr,
+  body.orda-m-ready table.orda-table td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  body.orda-m-ready table.orda-table thead {
+    display: none;
+  }
+  body.orda-m-ready table.orda-table tbody tr {
+    background: var(--orda-field-bg);
+    border: 1px solid var(--orda-border-light);
+    border-radius: 14px;
+    padding: 8px 14px;
+    margin-bottom: 10px;
+  }
+  body.orda-m-ready table.orda-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  body.orda-m-ready table.orda-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0 !important;
+    border: 0 !important;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  body.orda-m-ready table.orda-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 42%;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--orda-text-muted);
+  }
+  body.orda-m-ready table.orda-table td[data-label='']::before,
+  body.orda-m-ready table.orda-table td:not([data-label])::before {
+    display: none;
+  }
+  body.orda-m-ready table.orda-table td[data-label=''] {
+    justify-content: center;
+    text-align: center !important;
+  }
+  body.orda-m-ready table.orda-table td > * {
+    min-width: 0;
+  }
+  body.orda-m-ready table.orda-table tr:hover td {
+    background: transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Если в ячейке несколько значений (код + дата, название + реквизит), они идут столбиком справа */
+  body.orda-m-ready table.orda-table td {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+    justify-items: end;
+  }
+  body.orda-m-ready table.orda-table td::before {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    max-width: none;
+    justify-self: start;
+  }
+  body.orda-m-ready table.orda-table td > * {
+    grid-column: 2;
+  }
+  body.orda-m-ready table.orda-table td[data-label=''],
+  body.orda-m-ready table.orda-table td:not([data-label]) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  body.orda-m-ready table.orda-table td[data-label=''] > *,
+  body.orda-m-ready table.orda-table td:not([data-label]) > * {
+    grid-column: 1;
+  }
+}
+
+
+/* ==========================================================================
+   Сканер QR (qr.html): камера на весь экран и квадрат-рамка по центру
+   ========================================================================== */
+body.orda-scan-open {
+  overflow: hidden;
+}
+.orda-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: #050a1c;
+  color: #fff;
+  overflow: hidden;
+}
+.orda-scan-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.orda-scan-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+  text-align: center;
+  font-size: 17px;
+}
+.orda-scan-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 18px;
+  backdrop-filter: blur(8px);
+}
+/* Квадрат по центру: всё вокруг затемнено огромной тенью рамки */
+.orda-scan-frame {
+  --side: min(72vw, 300px);
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 46%;
+  width: var(--side);
+  height: var(--side);
+  transform: translate(-50%, -50%);
+  border-radius: 24px;
+  box-shadow: 0 0 0 200vmax rgba(5, 10, 28, 0.62);
+}
+.orda-scan-frame i {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 5px solid #e8b04a;
+  transition: border-color 0.2s;
+}
+.orda-scan-frame .c1 { top: -3px; left: -3px; border-right: 0; border-bottom: 0; border-top-left-radius: 26px; }
+.orda-scan-frame .c2 { top: -3px; right: -3px; border-left: 0; border-bottom: 0; border-top-right-radius: 26px; }
+.orda-scan-frame .c3 { bottom: -3px; left: -3px; border-right: 0; border-top: 0; border-bottom-left-radius: 26px; }
+.orda-scan-frame .c4 { bottom: -3px; right: -3px; border-left: 0; border-top: 0; border-bottom-right-radius: 26px; }
+.orda-scan-line {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #f4c858, transparent);
+  box-shadow: 0 0 14px rgba(244, 200, 88, 0.9);
+  animation: orda-scan-move 2.2s ease-in-out infinite alternate;
+}
+@keyframes orda-scan-move {
+  from { top: 8%; }
+  to { top: 92%; }
+}
+.orda-scan-frame.is-found i {
+  border-color: #22c55e;
+}
+.orda-scan-frame.is-found .orda-scan-line {
+  display: none;
+}
+.orda-scan-hint {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  right: 24px;
+  top: calc(46% + min(36vw, 150px) + 26px);
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.orda-scan-msg {
+  position: absolute;
+  z-index: 3;
+  left: 20px;
+  right: 20px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 36px);
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(10, 22, 64, 0.92);
+  border: 1px solid rgba(232, 176, 74, 0.45);
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.orda-scan-msg[hidden] {
+  display: none;
+}
+.orda-scan-msg a {
+  color: #f4c858;
+  font-weight: 700;
+  word-break: break-all;
+}
+.orda-scan-msg .orda-btn-primary {
+  height: 46px;
 }
 
-.orda-vcard-tool {
-  display: inline-flex;
+/* Карточка с результатом сканирования (любой QR-код) */
+.orda-scan-msg {
+  text-align: left;
+}
+.orda-scan-kind {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #f4c858;
+}
+.orda-scan-value {
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.orda-scan-extra {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  overflow-wrap: anywhere;
+}
+.orda-scan-msg .orda-btn-primary,
+.orda-scan-row .orda-btn-secondary {
+  height: 46px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.14);
-  transition: background var(--orda-transition);
+  text-decoration: none;
+  width: 100%;
 }
-
-.orda-vcard-tool[hidden] {
-  display: none;
-}
-
-.orda-vcard-tool:hover {
-  background: rgba(255, 255, 255, 0.26);
-}
-
-.orda-vcard-tool:focus-visible,
-.orda-vcard-reveal .orda-vcard-number:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-.orda-vcard-hint {
-  position: absolute;
-  right: 0;
-  top: 34px;
-  padding: 3px 9px;
-  border-radius: 8px;
-  background: #0F1B3D;
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.orda-vcard-hint:empty {
-  display: none;
-}
-
-/* Переключатель темы в верхней панели: луна в светлой теме, солнце в тёмной */
-.orda-theme-toggle .orda-theme-icon-sun { display: none; }
-[data-theme="dark"] .orda-theme-toggle .orda-theme-icon-sun { display: block; }
-[data-theme="dark"] .orda-theme-toggle .orda-theme-icon-moon { display: none; }
-
-
-
-/* Регистрация: требования к паролю и проверка подтверждения */
-.orda-pass-reqs {
-  list-style: none;
-  margin: -4px 0 14px;
-  padding: 0;
+.orda-scan-row {
   display: grid;
-  gap: 4px;
-  font-size: 12.5px;
-  color: var(--orda-text-secondary);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
 }
-
-.orda-pass-reqs li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.orda-scan-row .orda-btn-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
-
-.orda-pass-reqs li svg {
-  flex-shrink: 0;
-  color: var(--orda-text-muted);
-}
-
-.orda-pass-reqs li em {
-  font-style: normal;
-  color: var(--orda-text-muted);
-}
-
-.orda-pass-reqs li.is-ok {
-  color: var(--orda-success);
-}
-
-.orda-pass-reqs li.is-ok svg {
-  color: var(--orda-success);
-}
-
-.orda-input.is-invalid,
-.orda-input.is-invalid:focus {
-  border-color: var(--orda-danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
-}
-
-.orda-input.is-valid {
-  border-color: var(--orda-success);
-}
-
-.orda-field-msg {
-  min-height: 20px;
-  margin: -6px 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.orda-field-msg.is-ok {
-  color: var(--orda-success);
-}
-
-.orda-field-msg.is-bad {
-  color: var(--orda-danger);
-}
-
-.orda-input.is-invalid:focus-visible { outline-color: var(--orda-danger); }
-.orda-input.is-valid:focus-visible { outline-color: var(--orda-success); }

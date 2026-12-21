@@ -13,11 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.http.CacheControl;
-import org.springframework.http.ResponseEntity;
-
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/cards")
@@ -32,13 +28,6 @@ public class CardController {
     @GetMapping
     public List<CardResponse> list(@AuthenticationPrincipal Long userId) {
         return cardService.list(userId);
-    }
-
-    /** Полный номер карты владельца. Запрашивается только в момент показа и не кэшируется. */
-    @GetMapping("/{id}/number")
-    public ResponseEntity<Map<String, String>> number(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("number", cardService.fullNumber(userId, id)));
     }
 
     /** Заморозка и разморозка: {"status":"FROZEN"} или {"status":"ACTIVE"}. */

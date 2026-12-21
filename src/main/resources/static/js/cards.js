@@ -11,8 +11,7 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, formatDateTime, escapeHtml, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
-import { cardNumberRowHtml, wireCardReveal } from './card-reveal.js';
-import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_BOOK_SVG } from './layout.js';
 
 const state = {
   user: null,
@@ -22,6 +21,7 @@ const state = {
   rates: { USD_KZT: 463.02, EUR_KZT: 496.17 },
   selectedAccountId: null,
   balanceHidden: false,
+  cardNumberRevealed: false,
   loading: true,
   error: null,
 };
@@ -67,7 +67,7 @@ async function init() {
   } catch (err) {
     state.loading = false;
     state.error = err.message || 'Error';
-    renderShell({ activeNavId: 'cards', user: { fullName: '', initials: '' }, onLanguageChange: renderPage });
+    renderShell({ activeNavId: 'cards', user: { fullName: 'Рустем А.', initials: 'Р' }, onLanguageChange: renderPage });
     document.getElementById('cards-content-root').innerHTML = `
       <div class="orda-card">
         <div class="orda-alert orda-alert--error"><span>${escapeHtml(state.error)}</span></div>
@@ -79,7 +79,7 @@ async function init() {
 }
 
 function renderLoading() {
-  renderShell({ activeNavId: 'cards', user: { fullName: '...', initials: '·' }, onLanguageChange: renderPage });
+  renderShell({ activeNavId: 'cards', user: { fullName: '...', initials: 'Р' }, onLanguageChange: renderPage });
   document.getElementById('cards-content-root').innerHTML = `
     <div class="orda-grid-2">
       <div class="orda-skeleton" style="height:240px; border-radius:20px;"></div>
@@ -92,7 +92,7 @@ function renderPage() {
   document.title = t('cards.pageTitle');
   renderShell({
     activeNavId: 'cards',
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: renderPage,
   });
 
@@ -113,7 +113,9 @@ function renderPage() {
       : card?.variant === 'gold'
       ? 'is-variant-gold'
       : '';
-  const cardNumberText = card?.maskedNumber || '•••• •••• •••• ••••';
+  const cardNumberText = state.cardNumberRevealed
+    ? card?.fullNumber || '•••• •••• •••• 3626'
+    : card?.maskedNumber || '•••• •••• •••• 3626';
 
   const accountTabsHtml = state.accounts
     .map((acc) => {
@@ -138,7 +140,7 @@ function renderPage() {
         <div class="orda-account-item ${isSelected ? 'is-selected' : ''}" data-select-acc="${acc.id}" style="cursor:pointer;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
             <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <div style="width:44px; height:44px; border-radius:12px; background:var(--orda-navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">
+              <div style="width:44px; height:44px; border-radius:12px; background:var(--orda-blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">
                 ${escapeHtml(acc.currency)}
               </div>
               <div style="min-width:0;">
@@ -234,15 +236,22 @@ function renderPage() {
         <div class="orda-virtual-card ${variantClass} ${isFrozen ? 'is-frozen' : ''}" style="min-height:175px;">
           <div class="orda-vcard-head">
             <div class="orda-vcard-brand">
-              <span class="orda-vcard-logo">${ORDA_LOGO_HTML}</span>
+              <span style="display:inline-flex; transform:scale(0.58); transform-origin:left center; width:26px;">${ORDA_BOOK_SVG}</span>
               <span>ORDA · ${escapeHtml(selectedAcc?.currency || 'KZT')}</span>
             </div>
             <span class="orda-vcard-badge">${escapeHtml(isAdminBlocked ? t('common.blockedByAdmin') : isFrozen ? t('common.frozen') : t('cards.virtualShort'))}</span>
           </div>
-          ${cardNumberRowHtml('cards-card', cardNumberText)}
+          <div class="orda-vcard-number-row" style="margin:12px 0;">
+            <button type="button" id="cards-toggle-card-num" class="orda-vcard-number tabular" title="${escapeHtml(t('home.reqCard'))}">
+              ${escapeHtml(cardNumberText)}
+            </button>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.9" stroke-linecap="round">
+              <path d="M8.5 14.5A4 4 0 0 0 8.5 9.5M12 17a7.5 7.5 0 0 0 0-10M15.5 19.5a11 11 0 0 0 0-15"/>
+            </svg>
+          </div>
           <div class="orda-vcard-foot">
             <div>
-              <div style="font-size:12px; font-weight:700;">${escapeHtml(card?.holderName || t('ui.clientFallback'))}</div>
+              <div style="font-size:12px; font-weight:700;">${escapeHtml(card?.holderName || 'РУСТЕМ А.')}</div>
               <div style="font-size:11.5px; opacity:0.88;">${escapeHtml(card?.expiry || '12/30')}</div>
             </div>
             <span class="orda-vcard-visa">VISA</span>
@@ -305,7 +314,10 @@ function bindEvents(selectedAcc, card) {
     renderPage();
   });
 
-  wireCardReveal('cards-card', card?.id, card?.maskedNumber || '•••• •••• •••• ••••');
+  document.getElementById('cards-toggle-card-num')?.addEventListener('click', () => {
+    state.cardNumberRevealed = !state.cardNumberRevealed;
+    renderPage();
+  });
 
   document.querySelectorAll('[data-acc-tab], [data-select-acc]').forEach((el) => {
     el.addEventListener('click', (e) => {
@@ -360,7 +372,7 @@ function bindEvents(selectedAcc, card) {
       docCode: `REQ-${String(selectedAcc?.accountNumber || 'ORDA').slice(-6)}`,
       fileName: `ORDA_Requisites_${String(selectedAcc?.accountNumber || 'account').slice(-6)}`,
       metaPairs: [
-        [t('home.reqOwner'), card?.holderName || state.user?.fullName || t('ui.clientFallback')],
+        [t('home.reqOwner'), card?.holderName || state.user?.fullName || 'РУСТЕМ А.'],
         [t('common.account'), `${selectedAcc?.accountNumber || '—'} (${selectedAcc?.currency || 'KZT'})`],
         ['IBAN', card?.iban || '—'],
         [t('home.reqBik'), card?.bik || 'ORDKAZ22'],

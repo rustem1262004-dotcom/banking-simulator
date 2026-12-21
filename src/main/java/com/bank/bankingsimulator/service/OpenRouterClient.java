@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * Тонкий клиент OpenRouter (chat completions). Ключ берётся только из настроек сервера
- * (переменная окружения OPENROUTER_API_KEY или ai.openrouter.api-key в application-local.properties)
+ * (ai.openrouter.api-key в application-local.properties или переменная окружения OPENROUTER_API_KEY)
  * и никогда не уходит в браузер. Если ключа нет или запрос не удался — возвращается empty,
  * и AiAssistantService отвечает локальным движком.
  */
@@ -31,9 +31,9 @@ public class OpenRouterClient {
     private final String model;
     private final String url;
     private final ObjectMapper mapper = new ObjectMapper();
-    private final HttpClient http = HttpRatesFetcher.buildClient();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    public OpenRouterClient(@Value("${ai.openrouter.api-key:${OPENROUTER_API_KEY:}}") String apiKey,
+    public OpenRouterClient(@Value("${ai.openrouter.api-key:}") String apiKey,
                             @Value("${ai.openrouter.model:openai/gpt-4o-mini}") String model,
                             @Value("${ai.openrouter.url:https://openrouter.ai/api/v1/chat/completions}") String url) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();

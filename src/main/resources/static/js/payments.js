@@ -11,6 +11,13 @@ import {
 import { getLang, t, translateDynamic } from './i18n.js';
 import { formatMoney, formatDateTime, escapeHtml, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
 import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
+import { isMobileView } from './mobile-app.js';
+
+// На телефоне форма оплаты находится ниже списка провайдеров: после выбора прокручиваем к ней.
+function scrollToPayFormOnPhone() {
+  if (!isMobileView()) return;
+  document.getElementById('pay-form-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 const CATEGORY_ICONS = {
   mobile: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
@@ -66,6 +73,11 @@ async function init() {
     state.recentPayments = recentPayments;
     state.selectedAccountId = accounts[0] ? String(accounts[0].id) : '';
 
+    // Категория расходов по умолчанию берётся из открытой категории услуг
+    // (раньше стояло '1', и оплата связи попадала в расходы «Food»).
+    const startCat = catalog.find((c) => c.id === state.selectedCategoryId) || catalog[0];
+    if (startCat) state.selectedExpenseCatId = String(startCat.defaultExpenseCategoryId);
+
     const searchParams = new URLSearchParams(window.location.search);
     const urlCategory = searchParams.get('category') || searchParams.get('cat');
     if (urlCategory) {
@@ -86,7 +98,7 @@ async function init() {
     state.loadError = err.message || 'Error';
     renderShell({
       activeNavId: 'payments',
-      user: { fullName: '', initials: '' },
+      user: { fullName: 'Рустем А.', initials: 'Р' },
       onLanguageChange: () => renderPage(),
     });
     renderErrorState();
@@ -96,7 +108,7 @@ async function init() {
 function renderLoading() {
   renderShell({
     activeNavId: 'payments',
-    user: { fullName: '...', initials: '·' },
+    user: { fullName: '...', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
 
@@ -132,7 +144,6 @@ function renderErrorState() {
 
 function applyStaticTranslations() {
   document.title = t('payments.pageTitle');
-  document.getElementById('pay-back-btn')?.setAttribute('aria-label', t('ui.back'));
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     el.textContent = t(key);
@@ -335,6 +346,7 @@ function renderCatalog() {
       state.formError = null;
       renderCatalog();
       renderForm();
+      scrollToPayFormOnPhone();
     });
   });
 }
@@ -508,7 +520,7 @@ function renderForm() {
       <div class="orda-field">
         <label class="orda-label" for="pay-requisite-input">
           <span>${escapeHtml(t('payments.requisiteLabel'))}</span>
-          <span class="orda-label-hint">${escapeHtml(translateDynamic(provider?.hint || ''))}</span>
+          <span class="orda-label-hint">${escapeHtml(provider?.hint || '')}</span>
         </label>
         <input
           type="text"
@@ -809,7 +821,7 @@ function renderRecentPayments() {
 function renderPage() {
   renderShell({
     activeNavId: 'payments',
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   applyStaticTranslations();

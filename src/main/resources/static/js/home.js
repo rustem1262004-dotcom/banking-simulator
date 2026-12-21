@@ -1,7 +1,6 @@
 import {
   getCurrentUser,
   getAccounts,
-  getAccountSummary,
   getCards,
   toggleCardFreeze,
   getHomeTransactions,
@@ -12,8 +11,8 @@ import {
 } from './api.js';
 import { t, translateDynamic } from './i18n.js';
 import { formatMoney, escapeHtml, getStockLogoSvg } from './utils.js';
-import { cardNumberRowHtml, wireCardReveal } from './card-reveal.js';
-import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_LOGO_HTML } from './layout.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge, ORDA_BOOK_SVG } from './layout.js';
+import { renderMobileHomeExtras } from './mobile-app.js';
 
 const state = {
   user: null,
@@ -25,6 +24,7 @@ const state = {
   invest: null,
   period: 'THIS_MONTH',
   balanceHidden: false,
+  cardNumberRevealed: false,
   loading: true,
   loadError: null,
   chartInstance: null,
@@ -36,7 +36,7 @@ async function init() {
     state.loading = true;
     renderLoading();
 
-    const [user, accounts, cards, transactions, analytics, credit, invest, summary] = await Promise.all([
+    const [user, accounts, cards, transactions, analytics, credit, invest] = await Promise.all([
       getCurrentUser(),
       getAccounts(),
       getCards(),
@@ -44,7 +44,6 @@ async function init() {
       getExpenseAnalytics(state.period),
       getCreditSummary(),
       getInvestState(),
-      getAccountSummary().catch(() => null),
     ]);
 
     state.user = user;
@@ -54,7 +53,6 @@ async function init() {
     state.analytics = analytics;
     state.credit = credit;
     state.invest = invest;
-    state.summary = summary;
     state.loading = false;
     state.loadError = null;
 
@@ -68,7 +66,7 @@ async function init() {
     state.loadError = err.message || 'Error';
     renderShell({
       activeNavId: 'home',
-      user: { fullName: '', initials: '' },
+      user: { fullName: 'Рустем А.', initials: 'Р' },
       onLanguageChange: () => renderPage(),
     });
     renderError();
@@ -102,7 +100,7 @@ document.addEventListener('visibilitychange', () => {
 function renderLoading() {
   renderShell({
     activeNavId: 'home',
-    user: { fullName: '...', initials: '·' },
+    user: { fullName: '...', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
 
@@ -138,7 +136,6 @@ function renderError() {
 }
 
 function getTotalBalanceString() {
-  if (state.summary) return state.summary.totalKzt; // сервер уже пересчитал все счета по текущему курсу
   const usdRate = Number(state.invest?.rates?.USD_KZT || 463.02);
   const eurRate = Number(state.invest?.rates?.EUR_KZT || 496.17);
   const sum = state.accounts.reduce((acc, item) => {
@@ -213,7 +210,7 @@ function renderMarketStripHtml() {
       <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
         <div>
           <h2 class="orda-card-title" style="margin-bottom:2px;">${escapeHtml(t('home.fxStripTitle'))}</h2>
-          <div style="font-size:13px; color:var(--orda-text-secondary);">${escapeHtml(t('home.fxStripSub'))}${r.sourceLabel ? ` · ${escapeHtml(translateDynamic(r.sourceLabel))}` : ''}${syncClock ? ` (${escapeHtml(syncClock)})` : ''}</div>
+          <div style="font-size:13px; color:var(--orda-text-secondary);">${escapeHtml(t('home.fxStripSub'))}${r.sourceLabel ? ` · ${escapeHtml(r.sourceLabel)}` : ''}${syncClock ? ` (${escapeHtml(syncClock)})` : ''}</div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <a href="/invest.html?tab=exchange" class="orda-btn-secondary" style="height:38px;">${escapeHtml(t('nav.exchange'))}</a>
@@ -252,7 +249,7 @@ function renderPromosStripHtml() {
       href: '/credits.html?program=student-edu',
       pill: '0·0·12',
       pillClass: 'is-red',
-      bonus: `10% ${t('ui.bonusSym')}`,
+      bonus: '10% Б',
       title: t('home.promo1Title'),
       desc: t('home.promo1Desc'),
       cta: t('home.promo1Cta'),
@@ -260,7 +257,7 @@ function renderPromosStripHtml() {
     },
     {
       href: '/education.html',
-      pill: `5% ${t('ui.bonusSym')}`,
+      pill: '5% Б',
       pillClass: 'is-green',
       bonus: '0 ₸',
       title: t('home.promo2Title'),
@@ -280,9 +277,9 @@ function renderPromosStripHtml() {
     },
     {
       href: '/bonuses.html',
-      pill: `10% ${t('ui.bonusSym')}`,
+      pill: '10% Б',
       pillClass: 'is-green',
-      bonus: `1 ${t('ui.bonusSym')} = 1 ₸`,
+      bonus: '1 Б = 1 ₸',
       title: t('home.promo4Title'),
       desc: t('home.promo4Desc'),
       cta: t('home.promo4Cta'),
@@ -337,7 +334,7 @@ function renderPage() {
   document.title = t('home.pageTitle');
   renderShell({
     activeNavId: 'home',
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   refreshNotificationsBadge();
@@ -358,7 +355,9 @@ function renderPage() {
   const deltaNum = Number(state.analytics?.monthlyDelta || 0);
   const deltaClass = deltaNum < 0 ? 'is-negative' : 'is-positive';
 
-  const cardNumberText = primaryCard?.maskedNumber || '•••• •••• •••• ••••';
+  const cardNumberText = state.cardNumberRevealed
+    ? primaryCard?.fullNumber || '•••• •••• •••• 3626'
+    : primaryCard?.maskedNumber || '•••• •••• •••• 3626';
 
   const txRowsHtml =
     state.transactions.length === 0
@@ -449,7 +448,7 @@ function renderPage() {
       <div class="orda-virtual-card ${variantClass} ${isFrozen ? 'is-frozen' : ''}">
         <div class="orda-vcard-head">
           <div class="orda-vcard-brand">
-            <span class="orda-vcard-logo">${ORDA_LOGO_HTML}</span>
+            <span style="display:inline-flex; transform:scale(0.62); transform-origin:left center; width:28px;">${ORDA_BOOK_SVG}</span>
             <span>ORDA<br/><span style="font-weight:400;">Digital</span></span>
           </div>
           <span class="orda-vcard-badge">
@@ -457,7 +456,14 @@ function renderPage() {
           </span>
         </div>
 
-        ${cardNumberRowHtml('home-card', cardNumberText)}
+        <div class="orda-vcard-number-row">
+          <button type="button" id="home-toggle-card-num" class="orda-vcard-number">
+            ${escapeHtml(cardNumberText)}
+          </button>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.9" stroke-linecap="round">
+            <path d="M8.5 14.5A4 4 0 0 0 8.5 9.5M12 17a7.5 7.5 0 0 0 0-10M15.5 19.5a11 11 0 0 0 0-15"/>
+          </svg>
+        </div>
 
         <div class="orda-vcard-foot">
           <span style="font-size:14px; font-weight:600; opacity:0.9;">${escapeHtml(primaryCard?.expiry || '12/30')}</span>
@@ -622,6 +628,7 @@ function renderPage() {
       </section>
     </div>
   `;
+  root.insertAdjacentHTML('afterbegin', renderMobileHomeExtras(state.invest?.rates));
 
   bindHomeEvents();
   renderDoughnutChart();
@@ -675,7 +682,10 @@ function bindHomeEvents() {
     renderPage();
   });
 
-  wireCardReveal('home-card', state.cards[0]?.id, state.cards[0]?.maskedNumber || '•••• •••• •••• ••••');
+  document.getElementById('home-toggle-card-num')?.addEventListener('click', () => {
+    state.cardNumberRevealed = !state.cardNumberRevealed;
+    renderPage();
+  });
 
   document.getElementById('home-btn-requisites')?.addEventListener('click', openRequisitesModal);
 

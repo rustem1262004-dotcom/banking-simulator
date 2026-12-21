@@ -26,11 +26,6 @@ public class AccountController {
         return accountService.create(userId, request);
     }
 
-    @GetMapping("/summary")
-    public com.bank.bankingsimulator.dto.AccountSummaryResponse summary(@AuthenticationPrincipal Long userId) {
-        return accountService.summary(userId);
-    }
-
     @GetMapping
     public List<AccountResponse> list(@AuthenticationPrincipal Long userId) {
         return accountService.findByUser(userId);

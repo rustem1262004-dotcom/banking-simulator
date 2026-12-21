@@ -73,12 +73,6 @@ public class AuthController {
         return userService.getById(userId);
     }
 
-    @PutMapping("/profile")
-    public UserResponse updateProfile(@AuthenticationPrincipal Long userId,
-                                      @Valid @RequestBody com.bank.bankingsimulator.dto.UpdateProfileRequest request) {
-        return userService.updateProfile(userId, request.fullName());
-    }
-
     @PutMapping("/language")
     public UserResponse updateLanguage(@AuthenticationPrincipal Long userId,
                                        @Valid @RequestBody UpdateLanguageRequest request) {

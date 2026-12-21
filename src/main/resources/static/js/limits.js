@@ -42,7 +42,7 @@ function initDrafts() {
 function renderLoading() {
   renderShell({
     activeNavId: 'limits',
-    user: { fullName: '...', initials: '·' },
+    user: { fullName: '...', initials: 'Р' },
     onLanguageChange: renderPage,
   });
   if (!rootEl) return;
@@ -66,7 +66,7 @@ function renderPage() {
   document.title = t('limits.pageTitle');
   renderShell({
     activeNavId: 'limits',
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: renderPage,
   });
   refreshNotificationsBadge();

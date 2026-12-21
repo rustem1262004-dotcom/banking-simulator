@@ -3,12 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0a1640" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="ORDA" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-v2.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <title>ORDA Digital — Платежи</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/png" href="/assets/orda-logo.png" />
-  <script src="/js/theme-init.js"></script>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -24,7 +30,7 @@
         <!-- Заголовок страницы -->
         <div class="orda-page-header">
           <div class="orda-page-header-left">
-            <button type="button" class="orda-back-btn" id="pay-back-btn" aria-label="Back">
+            <button type="button" class="orda-back-btn" id="pay-back-btn" aria-label="Назад">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 12H5M12 19l-7-7 7-7"/>
               </svg>

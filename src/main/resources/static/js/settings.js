@@ -1,11 +1,11 @@
-import { renderShell, showGlobalNotice, refreshNotificationsBadge } from './layout.js';
-import { getTheme, setTheme } from './theme.js';
+import { renderShell, showGlobalNotice, refreshNotificationsBadge, getTheme, setTheme } from './layout.js';
 import { getLang, setLang, t, translateDynamic } from './i18n.js';
 import {
   getCurrentUser,
   updateUserProfile,
   getExpenseCategories,
   updateCategoryLimit,
+  resetAllDemoData,
 } from './api.js';
 import { formatMoney, escapeHtml } from './utils.js';
 
@@ -84,6 +84,7 @@ function renderPage() {
           <p style="margin:0 0 10px;font-size:12.5px;color:var(--orda-text-secondary);">${escapeHtml(t('theme.desc'))}</p>
           <div class="orda-theme-grid">
             ${[
+              { id: 'default', label: t('theme.defaultFull') },
               { id: 'light', label: t('theme.light') },
               { id: 'dark', label: t('theme.dark') },
             ]
@@ -103,8 +104,12 @@ function renderPage() {
         </div>
 
         <div class="orda-gold-callout" style="margin:18px 0;">
-          ${escapeHtml(t('ui.dataStoredNote'))}
+          ${escapeHtml(t('settings.resetNote'))}
         </div>
+
+        <button type="button" class="orda-btn-secondary" id="reset-demo-btn" style="color:var(--orda-danger);border-color:rgba(220,38,38,0.3);">
+          ${escapeHtml(t('settings.resetBtn'))}
+        </button>
       </section>
     </div>
 
@@ -198,6 +203,10 @@ function bindEvents() {
     });
   });
 
+  document.getElementById('reset-demo-btn')?.addEventListener('click', () => {
+    resetAllDemoData();
+  });
+
   rootEl.querySelectorAll('[data-save-limit]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-save-limit'));
@@ -223,7 +232,7 @@ function bindEvents() {
 async function init() {
   renderShell({
     activeNavId: 'settings',
-    user: { fullName: '', initials: '' },
+    user: { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: () => renderPage(),
   });
   try {

@@ -1,7 +1,4 @@
 // Полная триязычная локализация ORDA Digital (ru, kk, en)
-import { translateServerMessage, translateCategoryName, translateGeneratedText } from './server-messages.js';
-import { EXTRA, PHRASES } from './i18n-extra.js';
-
 const DICTIONARY = {
   ru: {
     brandSub: 'Образовательный цифровой банк',
@@ -50,10 +47,10 @@ const DICTIONARY = {
       logout: 'Выйти',
     },
     theme: {
-      label: 'Тема оформления',
-      desc: 'Светлая тема (белый фон, золотой акцент) или тёмная. Выбор сохраняется в браузере; по умолчанию берётся системная настройка.',
-      default: 'Системная',
-      defaultFull: 'Системная',
+      label: 'Фон',
+      desc: 'Выберите оформление интернет-банка: классический тёмно-синий сайдбар, светлый или тёмный режим',
+      default: 'По умолч.',
+      defaultFull: 'По умолчанию',
       light: 'Светлый',
       dark: 'Тёмный',
     },
@@ -743,7 +740,7 @@ const DICTIONARY = {
       posterBadge: 'Цифровой студенческий банк Казахстана',
       posterTitleStart: 'Банкинг нового поколения ',
       posterTitleAccent: 'без очередей и бумаг',
-      posterSub: 'Счета в KZT, USD и EUR, переводы по РК и SWIFT, учебная биржа с мировыми акциями и умная защита ORDA Shield в одном окне.',
+      posterSub: 'Счета в KZT, USD и EUR, переводы по РК и SWIFT, реальная биржа с мировыми акциями и умная защита ORDA Shield в одном окне.',
       liveMarketLabel: 'Курсы и рынок сейчас',
       cap1Title: 'Переводы по РК и SWIFT-платежи',
       cap1Desc: '0 ₸ внутри ORDA, мгновенные P2P в Kaspi/Halyk и международные переводы с прозрачной комиссией.',
@@ -762,6 +759,7 @@ const DICTIONARY = {
       adminSubmitBtn: 'Войти в панель админа',
       submittingBtn: 'Выполняем вход...',
       demoHint: 'Клиент: rustem · пароль orda2026',
+      adminHint: 'Админ-доступ: Rustem.1262004@gmail.com · пароль orda2026',
       shieldNote: 'Защита входа ORDA Shield: блокировка подбора пароля, 2FA-подтверждение и аудит администратора.',
       regTitle: 'Открыть счёт онлайн',
       regSubtitle: 'Создайте личный кабинет и мгновенно получите цифровой счёт с виртуальной картой ORDA VISA.',
@@ -771,9 +769,6 @@ const DICTIONARY = {
       regUserLabel: 'Email',
       regPassLabel: 'Придумайте пароль',
       regPassPlaceholder: 'Минимум 8 символов',
-      regConfirmLabel: 'Подтвердите пароль',
-      regConfirmPlaceholder: 'Повторите пароль',
-      regPasswordMismatch: 'Пароли не совпадают',
       regSubmitBtn: 'Создать кабинет и войти',
       regSubmittingBtn: 'Создаём кабинет...',
     },
@@ -864,7 +859,7 @@ const DICTIONARY = {
     invest: {
       pageTitle: 'ORDA Digital — Биржа, акции и обмен валют',
       stocksTitle: 'Биржа и акции',
-      stocksSub: 'Учебные котировки акций (симулятор ORDA, не реальные биржевые цены). Курсы валют — по данным Нацбанка РК',
+      stocksSub: 'Покупайте и продавайте акции компаний по реальным рыночным котировкам',
       exchangeTitle: 'Обмен валют',
       exchangeSub: 'Конвертация между валютами инвестиционного счёта и банка',
       historyTitle: 'История инвестиций',
@@ -878,7 +873,7 @@ const DICTIONARY = {
       kpiPnl: 'Прибыль / убыток портфеля',
       kpiPnlSub: 'от вложенных {invested}',
       quotesHeader: 'Акции компаний',
-      quotesTickerMeta: 'Котировки акций учебные · симулятор ORDA',
+      quotesTickerMeta: 'Рыночные котировки · Live',
       pauseLive: 'Пауза котировок',
       resumeLive: 'Возобновить (15 с)',
       refreshNow: 'Обновить курс',
@@ -929,7 +924,7 @@ const DICTIONARY = {
       noticeTrade: 'Сделка по {symbol} ({qty} шт.) исполнена.',
       noticeExchange: 'Обмен выполнен: зачислено {received}.',
       noticeDeposit: 'Инвестиционный счёт пополнен.',
-      liveActivePill: 'Обновление · 15 с',
+      liveActivePill: 'Live котировки · 15 с',
       livePausedPill: 'Пауза',
       chartModalTitle: 'Динамика котировки',
       fxChartTitle: 'Реальная динамика валют за 7 дней (KZT)',
@@ -986,7 +981,7 @@ const DICTIONARY = {
     ai: {
       fabLabel: 'ORDA AI',
       title: 'ORDA AI — Банковский гид',
-      subtitle: 'ORDA AI',
+      subtitle: 'Ваш финансовый помощник',
       modelLabel: 'Движок ИИ',
       welcome: 'Здравствуйте! Я отвечаю мгновенно и вижу ваши реальные счета, бюджеты и курсы валют. Можно просто поздороваться или спросить совета по деньгам.',
       placeholder: 'Спросите что угодно: от «привет» до разбора счетов...',
@@ -994,7 +989,7 @@ const DICTIONARY = {
       thinking: 'ORDA AI печатает ответ...',
       auditBtn: 'Аудит моих финансов',
       clearBtn: 'Очистить',
-      note: 'ORDA AI',
+      note: 'ORDA AI может ошибаться — проверяйте важные данные',
       prompts: [
         'Привет! Как дела и на что обратить внимание по моим расходам?',
         'Какой вклад ORDA сейчас выгоднее для моей суммы?',
@@ -1017,7 +1012,7 @@ const DICTIONARY = {
           {
             heading: 'Рынки и сервис',
             links: [
-              { label: 'Курсы валют', href: '/invest.html?tab=exchange' },
+              { label: 'Курсы валют (Live)', href: '/invest.html?tab=exchange' },
               { label: 'Биржа и акции', href: '/invest.html' },
               { label: 'Отделение в Актау', href: '/support.html' },
             ],
@@ -1284,10 +1279,10 @@ const DICTIONARY = {
       logout: 'Шығу',
     },
     theme: {
-      label: 'Безендіру тақырыбы',
-      desc: 'Ашық тақырып (ақ фон, алтын акцент) немесе қараңғы. Таңдау браузерде сақталады; әдепкіде жүйелік параметр алынады.',
-      default: 'Жүйелік',
-      defaultFull: 'Жүйелік',
+      label: 'Фон',
+      desc: 'Интернет-банктің безендірілуін таңдаңыз: әдепкі көк панель, ашық немесе қараңғы режим',
+      default: 'Әдепкі',
+      defaultFull: 'Әдепкі',
       light: 'Ашық',
       dark: 'Қараңғы',
     },
@@ -1579,7 +1574,7 @@ const DICTIONARY = {
       methods: {
         own: { title: 'Шоттарым арасында', desc: 'Өз шоттарыңыз бен карталарыңыз', fee: 'Комиссиясыз' },
         client: { title: 'ORDA клиентіне', desc: 'Телефон немесе карта нөмірімен', fee: 'Комиссиясыз' },
-        'other-bank': { title: 'Басқа ҚР банкіне', desc: 'Kaspi, Halyk, BCC, Forte', fee: '0,5% · кемі 100 ₸' },
+        'other-bank': { title: 'Басқа ҚР банкіне', desc: 'Kaspi, Halyk, BCC, Forte', fee: '0,5% · мин. 100 ₸' },
         iban: { title: 'Деректеме / IBAN арқылы', desc: 'ҚР банкіне шот бойынша', fee: 'Комиссиясыз' },
         international: { title: 'Халықаралық', desc: 'SWIFT және шетелдік карталар', fee: '1,2% бастап · 1 500 ₸' },
       },
@@ -1977,7 +1972,7 @@ const DICTIONARY = {
       posterBadge: 'Қазақстанның цифрлық студенттік банкі',
       posterTitleStart: 'Жаңа буын банкингі ',
       posterTitleAccent: 'кезексіз және қағазсыз',
-      posterSub: 'KZT, USD және EUR шоттары, ҚР мен SWIFT аударымдары, оқу бағамдарымен әлемдік акциялар биржасы және ORDA Shield қорғанысы бір терезеде.',
+      posterSub: 'KZT, USD және EUR шоттары, ҚР мен SWIFT аударымдары, нақты әлемдік акциялар биржасы және ORDA Shield қорғанысы бір терезеде.',
       liveMarketLabel: 'Нарық және бағамдар',
       cap1Title: 'ҚР және халықаралық SWIFT аударымдары',
       cap1Desc: 'ORDA ішінде 0 ₸, Kaspi/Halyk-қа лезде аударым және ашық комиссиямен шетелге жіберу.',
@@ -1996,6 +1991,7 @@ const DICTIONARY = {
       adminSubmitBtn: 'Әкімші панеліне кіру',
       submittingBtn: 'Кіру орындалуда...',
       demoHint: 'Клиент: rustem · құпиясөз orda2026',
+      adminHint: 'Әкімші кіруі: Rustem.1262004@gmail.com · құпиясөз orda2026',
       shieldNote: 'ORDA Shield кіру қорғанысы: құпиясөзді теруден қорғау, 2FA растау және әкімші аудиті.',
       regTitle: 'Онлайн шот ашу',
       regSubtitle: 'Бірнеше секунд ішінде цифрлық шот пен виртуалды ORDA VISA картасын ашыңыз.',
@@ -2005,9 +2001,6 @@ const DICTIONARY = {
       regUserLabel: 'Email',
       regPassLabel: 'Құпиясөз ойлап табыңыз',
       regPassPlaceholder: 'Кемінде 8 таңба',
-      regConfirmLabel: 'Құпиясөзді растаңыз',
-      regConfirmPlaceholder: 'Құпиясөзді қайталаңыз',
-      regPasswordMismatch: 'Құпиясөздер сәйкес келмейді',
       regSubmitBtn: 'Кабинет құру және кіру',
       regSubmittingBtn: 'Кабинет құрылуда...',
     },
@@ -2098,7 +2091,7 @@ const DICTIONARY = {
     invest: {
       pageTitle: 'ORDA Digital — Биржа, акциялар және валюта айырбастау',
       stocksTitle: 'Биржа және акциялар',
-      stocksSub: 'Акциялардың оқу бағамдары (ORDA симуляторы, нақты биржалық баға емес). Валюта бағамдары — ҚР Ұлттық банкі бойынша',
+      stocksSub: 'Нақты нарықтық бағамдар бойынша компания акцияларын сатып алып, сатыңыз',
       exchangeTitle: 'Валюта айырбастау',
       exchangeSub: 'Инвестициялық шот валюталары арасында конвертация',
       historyTitle: 'Инвестициялар тарихы',
@@ -2112,7 +2105,7 @@ const DICTIONARY = {
       kpiPnl: 'Портфель пайдасы / шығыны',
       kpiPnlSub: 'салынған {invested} сомадан',
       quotesHeader: 'Компания акциялары',
-      quotesTickerMeta: 'Акция бағамдары оқу · ORDA симуляторы',
+      quotesTickerMeta: 'Нарықтық бағамдар · Live',
       pauseLive: 'Кідірту',
       resumeLive: 'Жалғастыру (15 с)',
       refreshNow: 'Жаңарту',
@@ -2163,7 +2156,7 @@ const DICTIONARY = {
       noticeTrade: '{symbol} ({qty} дана) бойынша мәміле орындалды.',
       noticeExchange: 'Айырбастау орындалды: {received} есептелді.',
       noticeDeposit: 'Инвестициялық шот толтырылды.',
-      liveActivePill: 'Жаңарту · 15 с',
+      liveActivePill: 'Live бағамдар · 15 с',
       livePausedPill: 'Кідіртулі',
       chartModalTitle: 'Бағам динамикасы',
       fxChartTitle: 'Валюта жұптарының 7 күндік нақты динамикасы (KZT)',
@@ -2220,7 +2213,7 @@ const DICTIONARY = {
     ai: {
       fabLabel: 'ORDA AI',
       title: 'ORDA AI — Банк көмекшісі',
-      subtitle: 'ORDA AI',
+      subtitle: 'Сіздің қаржылық көмекшіңіз',
       modelLabel: 'AI қозғалтқышы',
       welcome: 'Сәлеметсіз бе! Мен бірден жауап беремін және шоттарыңыз, бюджетіңіз бен нарық бағамдарын көріп тұрмын. Еркін сұрақ қоя беріңіз.',
       placeholder: 'Кез келген сұрақ: «сәлем»-нен бастап шот талдауына дейін...',
@@ -2228,7 +2221,7 @@ const DICTIONARY = {
       thinking: 'ORDA AI жауап жазуда...',
       auditBtn: 'Қаржылық аудит',
       clearBtn: 'Тазарту',
-      note: 'ORDA AI',
+      note: 'ORDA AI қателесуі мүмкін — маңызды деректерді тексеріңіз',
       prompts: [
         'Сәлем! Қалың қалай және шығындарымда неге мән берейін?',
         'Менің сомам үшін ORDA салымдарының қайсысы тиімді?',
@@ -2251,7 +2244,7 @@ const DICTIONARY = {
           {
             heading: 'Нарық және сервис',
             links: [
-              { label: 'Валюта бағамдары', href: '/invest.html?tab=exchange' },
+              { label: 'Валюта бағамдары (Live)', href: '/invest.html?tab=exchange' },
               { label: 'Биржа және акциялар', href: '/invest.html' },
               { label: 'Ақтау бөлімшесі', href: '/support.html' },
             ],
@@ -2519,7 +2512,7 @@ const DICTIONARY = {
     },
     theme: {
       label: 'Theme',
-      desc: 'Light theme (white background, gold accent) or dark. Your choice is saved in the browser; by default the system setting is used.',
+      desc: 'Choose internet banking theme: classic navy-gold sidebar, light pearl, or dark midnight',
       default: 'Default',
       defaultFull: 'Default',
       light: 'Light',
@@ -2683,7 +2676,7 @@ const DICTIONARY = {
       activeCreditPill: 'Active',
       applyCredit: 'Apply for loan',
       fxStripTitle: 'FX Rates & ORDA Stock Exchange',
-      fxStripSub: 'Practice with simulated stock quotes and exchange KZT / USD / EUR at National Bank rates',
+      fxStripSub: 'Trade global stocks and exchange KZT / USD / EUR at live market quotes',
       openExchangeBtn: 'Open Exchange →',
       modalRequisitesTitle: 'Account & Card Details',
       modalLimitsTitle: 'Daily & Monthly Limits',
@@ -3211,12 +3204,12 @@ const DICTIONARY = {
       posterBadge: 'Digital Student Bank of Kazakhstan',
       posterTitleStart: 'Next-generation banking ',
       posterTitleAccent: 'without lines or paperwork',
-      posterSub: 'KZT, USD and EUR accounts, domestic & SWIFT transfers, a simulated stock exchange, and ORDA Shield security in one unified portal.',
+      posterSub: 'KZT, USD and EUR accounts, domestic & SWIFT transfers, live stock exchange, and ORDA Shield security in one unified portal.',
       liveMarketLabel: 'Live FX & Equities',
       cap1Title: 'Local KZ & Global SWIFT Transfers',
       cap1Desc: 'Zero fee inside ORDA, instant P2P to Kaspi/Halyk, and international SWIFT with live FX conversion.',
-      cap2Title: 'Practice Stock Exchange, 16.0% Deposits & 5% Cashback',
-      cap2Desc: 'Practice trading Apple, Tesla, NVIDIA & Kaspi at simulated quotes and earn tuition cashback.',
+      cap2Title: 'Live Stock Exchange, 16.0% Deposits & 5% Cashback',
+      cap2Desc: 'Trade Apple, Tesla, NVIDIA & Kaspi at live quotes and earn tuition cashback.',
       cap3Title: 'Smart Alerts, Official PDF & AI Guide',
       cap3Desc: 'Official PDF receipts & statements, budget guardrails, and multi-model ORDA AI assistant.',
       title: 'Sign in to your account',
@@ -3230,6 +3223,7 @@ const DICTIONARY = {
       adminSubmitBtn: 'Open Admin Cabinet',
       submittingBtn: 'Signing in...',
       demoHint: 'Client: rustem · password orda2026',
+      adminHint: 'Admin access: Rustem.1262004@gmail.com · password orda2026',
       shieldNote: 'Protected by ORDA Shield brute-force lockout, 2FA verification, and administrator security audit.',
       regTitle: 'Open Account Online',
       regSubtitle: 'Open your digital account and virtual ORDA VISA card in seconds.',
@@ -3239,9 +3233,6 @@ const DICTIONARY = {
       regUserLabel: 'Email',
       regPassLabel: 'Create Password',
       regPassPlaceholder: 'At least 8 characters',
-      regConfirmLabel: 'Confirm password',
-      regConfirmPlaceholder: 'Repeat the password',
-      regPasswordMismatch: 'Passwords do not match',
       regSubmitBtn: 'Create Account & Sign In',
       regSubmittingBtn: 'Creating account...',
     },
@@ -3332,7 +3323,7 @@ const DICTIONARY = {
     invest: {
       pageTitle: 'ORDA Digital — Stock Exchange & FX',
       stocksTitle: 'Stock Exchange',
-      stocksSub: 'Simulated stock quotes (ORDA simulator, not real exchange prices). FX rates follow the National Bank of Kazakhstan',
+      stocksSub: 'Buy and sell company shares at real-time market quotes',
       exchangeTitle: 'Currency Exchange',
       exchangeSub: 'Convert between investment and banking currency balances',
       historyTitle: 'Investment History',
@@ -3346,7 +3337,7 @@ const DICTIONARY = {
       kpiPnl: 'Portfolio P&L',
       kpiPnlSub: 'vs invested {invested}',
       quotesHeader: 'Company Stocks',
-      quotesTickerMeta: 'Stock quotes are simulated · ORDA simulator',
+      quotesTickerMeta: 'Real market quotes · Live',
       pauseLive: 'Pause quotes',
       resumeLive: 'Resume (15s)',
       refreshNow: 'Refresh',
@@ -3397,7 +3388,7 @@ const DICTIONARY = {
       noticeTrade: 'Executed {symbol} ({qty} sh.).',
       noticeExchange: 'Exchanged: credited {received}.',
       noticeDeposit: 'Investment account funded.',
-      liveActivePill: 'Refresh · 15s',
+      liveActivePill: 'Live quotes · 15s',
       livePausedPill: 'Paused',
       chartModalTitle: 'Quote Dynamics',
       fxChartTitle: '7-Day Real FX Dynamics (KZT)',
@@ -3454,7 +3445,7 @@ const DICTIONARY = {
     ai: {
       fabLabel: 'ORDA AI',
       title: 'ORDA AI — Banking Guide',
-      subtitle: 'ORDA AI',
+      subtitle: 'Your finance assistant',
       modelLabel: 'AI Engine',
       welcome: 'Hello! I respond instantly and see your real ORDA accounts, budgets, and FX rates. Say hi or ask anything about your finances.',
       placeholder: 'Ask anything — from "hello" to a full account review...',
@@ -3462,7 +3453,7 @@ const DICTIONARY = {
       thinking: 'ORDA AI is typing...',
       auditBtn: 'Audit my finances',
       clearBtn: 'Clear',
-      note: 'ORDA AI',
+      note: 'ORDA AI can make mistakes — check important details',
       prompts: [
         'Hi! How are you and what should I watch in my spending?',
         'Which ORDA deposit best fits my current balance?',
@@ -3485,7 +3476,7 @@ const DICTIONARY = {
           {
             heading: 'Markets & Branch',
             links: [
-              { label: 'FX Rates', href: '/invest.html?tab=exchange' },
+              { label: 'Live FX Rates', href: '/invest.html?tab=exchange' },
               { label: 'Stock Exchange', href: '/invest.html' },
               { label: 'Aktau Branch Map', href: '/support.html' },
             ],
@@ -3757,6 +3748,15 @@ const DYNAMIC_PHRASES = {
   'Льготный автокредит БРК': { kk: 'ҚДБ жеңілдетілген автонесиесі', en: 'DBK Preferential Auto Loan' },
   'Автокредит 12,6%': { kk: '12,6% автонесие', en: '12.6% Auto Loan' },
   'ORDA Накопительный': { kk: 'ORDA Жинақтаушы', en: 'ORDA Flexible Savings' },
+  'Текущий счёт': { kk: 'Ағымдағы шот', en: 'Current account' },
+  // Категории из базы данных записаны по-английски: показываем их на языке интерфейса
+  Food: { ru: 'Продукты и кафе', kk: 'Азық-түлік және кафе', en: 'Food' },
+  Transport: { ru: 'Транспорт', kk: 'Көлік', en: 'Transport' },
+  Entertainment: { ru: 'Развлечения', kk: 'Ойын-сауық', en: 'Entertainment' },
+  Utilities: { ru: 'Коммунальные услуги', kk: 'Коммуналдық қызметтер', en: 'Utilities' },
+  Salary: { ru: 'Зарплата', kk: 'Жалақы', en: 'Salary' },
+  Freelance: { ru: 'Фриланс', kk: 'Фриланс', en: 'Freelance' },
+  'Перевод между своими счетами': { kk: 'Өз шоттарым арасында аударым', en: 'Transfer between own accounts' },
   'ORDA Срочный': { kk: 'ORDA Мерзімді', en: 'ORDA Fixed Term' },
   'ORDA Образовательный': { kk: 'ORDA Білім беру', en: 'ORDA Education Deposit' },
   'Свободное пополнение и снятие в любой момент без потери процентов': {
@@ -3850,12 +3850,6 @@ const DYNAMIC_PHRASES = {
   'Новый счёт EUR': { kk: 'Жаңа EUR шоты', en: 'New EUR Account' },
 };
 
-// Подмешиваем дополнительные строки интерфейса и фразы справочников
-for (const lang of Object.keys(EXTRA)) Object.assign(DICTIONARY[lang], EXTRA[lang]);
-for (const [ru, tr] of Object.entries(PHRASES)) {
-  if (!DYNAMIC_PHRASES[ru]) DYNAMIC_PHRASES[ru] = tr;
-}
-
 export function getLang() {
   const saved = localStorage.getItem('orda_lang');
   return saved && DICTIONARY[saved] ? saved : 'ru';
@@ -3896,16 +3890,14 @@ export function translateDynamic(str) {
   const raw = String(str);
   if (!raw) return raw;
 
-  // Названия категорий из базы (Food, Transport, Еда…) — на языке интерфейса, в том числе по-русски
-  const category = translateCategoryName(raw, lang);
-  if (category !== null) return category;
-  if (lang === 'ru') return translateGeneratedText(raw, 'ru', translateDynamic) ?? raw;
-
   const exact = DYNAMIC_PHRASES[raw];
+  if (lang === 'ru') return (exact && exact.ru) || raw;
   if (exact && exact[lang]) return exact[lang];
 
-  const generated = translateGeneratedText(raw, lang, translateDynamic);
-  if (generated !== null) return generated;
+  // «Сегодня, 17:30» из списка последних операций
+  if (raw.startsWith('Сегодня, ')) {
+    return (lang === 'kk' ? 'Бүгін, ' : 'Today, ') + raw.slice(9);
+  }
 
   // Паттерны для составных динамических строк (счета, транзакции, кредиты, инвестиции)
   if (raw.startsWith('Счёт ')) {
@@ -3955,13 +3947,3 @@ export function translateDynamic(str) {
   return raw;
 }
 
-
-// Сообщение об ошибке (серверное или клиентское) на выбранном языке
-export function translateError(message) {
-  return translateServerMessage(message, getLang());
-}
-
-export function translateCategory(name) {
-  const hit = translateCategoryName(name, getLang());
-  return hit !== null ? hit : translateDynamic(name);
-}

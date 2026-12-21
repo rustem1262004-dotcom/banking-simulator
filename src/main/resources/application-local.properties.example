@@ -1,0 +1,17 @@
+# Скопируйте этот файл в application-local.properties и впишите свои значения.
+# Настоящий application-local.properties не отправляйте никому: в нём пароль от базы и ключ ИИ.
+
+spring.datasource.password=ВАШ_ПАРОЛЬ_ОТ_MYSQL
+
+# Ключ OpenRouter для ассистента ORDA AI (необязательно: без ключа ассистент просто не отвечает)
+ai.openrouter.api-key=
+ai.openrouter.model=
+
+# --- Необязательно: https, чтобы на телефоне работала камера (сканер QR) ---
+# server.port=8443
+# server.ssl.enabled=true
+# server.ssl.key-store=file:ПУТЬ/К/server.p12
+# server.ssl.key-store-type=PKCS12
+# server.ssl.key-alias=orda
+# server.ssl.key-store-password=ПАРОЛЬ_ХРАНИЛИЩА
+# orda.http-port=8080

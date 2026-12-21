@@ -29,8 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 public class MarketService {
 
-    public static final String SOURCE_LABEL = "Учебные курсы ORDA (внешний источник недоступен)";
-    public static final String STOCKS_NOTE = "Котировки акций учебные: симулятор ORDA, не реальные биржевые цены.";
+    public static final String SOURCE_LABEL = "ORDA Market Simulator · учебные котировки";
     private static final int HISTORY_POINTS = 8;
 
     private record Seed(String symbol, String name, String price, String prevClose) {
@@ -46,16 +45,14 @@ public class MarketService {
 
     private final StockQuoteRepository quoteRepository;
     private final InternationalCatalog catalog;
-    private final LiveMarketService live;
     private final BigDecimal rubKzt;
     private final BigDecimal maxMovePercent;
 
-    public MarketService(StockQuoteRepository quoteRepository, InternationalCatalog catalog, LiveMarketService live,
+    public MarketService(StockQuoteRepository quoteRepository, InternationalCatalog catalog,
                          @Value("${fx.rub-kzt:5.58}") BigDecimal rubKzt,
                          @Value("${market.max-move-percent:0.6}") BigDecimal maxMovePercent) {
         this.quoteRepository = quoteRepository;
         this.catalog = catalog;
-        this.live = live;
         this.rubKzt = rubKzt;
         this.maxMovePercent = maxMovePercent;
     }
@@ -116,13 +113,11 @@ public class MarketService {
         return symbol == null ? Optional.empty() : quoteRepository.findById(symbol.trim().toUpperCase());
     }
 
-    /** Курс к тенге: живой (Нацбанк РК / ExchangeRate), а если источники недоступны — учебный из справочника. */
     public BigDecimal rate(String currency) {
-        var liveRates = live.current();
         return switch (currency) {
             case "KZT" -> BigDecimal.ONE;
-            case "RUB" -> liveRates.map(LiveMarketService.LiveRates::rubKzt).orElse(rubKzt);
-            default -> catalog.rate(currency); // USD/EUR: живой курс или справочный (решает InternationalCatalog)
+            case "RUB" -> rubKzt;
+            default -> catalog.rate(currency);
         };
     }
 
@@ -134,17 +129,12 @@ public class MarketService {
         for (int i = 6; i >= 0; i--) {
             labels.add(LocalDate.now().minusDays(i).format(DateTimeFormatter.ofPattern("dd.MM")));
         }
-        var liveRates = live.current();
-        // История: настоящая (Нацбанк РК за 7 дней), если источник её отдал; иначе учебная кривая.
-        List<BigDecimal> usdHistory = liveRates.map(LiveMarketService.LiveRates::usdHistory).orElseGet(() -> series(usd, 1));
-        List<BigDecimal> eurHistory = liveRates.map(LiveMarketService.LiveRates::eurHistory).orElseGet(() -> series(eur, 2));
-        BigDecimal usdDelta = liveRates.map(LiveMarketService.LiveRates::usdDelta).orElseGet(() -> usdHistory.get(6).subtract(usdHistory.get(5)));
-        BigDecimal eurDelta = liveRates.map(LiveMarketService.LiveRates::eurDelta).orElseGet(() -> eurHistory.get(6).subtract(eurHistory.get(5)));
-        BigDecimal rubDelta = liveRates.map(LiveMarketService.LiveRates::rubDelta).orElse(BigDecimal.ZERO.setScale(2));
-        String label = liveRates.map(LiveMarketService.LiveRates::sourceLabel).orElse(SOURCE_LABEL);
-        return new InvestDtos.Rates(usd, usdDelta, eur, eurDelta, rate("RUB"), rubDelta,
-                eur.divide(usd, 4, RoundingMode.HALF_UP), labels, usdHistory, eurHistory, label, LocalDateTime.now(),
-                liveRates.isPresent());
+        List<BigDecimal> usdHistory = series(usd, 1);
+        List<BigDecimal> eurHistory = series(eur, 2);
+        BigDecimal usdDelta = usdHistory.get(6).subtract(usdHistory.get(5));
+        BigDecimal eurDelta = eurHistory.get(6).subtract(eurHistory.get(5));
+        return new InvestDtos.Rates(usd, usdDelta, eur, eurDelta, rubKzt, BigDecimal.ZERO.setScale(2),
+                eur.divide(usd, 4, RoundingMode.HALF_UP), labels, usdHistory, eurHistory, SOURCE_LABEL, LocalDateTime.now());
     }
 
     private static List<BigDecimal> series(BigDecimal current, int salt) {

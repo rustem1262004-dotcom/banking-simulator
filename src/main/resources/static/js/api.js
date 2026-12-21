@@ -1,9 +1,32 @@
 // Единый клиент REST API Spring Boot для всех страниц ORDA Digital.
+// Переключите USE_MOCK = false после подключения контроллеров на бэкенде.
 
+import {
+  MOCK_USER,
+  MOCK_ACCOUNTS,
+  MOCK_EXPENSE_CATEGORIES,
+  MOCK_SERVICE_CATEGORIES,
+  MOCK_PAYMENT_TEMPLATES,
+  MOCK_RECENT_PAYMENTS,
+  MOCK_CARDS,
+  MOCK_HOME_TRANSACTIONS,
+  MOCK_EXPENSE_ANALYTICS,
+  MOCK_CREDIT_SUMMARY,
+  MOCK_CREDIT_PROGRAMS,
+  MOCK_ACTIVE_CREDITS,
+  MOCK_DEPOSIT_PRODUCTS,
+  MOCK_SAVINGS_ACCOUNTS,
+  MOCK_SAVINGS_GOALS,
+  MOCK_ALL_TRANSACTIONS,
+  MOCK_EDUCATION_CONTRACTS,
+  MOCK_BONUSES,
+  MOCK_NOTIFICATIONS,
+  MOCK_INVEST_STATE,
+} from './mock-data.js';
 
-import { SERVICE_CATEGORIES } from './service-catalog.js';
-import { getLang, translateError, translateDynamic, t as tr } from './i18n.js';
+import { getLang } from './i18n.js';
 
+export const USE_MOCK = true;
 
 function getLangSafe() {
   const l = String(getLang() || 'ru').toLowerCase();
@@ -11,15 +34,9 @@ function getLangSafe() {
 }
 const API_BASE = '/api';
 
-// Все данные и операции идут через Spring Boot бэкенд и MySQL (/api/...). В браузере деньги и остатки не хранятся:
-// старые локальные копии демо-данных удаляются при загрузке.
-(function purgeLegacyLocalData() {
-  try {
-    ['orda_digital_sim_store_v2', 'orda_digital_sim_store_v3', 'orda_digital_sim_store_v4', 'orda_login_guard_v1'].forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // хранилище недоступно — удалять нечего
-  }
-})();
+// Разделы, подключённые к настоящему Spring Boot бэкенду. Остальное (инвестиции, безопасность, ИИ,
+// поддержка, админ-аналитика) остаётся на мок-данных в localStorage.
+export const REAL = true;
 
 function mapBackendUser(u) {
   const fullName = u.fullName || u.email || '';
@@ -37,19 +54,412 @@ function mapBackendUser(u) {
   };
 }
 
+const STORAGE_KEY = 'orda_digital_sim_store_v4';
 
+function buildCardForAccount(acc, existingCards = [], idx = 0) {
+  const usedLast4 = new Set(existingCards.map((c) => String(c.maskedNumber || '').slice(-4)));
+  let last4 = String(acc.accountNumber || '').replace(/\D/g, '').slice(-4);
+  if (!last4 || last4.length < 4 || usedLast4.has(last4)) {
+    do {
+      last4 = String(Math.floor(1000 + Math.random() * 9000));
+    } while (usedLast4.has(last4));
+  }
+  const midBlock = String(Math.floor(1000 + Math.random() * 8999));
+  const ibanDigits = String(acc.accountNumber || '').replace(/\D/g, '').padStart(8, '4').slice(0, 8);
+  const variants = ['blue', 'emerald', 'gold'];
+  return {
+    id: Date.now() + idx + Math.floor(Math.random() * 500),
+    accountId: acc.id,
+    accountNumber: acc.accountNumber,
+    iban: `KZ${Math.floor(10 + Math.random() * 89)}91400220${ibanDigits}`,
+    bik: 'ORDKAZ22',
+    maskedNumber: `•••• •••• •••• ${last4}`,
+    fullNumber: `4400 4302 ${midBlock} ${last4}`,
+    expiry: '12/30',
+    holderName: (mockStoreUserFallbackName() || 'РУСТЕМ А.').toUpperCase(),
+    type: 'VIRTUAL_VISA',
+    variant: variants[idx % variants.length],
+    status: 'ACTIVE',
+    dailyLimit: '250000.00',
+  };
+}
 
+function mockStoreUserFallbackName() {
+  return MOCK_USER.fullName || 'РУСТЕМ А.';
+}
 
+function ensureCardsForAccounts(store) {
+  if (!Array.isArray(store.accounts)) store.accounts = structuredClone(MOCK_ACCOUNTS);
+  if (!Array.isArray(store.cards)) store.cards = structuredClone(MOCK_CARDS);
+  store.accounts.forEach((acc, idx) => {
+    const hasCard = store.cards.some(
+      (c) => Number(c.accountId) === Number(acc.id) || c.accountNumber === acc.accountNumber
+    );
+    if (!hasCard) {
+      store.cards.push(buildCardForAccount(acc, store.cards, idx));
+    }
+  });
+}
 
+function createDefaultSecurity() {
+  return {
+    pinEnabled: true,
+    pinCode: '1234',
+    twoFactorEnabled: true,
+    twoFactorThreshold: 20000,
+    autoLockMinutes: 5,
+    blockOnlinePayments: false,
+    blockInternational: false,
+    biometricReady: true,
+    lastPasswordChangeAt: new Date(Date.now() - 86400 * 14 * 1000).toISOString(),
+    auditLog: [
+      {
+        id: 1,
+        createdAt: new Date(Date.now() - 3600 * 4 * 1000).toISOString(),
+        type: 'LOGIN_SUCCESS',
+        title: 'Успешный вход в кабинет ORDA Digital',
+        details: 'Сессия защищена · Chrome / Актау',
+        level: 'INFO',
+      },
+      {
+        id: 2,
+        createdAt: new Date(Date.now() - 86400 * 2 * 1000).toISOString(),
+        type: '2FA_POLICY',
+        title: 'Активировано 2FA-подтверждение крупных переводов',
+        details: 'Порог OTP-проверки: от 20 000 ₸ и SWIFT',
+        level: 'OK',
+      },
+    ],
+    sessions: [
+      {
+        id: 'sess-current',
+        device: 'Chrome · ORDA Digital Web',
+        location: 'Актау, Казахстан',
+        lastActive: new Date().toISOString(),
+        current: true,
+      },
+      {
+        id: 'sess-mobile',
+        device: 'ORDA Mobile App (iOS)',
+        location: 'Актау, Казахстан',
+        lastActive: new Date(Date.now() - 3600 * 2 * 1000).toISOString(),
+        current: false,
+      },
+    ],
+  };
+}
 
+function ensureSecurityState(store) {
+  const def = createDefaultSecurity();
+  if (!store.security || typeof store.security !== 'object') {
+    store.security = def;
+  } else {
+    store.security = { ...def, ...store.security };
+    if (!Array.isArray(store.security.auditLog)) store.security.auditLog = def.auditLog;
+    if (!Array.isArray(store.security.sessions) || store.security.sessions.length === 0) {
+      store.security.sessions = def.sessions;
+    }
+  }
+}
 
+function ensureDefaultUsers(store) {
+  if (!Array.isArray(store.registeredUsers)) store.registeredUsers = [];
+  const builtins = [
+    {
+      id: 1,
+      username: 'rustem',
+      email: 'rustem.student@ordabank.kz',
+      password: 'orda2026',
+      fullName: 'Рустем А.',
+      firstName: 'Рүстем',
+      phone: '+7 701 884 12 04',
+      initials: 'Р',
+      role: 'CLIENT',
+    },
+    {
+      id: 9001,
+      username: 'Rustem.1262004@gmail.com',
+      email: 'Rustem.1262004@gmail.com',
+      password: 'orda2026',
+      fullName: 'Рустем А. · Admin',
+      firstName: 'Рустем (Admin)',
+      phone: '+7 701 884 12 04',
+      initials: 'RA',
+      role: 'ADMIN',
+    },
+    {
+      id: 9002,
+      username: 'admin@ordabank.kz',
+      email: 'admin@ordabank.kz',
+      password: 'orda2026',
+      fullName: 'Администратор ORDA',
+      firstName: 'Admin',
+      phone: '+7 7292 55 01 01',
+      initials: 'AD',
+      role: 'ADMIN',
+    },
+  ];
+  builtins.forEach((b) => {
+    const exists = store.registeredUsers.some(
+      (u) =>
+        String(u.username || '').toLowerCase() === b.username.toLowerCase() ||
+        (u.email && String(u.email).toLowerCase() === b.email.toLowerCase())
+    );
+    if (!exists) {
+      store.registeredUsers.push(b);
+    }
+  });
+}
 
+// В режиме REAL демо-суммы мока (вклады, кредиты, бонусы) не должны превращаться в настоящие деньги.
+function resetDemoSeedsForRealMode(store) {
+  if (!REAL || store.realInit) return;
+  store.realInit = true;
+  store.savingsAccounts = [];
+  store.savingsGoals = [];
+  store.activeCredits = [];
+  store.creditSummary = { ...store.creditSummary, hasActiveCredit: false, remainingDebt: '0.00', nextPaymentDate: null };
+  if (store.bonuses) {
+    store.bonuses.balanceBonuses = '0.00';
+    store.bonuses.thisMonthEarned = '0.00';
+  }
+  store.educationContracts = (store.educationContracts || []).map((c) => c);
+}
 
+function loadMockStore() {
+  const defaults = {
+    user: structuredClone(MOCK_USER),
+    accounts: structuredClone(MOCK_ACCOUNTS),
+    categories: structuredClone(MOCK_EXPENSE_CATEGORIES),
+    templates: structuredClone(MOCK_PAYMENT_TEMPLATES),
+    payments: structuredClone(MOCK_RECENT_PAYMENTS),
+    cards: structuredClone(MOCK_CARDS),
+    homeTransactions: structuredClone(MOCK_HOME_TRANSACTIONS),
+    analytics: structuredClone(MOCK_EXPENSE_ANALYTICS),
+    creditSummary: structuredClone(MOCK_CREDIT_SUMMARY),
+    activeCredits: structuredClone(MOCK_ACTIVE_CREDITS),
+    savingsAccounts: structuredClone(MOCK_SAVINGS_ACCOUNTS),
+    savingsGoals: structuredClone(MOCK_SAVINGS_GOALS),
+    allTransactions: structuredClone(MOCK_ALL_TRANSACTIONS),
+    educationContracts: structuredClone(MOCK_EDUCATION_CONTRACTS),
+    bonuses: structuredClone(MOCK_BONUSES),
+    notifications: structuredClone(MOCK_NOTIFICATIONS),
+    invest: structuredClone(MOCK_INVEST_STATE),
+    security: createDefaultSecurity(),
+    tickets: [],
+    registeredUsers: [],
+  };
 
+  ensureDefaultUsers(defaults);
 
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      resetDemoSeedsForRealMode(defaults);
+      ensureCardsForAccounts(defaults);
+      ensureSecurityState(defaults);
+      ensureDefaultUsers(defaults);
+      return defaults;
+    }
+    const merged = { ...defaults, ...JSON.parse(saved) };
+    resetDemoSeedsForRealMode(merged);
+    ensureCardsForAccounts(merged);
+    ensureSecurityState(merged);
+    ensureDefaultUsers(merged);
+    migrateAdminBlockedCards(merged);
+    return merged;
+  } catch {
+    ensureCardsForAccounts(defaults);
+    ensureSecurityState(defaults);
+    ensureDefaultUsers(defaults);
+    return defaults;
+  }
+}
 
+function migrateAdminBlockedCards(store) {
+  if (!Array.isArray(store.cards)) return;
+  const audit = Array.isArray(store.security?.auditLog) ? store.security.auditLog : [];
+  for (const card of store.cards) {
+    if (card.status === 'BLOCKED') {
+      card.frozenBy = 'ADMIN';
+      continue;
+    }
+    if (card.status !== 'FROZEN' || card.frozenBy === 'CLIENT') {
+      continue;
+    }
+    const lastEvent = audit.find((ev) => {
+      if (!ev || !ev.type) return false;
+      const type = String(ev.type);
+      const isCardAdminEvent =
+        type === 'ADMIN_FREEZE_CARD' ||
+        type === 'ADMIN_UNFREEZE_CARD' ||
+        type === 'ADMIN_BLOCK_CARD' ||
+        type === 'ADMIN_UNBLOCK_CARD';
+      if (!isCardAdminEvent) return false;
+      const text = `${ev.title || ''} ${ev.details || ''}`;
+      return (
+        (card.maskedNumber && text.includes(card.maskedNumber)) ||
+        (card.accountNumber && text.includes(card.accountNumber))
+      );
+    });
+    if (lastEvent && (lastEvent.type === 'ADMIN_FREEZE_CARD' || lastEvent.type === 'ADMIN_BLOCK_CARD')) {
+      card.status = 'BLOCKED';
+      card.frozenBy = 'ADMIN';
+    }
+  }
+}
 
+const mockStore = loadMockStore();
 
+function saveMockStore() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(mockStore));
+  } catch {
+    // ignore storage quota
+  }
+}
+
+function pushNotification({
+  type = 'IN',
+  titleKey = '',
+  msgKey = '',
+  amount = null,
+  currency = '₸',
+  account = '',
+  titleText = '',
+  msgText = '',
+  smartCategory = 'tx',
+  actionHref = '',
+  smartKey = '',
+}) {
+  if (!Array.isArray(mockStore.notifications)) mockStore.notifications = [];
+  if (smartKey && mockStore.notifications.some((n) => n.smartKey === smartKey)) {
+    return false;
+  }
+  mockStore.notifications.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    type,
+    smartCategory,
+    actionHref,
+    smartKey,
+    titleKey,
+    msgKey,
+    titleText,
+    msgText,
+    amount: amount !== null && amount !== undefined ? Number(amount).toFixed(2) : null,
+    currency,
+    account,
+    createdAt: new Date().toISOString(),
+    read: false,
+  });
+  if (mockStore.notifications.length > 35) {
+    mockStore.notifications = mockStore.notifications.slice(0, 35);
+  }
+  return true;
+}
+
+export function evaluateSmartNotifications() {
+  if (!USE_MOCK) return;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  let changed = false;
+
+  // 1. Умный контроль лимитов бюджета (>= 75% и >= 100%)
+  for (const cat of mockStore.categories || []) {
+    const limit = Number(cat.monthlyLimit || 0);
+    const spent = Number(cat.spentThisMonth || 0);
+    if (limit <= 0) continue;
+    const pct = Math.round((spent / limit) * 100);
+    if (pct >= 100) {
+      changed =
+        pushNotification({
+          type: 'WARN',
+          smartCategory: 'smart',
+          actionHref: '/limits.html',
+          smartKey: `budget-over-${cat.id}-${dayKey}`,
+          titleKey: 'notif.smartBudgetOverTitle',
+          msgKey: 'notif.smartBudgetOverMsg',
+          amount: pct,
+          currency: '%',
+          account: cat.name,
+        }) || changed;
+    } else if (pct >= 75) {
+      changed =
+        pushNotification({
+          type: 'INFO',
+          smartCategory: 'smart',
+          actionHref: '/limits.html',
+          smartKey: `budget-warn-${cat.id}-${dayKey}`,
+          titleKey: 'notif.smartBudgetWarnTitle',
+          msgKey: 'notif.smartBudgetWarnMsg',
+          amount: pct,
+          currency: '%',
+          account: cat.name,
+        }) || changed;
+    }
+  }
+
+  // 2. Умный совет по выгодному курсу валют (когда USD снизился или заметная волатильность)
+  const usdRate = Number(mockStore.invest?.rates?.USD_KZT || 0);
+  const usdDelta = Number(mockStore.invest?.rates?.USD_DELTA || 0);
+  if (usdRate > 0 && Math.abs(usdDelta) >= 2.0) {
+    changed =
+      pushNotification({
+        type: 'IN',
+        smartCategory: 'smart',
+        actionHref: '/invest.html?tab=exchange',
+        smartKey: `fx-move-${dayKey}`,
+        titleKey: 'notif.smartFxTitle',
+        msgKey: 'notif.smartFxMsg',
+        amount: usdRate,
+        currency: '₸',
+        account: `${usdDelta > 0 ? '+' : ''}${usdDelta.toFixed(2)} ₸`,
+      }) || changed;
+  }
+
+  // 3. Умное напоминание о бонусах ORDA (если накоплено >= 3000 Б к выводу 1:1)
+  const bonusBal = Number(mockStore.bonuses?.balanceBonuses || 0);
+  if (bonusBal >= 3000) {
+    changed =
+      pushNotification({
+        type: 'IN',
+        smartCategory: 'smart',
+        actionHref: '/bonuses.html',
+        smartKey: `bonus-ready-${dayKey}`,
+        titleKey: 'notif.smartBonusTitle',
+        msgKey: 'notif.smartBonusMsg',
+        amount: bonusBal,
+        currency: '₸',
+        account: 'ORDA Bonus',
+      }) || changed;
+  }
+
+  if (changed) saveMockStore();
+}
+
+// Часть сообщений сервера написана по-английски: показываем их клиенту на языке приложения.
+const SERVER_MESSAGES = {
+  'Invalid email or password': { ru: 'Неверный email или пароль', kk: 'Email немесе құпиясөз қате' },
+  'This email is already registered': { ru: 'Этот email уже зарегистрирован', kk: 'Бұл email тіркелген' },
+  'User account is blocked': { ru: 'Учётная запись заблокирована', kk: 'Есептік жазба бұғатталған' },
+  'User not found': { ru: 'Пользователь не найден', kk: 'Пайдаланушы табылмады' },
+  'Account is blocked': { ru: 'Счёт заблокирован', kk: 'Шот бұғатталған' },
+  'Account not found': { ru: 'Счёт не найден', kk: 'Шот табылмады' },
+  'Recipient account not found': { ru: 'Счёт получателя не найден', kk: 'Алушының шоты табылмады' },
+  'This account does not belong to you': { ru: 'Этот счёт вам не принадлежит', kk: 'Бұл шот сізге тиесілі емес' },
+  'Accounts must have the same currency': { ru: 'Счета должны быть в одной валюте', kk: 'Шоттар бір валютада болуы керек' },
+  'Cannot transfer to the same account': { ru: 'Нельзя перевести на тот же счёт', kk: 'Сол шотқа аударуға болмайды' },
+  'Category not found': { ru: 'Категория не найдена', kk: 'Санат табылмады' },
+  'Category is used by transactions': { ru: 'Категория уже используется в операциях', kk: 'Санат операцияларда қолданылады' },
+  'Budget limits are only allowed for expense categories': { ru: 'Лимит можно задать только для категории расходов', kk: 'Лимитті тек шығыс санатына қоюға болады' },
+  'Invalid statement period': { ru: 'Неверный период выписки', kk: 'Үзінді кезеңі қате' },
+  'Unsupported language': { ru: 'Язык не поддерживается', kk: 'Тіл қолдау көрсетілмейді' },
+};
+
+function localizeServerMessage(msg) {
+  const lang = getLang();
+  const entry = SERVER_MESSAGES[String(msg || '').trim()];
+  return (entry && entry[lang]) || msg;
+}
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -63,7 +473,7 @@ async function request(path, options = {}) {
 
   if (res.status === 401 && !options.noAuthRedirect) {
     window.location.href = '/login.html';
-    throw new Error(translateError('Требуется авторизация'));
+    throw new Error('Требуется авторизация');
   }
 
   let body = null;
@@ -85,7 +495,7 @@ async function request(path, options = {}) {
         : res.status === 409
         ? 'Конфликт операции: проверьте баланс или лимит.'
         : 'Ошибка при обращении к серверу.');
-    const err = new Error(translateError(serverMsg));
+    const err = new Error(localizeServerMessage(serverMsg));
     err.status = res.status;
     throw err;
   }
@@ -102,7 +512,7 @@ function mapBackendAccount(a, ownerName) {
   return {
     id: a.id,
     accountNumber: a.number,
-    ownerLabel: a.kind === 'SAVINGS' ? 'ORDA Накопительный' : ownerName || a.name,
+    ownerLabel: a.kind === 'SAVINGS' ? 'ORDA Накопительный' : a.name || ownerName,
     title: a.name,
     name: a.name,
     currency: a.currency,
@@ -215,11 +625,10 @@ async function realAllTransactions() {
 
 function relativeDateLabel(iso) {
   const d = new Date(iso);
-  const locale = getLangSafe() === 'kk' ? 'kk-KZ' : getLangSafe() === 'en' ? 'en-GB' : 'ru-RU';
-  const hhmm = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const hhmm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return `${tr('ui.today')}, ${hhmm}`;
-  return `${d.toLocaleDateString(locale)}, ${hhmm}`;
+  if (d.toDateString() === today.toDateString()) return `Сегодня, ${hhmm}`;
+  return `${d.toLocaleDateString('ru-RU')}, ${hhmm}`;
 }
 
 // ---- Категории, бюджет, аналитика, платежи (настоящий бэкенд) ----
@@ -278,8 +687,7 @@ async function saveBudgetLimits(items) {
   });
 }
 
-// цвета графиков текущей темы из CSS-переменных --chart-1…6 (без импорта модуля тем, чтобы страница входа его не загружала)
-const analyticsColors = () => [1, 2, 3, 4, 5, 6].map((i) => getComputedStyle(document.documentElement).getPropertyValue('--chart-' + i).trim());
+const ANALYTICS_COLORS = ['#2347D6', '#E8B04A', '#16A34A', '#7C3AED', '#E5484D', '#0EA5E9'];
 
 async function monthExpenses(accounts, month) {
   const reports = await Promise.all(accounts.map((a) => request(`/reports/monthly?accountId=${a.id}&month=${month}`)));
@@ -316,7 +724,7 @@ async function realExpenseAnalytics(period) {
       name,
       amount: fromCents(c),
       percent: total > 0 ? Number(((c / total) * 100).toFixed(1)) : 0,
-      color: analyticsColors()[i % 6],
+      color: ANALYTICS_COLORS[i % ANALYTICS_COLORS.length],
     })),
   };
 }
@@ -347,131 +755,607 @@ async function realRecentPayments() {
 
 // Разделы без собственных бэкенд-контроллеров (кредиты, вклады-продукты, обучение, бонусы) ведут
 // учёт в локальном хранилище, а ДЕНЬГИ двигают через настоящие операции бэкенда (deposit/withdraw, BigDecimal).
+let realWrapDepth = 0;
 
+async function withRealBalances(label, fn) {
+  const real = await realAccounts();
+  const saved = mockStore.accounts;
+  mockStore.accounts = structuredClone(real);
+  const before = new Map(real.map((a) => [a.id, toCents(a.balance)]));
+  let result;
+  realWrapDepth += 1;
+  try {
+    result = await fn();
+  } catch (err) {
+    mockStore.accounts = saved;
+    throw err;
+  } finally {
+    realWrapDepth -= 1;
+  }
+  const after = mockStore.accounts;
+  mockStore.accounts = saved;
+  for (const acc of after) {
+    const delta = toCents(acc.balance) - (before.get(acc.id) ?? 0);
+    if (delta > 0) {
+      await request('/transactions/deposit', {
+        method: 'POST',
+        body: JSON.stringify({ accountId: acc.id, amount: fromCents(delta), description: label }),
+      });
+    } else if (delta < 0) {
+      await request('/transactions/withdraw', {
+        method: 'POST',
+        body: JSON.stringify({ accountId: acc.id, amount: fromCents(-delta), description: label }),
+      });
+    }
+  }
+  return result;
+}
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
+function nowTxCode(prefix = 'TX') {
+  const d = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  return `${prefix}-${d}-${Math.floor(1000 + Math.random() * 9000)}`;
+}
 
 // ============================================================================
 // Авторизация и профиль
 // ============================================================================
 export async function getCurrentUser() {
-  return mapBackendUser(await request('/auth/me'));
+  if (REAL) return mapBackendUser(await request('/auth/me'));
+  if (USE_MOCK) return structuredClone(mockStore.user);
+  return request('/auth/me');
 }
 
+const LOGIN_GUARD_KEY = 'orda_login_guard_v1';
 
+function getLoginGuardState() {
+  try {
+    return JSON.parse(localStorage.getItem(LOGIN_GUARD_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
+function saveLoginGuardState(data) {
+  try {
+    localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota
+  }
+}
 
+function recordAuditEvent(type, title, details, level = 'INFO') {
+  ensureSecurityState(mockStore);
+  mockStore.security.auditLog.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    createdAt: new Date().toISOString(),
+    type,
+    title,
+    details,
+    level,
+  });
+  if (mockStore.security.auditLog.length > 40) {
+    mockStore.security.auditLog = mockStore.security.auditLog.slice(0, 40);
+  }
+}
 
 export async function loginSession({ username, password }) {
+  if (REAL) {
     const email = String(username || '').trim();
-  if (!email || !password) throw new Error(translateError('Введите email и пароль.'));
-  const u = await request('/auth/login', {
+    if (!email || !password) throw new Error('Введите email и пароль.');
+    const u = await request('/auth/login', {
+      method: 'POST',
+      noAuthRedirect: true,
+      body: JSON.stringify({ email, password }),
+    });
+    sessionStorage.removeItem('orda_screen_locked');
+    // Локальные (мок) данные не должны переходить от одного пользователя к другому в этом браузере.
+    localStorage.removeItem(STORAGE_KEY);
+    return mapBackendUser(u);
+  }
+  if (USE_MOCK) {
+    await sleep(240);
+    const guard = getLoginGuardState();
+    const now = Date.now();
+    if (guard.lockedUntil && now < guard.lockedUntil) {
+      const secLeft = Math.ceil((guard.lockedUntil - now) / 1000);
+      throw new Error(`Слишком много неверных попыток входа. Повторите через ${secLeft} сек.`);
+    }
+
+    const cleanUser = String(username || '').trim();
+    if (!cleanUser || !password || password.length < 4) {
+      throw new Error('Введите логин и пароль (минимум 4 символа).');
+    }
+    const users = Array.isArray(mockStore.registeredUsers) ? mockStore.registeredUsers : [];
+    const matched = users.find(
+      (u) =>
+        String(u.username || '').toLowerCase() === cleanUser.toLowerCase() ||
+        (u.email && String(u.email).toLowerCase() === cleanUser.toLowerCase())
+    );
+    if (matched) {
+      if (matched.password !== password) {
+        const nextFails = Number(guard.fails || 0) + 1;
+        if (nextFails >= 5) {
+          saveLoginGuardState({ fails: 0, lockedUntil: now + 30_000 });
+          recordAuditEvent('LOGIN_LOCKOUT', 'Блокировка подбора пароля (30 сек)', `Логин: ${cleanUser}`, 'WARN');
+          pushNotification({
+            type: 'WARN',
+            smartCategory: 'security',
+            actionHref: '/admin.html#shield',
+            titleKey: 'notif.secLockoutTitle',
+            msgKey: 'notif.secLockoutMsg',
+            account: cleanUser,
+          });
+          saveMockStore();
+          throw new Error('Защита ORDA Shield: 5 неверных попыток. Вход временно заблокирован на 30 сек.');
+        }
+        saveLoginGuardState({ fails: nextFails, lockedUntil: 0 });
+        recordAuditEvent('LOGIN_FAIL', 'Неудачная попытка входа', `Логин: ${cleanUser} (попытка ${nextFails}/5)`, 'WARN');
+        pushNotification({
+          type: 'WARN',
+          smartCategory: 'security',
+          actionHref: '/admin.html#shield',
+          titleKey: 'notif.secFailTitle',
+          msgKey: 'notif.secFailMsg',
+          account: `${cleanUser} (${nextFails}/5)`,
+        });
+        saveMockStore();
+        throw new Error(`Неверный логин или пароль. Осталось попыток: ${5 - nextFails}.`);
+      }
+      saveLoginGuardState({ fails: 0, lockedUntil: 0 });
+      const resolvedRole = matched.role === 'ADMIN' ? 'ADMIN' : 'CLIENT';
+      mockStore.user = {
+        ...mockStore.user,
+        id: matched.id || 1,
+        username: matched.username,
+        email: matched.email || matched.username,
+        fullName: matched.fullName,
+        firstName: matched.firstName,
+        initials: matched.initials,
+        role: resolvedRole,
+        phone: matched.phone || '',
+      };
+      recordAuditEvent(
+        resolvedRole === 'ADMIN' ? 'ADMIN_LOGIN' : 'LOGIN_SUCCESS',
+        resolvedRole === 'ADMIN' ? 'Вход в панель администратора' : 'Успешная авторизация',
+        `Пользователь: ${matched.fullName} (${matched.username})`,
+        'OK'
+      );
+      saveMockStore();
+    } else {
+      saveLoginGuardState({ fails: 0, lockedUntil: 0 });
+      mockStore.user = {
+        ...mockStore.user,
+        username: cleanUser,
+        role: 'CLIENT',
+      };
+      recordAuditEvent('LOGIN_SUCCESS', 'Вход в клиентский кабинет', `Логин: ${cleanUser}`, 'OK');
+      saveMockStore();
+    }
+    sessionStorage.removeItem('orda_screen_locked');
+    evaluateSmartNotifications();
+    return structuredClone(mockStore.user);
+  }
+  return request('/auth/login', {
     method: 'POST',
-    noAuthRedirect: true,
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ username, password }),
   });
-  sessionStorage.removeItem('orda_screen_locked');
-  return mapBackendUser(u);
 }
 
-export async function registerSession({ fullName, email, password, confirmPassword }) {
-  const cleanEmail = String(email || '').trim();
-  if (String(fullName || '').trim().length < 2) throw new Error(translateError('Укажите имя и фамилию (минимум 2 символа).'));
-  if (!cleanEmail.includes('@')) throw new Error(translateError('Укажите корректный email.'));
-  if (!password || password.length < 8) throw new Error(translateError('Пароль должен содержать минимум 8 символов.'));
-  if (password !== confirmPassword) throw new Error(translateError('Пароли не совпадают'));
-  await request('/auth/register', {
+export async function registerSession({ fullName, email, password }) {
+  if (REAL) {
+    const cleanEmail = String(email || '').trim();
+    if (String(fullName || '').trim().length < 2) throw new Error('Укажите имя и фамилию (минимум 2 символа).');
+    if (!cleanEmail.includes('@')) throw new Error('Укажите корректный email.');
+    if (!password || password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
+    await request('/auth/register', {
+      method: 'POST',
+      noAuthRedirect: true,
+      body: JSON.stringify({ email: cleanEmail, password, fullName: fullName.trim(), language: getLangSafe() }),
+    });
+    const user = await loginSession({ username: cleanEmail, password });
+    return user;
+  }
+  if (USE_MOCK) {
+    const username = email;
+    const phone = '';
+    await sleep(340);
+    const cleanName = String(fullName || '').trim();
+    const cleanPhone = String(phone || '').trim();
+    const cleanUser = String(username || '').trim();
+    if (cleanName.length < 2) {
+      throw new Error('Укажите имя и фамилию (минимум 2 символа).');
+    }
+    if (cleanPhone.length < 7) {
+      throw new Error('Укажите корректный номер телефона.');
+    }
+    if (cleanUser.length < 3) {
+      throw new Error('Логин должен содержать минимум 3 символа.');
+    }
+    if (!password || password.length < 4) {
+      throw new Error('Пароль должен содержать минимум 4 символа.');
+    }
+    if (!Array.isArray(mockStore.registeredUsers)) {
+      mockStore.registeredUsers = [];
+    }
+    const exists = mockStore.registeredUsers.some(
+      (u) => u.username.toLowerCase() === cleanUser.toLowerCase()
+    );
+    if (exists) {
+      throw new Error('Пользователь с таким логином уже зарегистрирован.');
+    }
+    const firstName = cleanName.split(/\s+/)[0];
+    const initials = firstName[0].toUpperCase();
+    const newProfile = {
+      id: Date.now(),
+      username: cleanUser,
+      password,
+      fullName: cleanName,
+      firstName,
+      phone: cleanPhone,
+      initials,
+      role: 'CLIENT',
+    };
+    mockStore.registeredUsers.push(newProfile);
+    mockStore.user = {
+      id: newProfile.id,
+      fullName: newProfile.fullName,
+      firstName: newProfile.firstName,
+      initials: newProfile.initials,
+      role: 'CLIENT',
+      phone: newProfile.phone,
+    };
+    if (Array.isArray(mockStore.accounts) && mockStore.accounts[0]) {
+      mockStore.accounts[0].ownerLabel = firstName;
+    }
+    if (Array.isArray(mockStore.cards)) {
+      mockStore.cards.forEach((c) => {
+        c.holderName = cleanName.toUpperCase();
+      });
+    }
+    pushNotification({
+      type: 'INFO',
+      titleKey: 'notif.supportTitle',
+      titleText: 'ORDA Digital',
+      msgText: `Добро пожаловать, ${firstName}! Ваш кабинет и карта ORDA VISA активированы.`,
+    });
+    saveMockStore();
+    return structuredClone(mockStore.user);
+  }
+  return request('/auth/register', {
     method: 'POST',
-    noAuthRedirect: true,
-    body: JSON.stringify({ email: cleanEmail, password, confirmPassword, fullName: fullName.trim(), language: getLangSafe() }),
+    body: JSON.stringify({ fullName, phone, username, password }),
   });
-  const user = await loginSession({ username: cleanEmail, password });
-  return user;
 }
 
 export async function logoutSession() {
-  return request('/auth/logout', { method: 'POST' }).catch(() => ({ ok: true }));
+  if (REAL) {
+    localStorage.removeItem(STORAGE_KEY);
+    return request('/auth/logout', { method: 'POST' }).catch(() => ({ ok: true }));
+  }
+  if (USE_MOCK) return { ok: true };
+  return request('/auth/logout', { method: 'POST' });
 }
 
 export async function updateUserProfile({ fullName }) {
-  return mapBackendUser(await request('/auth/profile', { method: 'PUT', body: JSON.stringify({ fullName }) }));
+  if (USE_MOCK) {
+    await sleep(240);
+    if (!fullName || fullName.trim().length < 2) {
+      throw new Error('Укажите корректное имя.');
+    }
+    mockStore.user.fullName = fullName.trim();
+    mockStore.user.firstName = fullName.trim().split(' ')[0];
+    mockStore.user.initials = fullName.trim()[0].toUpperCase();
+    saveMockStore();
+    return structuredClone(mockStore.user);
+  }
+  return request('/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ fullName }),
+  });
 }
 
 // ============================================================================
 // Счета и карты
 // ============================================================================
-/** Общий баланс в тенге считает сервер по живым курсам (или справочным, если источник недоступен). */
-export async function getAccountSummary() {
-  const s = await request('/accounts/summary');
-  return { totalKzt: moneyStr(s.totalKzt), usdKzt: Number(s.usdKzt), eurKzt: Number(s.eurKzt), ratesLive: s.ratesLive, ratesSource: s.ratesSource };
-}
-
 export async function getAccounts() {
-  return realAccounts();
+  if (REAL) return realAccounts();
+  if (USE_MOCK) {
+    await sleep(110);
+    return structuredClone(mockStore.accounts);
+  }
+  return request('/accounts');
 }
 
 export async function openNewAccount({ title, currency = 'KZT', initialDeposit = 0 }) {
+  if (REAL) {
     const deposit = initialDeposit === '' || initialDeposit == null ? '0' : String(initialDeposit);
-  if (!(Number(deposit) >= 0)) throw new Error(translateError('Первоначальный взнос должен быть 0 или больше.'));
-  const created = await request('/accounts', {
+    if (!(Number(deposit) >= 0)) throw new Error('Первоначальный взнос должен быть 0 или больше.');
+    const created = await request('/accounts', {
+      method: 'POST',
+      body: JSON.stringify({ name: (title || '').trim() || `Новый счёт ${currency}`, currency, initialDeposit: deposit }),
+    });
+    return mapBackendAccount(created);
+  }
+  if (USE_MOCK) {
+    await sleep(280);
+    const cur = ['KZT', 'USD', 'EUR'].includes(currency) ? currency : 'KZT';
+    const deposit = Number(initialDeposit === '' || initialDeposit === null || initialDeposit === undefined ? 0 : initialDeposit);
+    if (!Number.isFinite(deposit) || deposit < 0) {
+      throw new Error('Первоначальный взнос должен быть 0 или больше.');
+    }
+
+    const usedLast4 = new Set(mockStore.cards.map((c) => String(c.maskedNumber || '').slice(-4)));
+    let accDigits = '';
+    do {
+      accDigits = String(Math.floor(10000000 + Math.random() * 89999999));
+    } while (usedLast4.has(accDigits.slice(-4)));
+
+    const num = `ACC${accDigits}`;
+    const cleanTitle = (title || '').trim() || `Новый счёт ${cur}`;
+    const acc = {
+      id: Date.now(),
+      accountNumber: num,
+      ownerLabel: cleanTitle,
+      title: `${cleanTitle} · ${cur}`,
+      currency: cur,
+      balance: deposit.toFixed(2),
+      status: 'ACTIVE',
+    };
+    mockStore.accounts.push(acc);
+
+    const card = buildCardForAccount(acc, mockStore.cards, mockStore.cards.length);
+    card.holderName = (mockStore.user?.fullName || 'РУСТЕМ А.').toUpperCase();
+    mockStore.cards.push(card);
+
+    if (deposit > 0) {
+      const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₸';
+      const tx = {
+        id: Date.now() + 2,
+        txCode: nowTxCode('OPN'),
+        createdAt: new Date().toISOString(),
+        type: 'DEPOSIT',
+        title: `Открытие счёта «${cleanTitle}»`,
+        counterparty: 'Первоначальный взнос',
+        accountNumber: acc.accountNumber,
+        categoryName: 'Пополнение',
+        direction: 'IN',
+        amount: deposit.toFixed(2),
+        fee: '0.00',
+        status: 'COMPLETED',
+      };
+      mockStore.allTransactions.unshift(tx);
+      mockStore.homeTransactions.unshift({
+        id: tx.id,
+        title: tx.title,
+        subtitle: `Счёт ${acc.accountNumber}`,
+        dateLabel: 'Только что',
+        direction: 'IN',
+        amount: deposit.toFixed(2),
+        status: 'COMPLETED',
+      });
+      pushNotification({
+        type: 'IN',
+        titleKey: 'notif.topupTitle',
+        msgKey: 'notif.topupDynamic',
+        amount: deposit,
+        currency: sym,
+        account: acc.accountNumber,
+      });
+    }
+
+    saveMockStore();
+    return { ...structuredClone(acc), card: structuredClone(card) };
+  }
+  return request('/accounts', {
     method: 'POST',
-    body: JSON.stringify({ name: (title || '').trim() || `Новый счёт ${currency}`, currency, initialDeposit: deposit }),
+    body: JSON.stringify({ title, currency, initialDeposit }),
   });
-  return mapBackendAccount(created);
 }
 
 export async function topUpAccount({ accountId, amount }) {
+  if (REAL) {
     return request('/transactions/deposit', {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(accountId), amount: String(amount), description: 'Пополнение счёта' }),
+    });
+  }
+  if (USE_MOCK) {
+    await sleep(320);
+    const acc = mockStore.accounts.find((a) => a.id === Number(accountId));
+    const val = Number(amount);
+    if (!acc) throw new Error('Счёт не найден.');
+    if (!Number.isFinite(val) || val <= 0) throw new Error('Сумма должна быть больше нуля.');
+
+    acc.balance = (Number(acc.balance) + val).toFixed(2);
+    const tx = {
+      id: Date.now(),
+      txCode: nowTxCode('DEP'),
+      createdAt: new Date().toISOString(),
+      type: 'DEPOSIT',
+      title: 'Пополнение счёта',
+      counterparty: 'Внешняя карта / Касса',
+      accountNumber: acc.accountNumber,
+      categoryName: 'Пополнение',
+      direction: 'IN',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    };
+    mockStore.allTransactions.unshift(tx);
+    mockStore.homeTransactions.unshift({
+      id: tx.id,
+      title: tx.title,
+      subtitle: `Счёт ${acc.accountNumber}`,
+      dateLabel: 'Только что',
+      direction: 'IN',
+      amount: val.toFixed(2),
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'IN',
+      titleKey: 'notif.topupTitle',
+      msgKey: 'notif.topupDynamic',
+      amount: val,
+      currency: '₸',
+      account: acc.accountNumber,
+    });
+    saveMockStore();
+    return { account: structuredClone(acc), transaction: tx };
+  }
+  return request(`/accounts/${accountId}/deposit`, {
     method: 'POST',
-    body: JSON.stringify({ accountId: Number(accountId), amount: String(amount), description: 'Пополнение счёта' }),
+    body: JSON.stringify({ amount }),
   });
 }
 
 export async function withdrawCash({ accountId, amount }) {
+  if (REAL) {
     return request('/transactions/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(accountId), amount: String(amount), description: 'Снятие наличных' }),
+    });
+  }
+  if (USE_MOCK) {
+    await sleep(320);
+    const acc = mockStore.accounts.find((a) => a.id === Number(accountId));
+    const val = Number(amount);
+    if (!acc) throw new Error('Счёт не найден.');
+    if (!Number.isFinite(val) || val <= 0) throw new Error('Сумма должна быть больше нуля.');
+    if (val > Number(acc.balance)) throw new Error('Недостаточно средств для снятия.');
+
+    acc.balance = (Number(acc.balance) - val).toFixed(2);
+    const tx = {
+      id: Date.now(),
+      txCode: nowTxCode('WDR'),
+      createdAt: new Date().toISOString(),
+      type: 'WITHDRAWAL',
+      title: 'Снятие наличных в банкомате',
+      counterparty: 'Банкомат ORDA Актау',
+      accountNumber: acc.accountNumber,
+      categoryName: 'Наличные',
+      direction: 'OUT',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    };
+    mockStore.allTransactions.unshift(tx);
+    mockStore.homeTransactions.unshift({
+      id: tx.id,
+      title: tx.title,
+      subtitle: `Счёт ${acc.accountNumber}`,
+      dateLabel: 'Только что',
+      direction: 'OUT',
+      amount: val.toFixed(2),
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'OUT',
+      titleKey: 'notif.withdrawTitle',
+      msgKey: 'notif.withdrawDynamic',
+      amount: val,
+      currency: '₸',
+      account: acc.accountNumber,
+    });
+    saveMockStore();
+    return { account: structuredClone(acc), transaction: tx };
+  }
+  return request(`/accounts/${accountId}/withdraw`, {
     method: 'POST',
-    body: JSON.stringify({ accountId: Number(accountId), amount: String(amount), description: 'Снятие наличных' }),
+    body: JSON.stringify({ amount }),
   });
 }
 
 export async function getCards() {
+  if (REAL) {
     const [accounts, cards, me] = await Promise.all([realAccounts(), request('/cards'), request('/auth/me').catch(() => null)]);
-  const byId = new Map(accounts.map((a) => [a.id, a]));
-  return cards.map((c, i) => mapBackendCard(c, byId.get(c.accountId), me?.fullName, i));
-}
-
-// Полный номер карты запрашивается только в момент показа (владелец, ответ не кэшируется)
-export async function getCardFullNumber(cardId) {
-  return request(`/cards/${Number(cardId)}/number`, { cache: 'no-store' });
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+    return cards.map((c, i) => mapBackendCard(c, byId.get(c.accountId), me?.fullName, i));
+  }
+  if (USE_MOCK) {
+    await sleep(100);
+    return structuredClone(mockStore.cards);
+  }
+  return request('/cards');
 }
 
 export async function toggleCardFreeze(cardId, nextStatus) {
+  if (REAL) {
     const card = (await getCards()).find((c) => c.id === Number(cardId));
-  if (!card) throw new Error(translateError('Карта не найдена.'));
-  if (card.status === 'BLOCKED') throw new Error(translateError('Карта заблокирована банком. Обратитесь в поддержку.'));
-  await request(`/cards/${cardId}/status`, {
+    if (!card) throw new Error('Карта не найдена.');
+    if (card.status === 'BLOCKED') throw new Error('Карта заблокирована банком. Обратитесь в поддержку.');
+    await request(`/cards/${cardId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN' }),
+    });
+    return (await getCards()).find((c) => c.id === card.id);
+  }
+  if (USE_MOCK) {
+    await sleep(240);
+    const card = mockStore.cards.find((c) => c.id === Number(cardId));
+    if (!card) throw new Error('Карта не найдена.');
+    if (card.status === 'BLOCKED' || card.frozenBy === 'ADMIN') {
+      throw new Error('Карта заблокирована администратором банка. Самостоятельная разморозка недоступна — обратитесь в поддержку.');
+    }
+    const target = nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN';
+    card.status = target;
+    card.frozenBy = target === 'FROZEN' ? 'CLIENT' : null;
+    recordAuditEvent(
+      target === 'FROZEN' ? 'CLIENT_FREEZE_CARD' : 'CLIENT_UNFREEZE_CARD',
+      target === 'FROZEN'
+        ? `Клиент заморозил карту ${card.maskedNumber}`
+        : `Клиент разморозил карту ${card.maskedNumber}`,
+      `Счёт ${card.accountNumber}`,
+      'INFO'
+    );
+    saveMockStore();
+    return structuredClone(card);
+  }
+  return request(`/cards/${cardId}/status`, {
     method: 'PUT',
-    body: JSON.stringify({ status: nextStatus === 'ACTIVE' ? 'ACTIVE' : 'FROZEN' }),
+    body: JSON.stringify({ status: nextStatus }),
   });
-  return (await getCards()).find((c) => c.id === card.id);
 }
 
 export async function updateCardLimit(cardId, dailyLimit) {
+  if (REAL) {
     const num = Number(dailyLimit);
-  if (!Number.isFinite(num) || num < 1000) throw new Error(translateError('Минимальный дневной лимит — 1 000,00 ₸.'));
-  await request(`/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
-  return (await getCards()).find((c) => c.id === Number(cardId));
+    if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000,00 ₸.');
+    await request(`/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
+    return (await getCards()).find((c) => c.id === Number(cardId));
+  }
+  if (USE_MOCK) {
+    await sleep(240);
+    const num = Number(dailyLimit);
+    if (!Number.isFinite(num) || num < 1000) {
+      throw new Error('Минимальный дневной лимит — 1 000,00 ₸.');
+    }
+    const card = mockStore.cards.find((c) => c.id === Number(cardId));
+    if (!card) throw new Error('Карта не найдена.');
+    card.dailyLimit = num.toFixed(2);
+    saveMockStore();
+    return structuredClone(card);
+  }
+  return request(`/cards/${cardId}/limit`, {
+    method: 'PUT',
+    body: JSON.stringify({ dailyLimit }),
+  });
 }
 
 // ============================================================================
 // Переводы (@Transactional)
 // ============================================================================
 export async function getTransferTariffs() {
+  if (!REAL) return null;
   const list = await request('/transfers/tariffs');
   return Object.fromEntries(list.map((x) => [x.method, { percent: Number(x.percent), minimum: Number(x.minimum), label: x.label }]));
 }
 
 export async function getInternationalCountries() {
+  if (!REAL) return [];
   return request('/transfers/international/countries');
 }
 
@@ -527,7 +1411,7 @@ async function realInternationalTransfer(payload, from) {
 async function realTransfer(payload) {
   const accounts = await realAccounts();
   const from = accounts.find((a) => a.id === Number(payload.fromAccountId));
-  if (!from) throw new Error(translateError('Счёт списания не найден.'));
+  if (!from) throw new Error('Счёт списания не найден.');
   if (payload.method === 'international') return realInternationalTransfer(payload, from);
   // Заморозку карты и дневной лимит проверяет сервер (CardService), сообщение придёт в ошибке запроса.
   let method;
@@ -535,9 +1419,9 @@ async function realTransfer(payload) {
   else if (payload.method === 'client') method = payload.channel === 'card' ? 'CARD' : 'PHONE';
   else if (payload.method === 'iban') method = 'ACCOUNT';
   else if (payload.method === 'other-bank') {
-    if (payload.channel === 'phone') throw new Error(translateError('Перевод в другой банк возможен только по номеру карты.'));
+    if (payload.channel === 'phone') throw new Error('Перевод в другой банк возможен только по номеру карты.');
     method = 'EXTERNAL';
-  } else throw new Error(translateError('Этот способ перевода пока недоступен.'));
+  } else throw new Error('Этот способ перевода пока недоступен.');
 
   const body = {
     method,
@@ -571,209 +1455,546 @@ async function realTransfer(payload) {
 }
 
 export async function executeTransfer(payload) {
-  return realTransfer(payload);
+  if (REAL) return realTransfer(payload);
+  if (USE_MOCK) {
+    await sleep(340);
+    ensureSecurityState(mockStore);
+    if (payload.method === 'international' && mockStore.security.blockInternational) {
+      recordAuditEvent('BLOCKED_INTL', 'Заблокирована попытка SWIFT-перевода', 'Ограничение включено в Центре безопасности', 'WARN');
+      saveMockStore();
+      throw new Error('Международные переводы заблокированы настройками ORDA Shield. Разрешите их в разделе «Защита».');
+    }
+
+    const fromAcc = mockStore.accounts.find((a) => a.id === Number(payload.fromAccountId));
+    if (!fromAcc) throw new Error('Счёт списания не найден.');
+
+    const linkedCard = (mockStore.cards || []).find(
+      (c) => Number(c.accountId) === Number(fromAcc.id) || c.accountNumber === fromAcc.accountNumber
+    );
+    if (linkedCard?.status === 'BLOCKED') {
+      throw new Error('Операция отклонена: карта счёта заблокирована администратором банка.');
+    }
+    if (linkedCard?.status === 'FROZEN') {
+      throw new Error('Операция отклонена: карта счёта заморожена. Разморозьте её для перевода.');
+    }
+
+    const amount = Number(payload.amount);
+    const fee = Number(payload.previewFee || 0);
+    const total = amount + fee;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Сумма перевода должна быть больше нуля.');
+    }
+    if (total > Number(fromAcc.balance)) {
+      throw new Error(`Недостаточно средств на счёте ${fromAcc.accountNumber}.`);
+    }
+
+    let recipientLabel = payload.recipient || '';
+    if (payload.method === 'own') {
+      const toAcc = mockStore.accounts.find((a) => a.id === Number(payload.toAccountId));
+      if (!toAcc) throw new Error('Счёт зачисления не найден.');
+      if (toAcc.id === fromAcc.id) throw new Error('Выберите другой счёт зачисления.');
+      toAcc.balance = (Number(toAcc.balance) + amount).toFixed(2);
+      recipientLabel = `${toAcc.ownerLabel} (${toAcc.accountNumber})`;
+    }
+
+    fromAcc.balance = (Number(fromAcc.balance) - total).toFixed(2);
+
+    const txPrefix = payload.method === 'international' ? 'SWF' : 'TRN';
+    const tx = {
+      id: Date.now(),
+      txCode: nowTxCode(txPrefix),
+      createdAt: new Date().toISOString(),
+      type: 'TRANSFER',
+      title: payload.methodTitle || 'Перевод средств',
+      counterparty: recipientLabel,
+      accountNumber: fromAcc.accountNumber,
+      categoryName: payload.method === 'international' ? 'Международные переводы' : 'Переводы',
+      direction: 'OUT',
+      amount: amount.toFixed(2),
+      fee: fee.toFixed(2),
+      status: 'COMPLETED',
+      comment: payload.comment || '',
+      newBalance: fromAcc.balance,
+      intlDetails: payload.intlDetails || null,
+    };
+
+    mockStore.allTransactions.unshift(tx);
+    mockStore.homeTransactions.unshift({
+      id: tx.id,
+      title: `${tx.title} → ${recipientLabel}`,
+      subtitle: `Счёт ${fromAcc.accountNumber}`,
+      dateLabel: 'Только что',
+      direction: 'OUT',
+      amount: amount.toFixed(2),
+      status: 'COMPLETED',
+    });
+    if (payload.method === 'own') {
+      const toAcc = mockStore.accounts.find((a) => a.id === Number(payload.toAccountId));
+      pushNotification({
+        type: 'IN',
+        titleKey: 'notif.incomingTransferTitle',
+        msgKey: 'notif.incomingTransferDynamic',
+        amount,
+        currency: '₸',
+        account: toAcc?.accountNumber || recipientLabel,
+      });
+    } else {
+      pushNotification({
+        type: 'OUT',
+        titleKey: 'notif.outgoingTransferTitle',
+        msgKey: 'notif.outgoingTransferDynamic',
+        amount,
+        currency: '₸',
+        account: recipientLabel,
+      });
+    }
+    if (payload.method === 'international' || total >= Number(mockStore.security.twoFactorThreshold || 20000)) {
+      recordAuditEvent(
+        payload.method === 'international' ? 'TRANSFER_SWIFT' : 'TRANSFER_VERIFIED',
+        payload.method === 'international' ? 'Подтверждён международный перевод' : 'Подтверждён крупный перевод (2FA)',
+        `${recipientLabel} · ${amount.toFixed(2)} ₸ (комиссия ${fee.toFixed(2)} ₸)`,
+        'OK'
+      );
+    }
+    saveMockStore();
+    return tx;
+  }
+
+  return request('/transfers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 // ============================================================================
 // Транзакции, аналитика и бюджеты
 // ============================================================================
 export async function getHomeTransactions(limit = 5) {
+  if (REAL) {
     return (await realAllTransactions()).slice(0, limit).map((t) => ({
-    id: t.id,
-    title: t.title,
-    subtitle: `Счёт ${t.accountNumber}`,
-    dateLabel: relativeDateLabel(t.createdAt),
-    direction: t.direction,
-    amount: t.amount,
-    status: t.status,
-  }));
+      id: t.id,
+      title: t.title,
+      subtitle: `Счёт ${t.accountNumber}`,
+      dateLabel: relativeDateLabel(t.createdAt),
+      direction: t.direction,
+      amount: t.amount,
+      status: t.status,
+    }));
+  }
+  if (USE_MOCK) {
+    await sleep(110);
+    return structuredClone(mockStore.homeTransactions.slice(0, limit));
+  }
+  return request(`/transactions?limit=${limit}`);
 }
 
 export async function getAllTransactions() {
-  return realAllTransactions();
+  if (REAL) return realAllTransactions();
+  if (USE_MOCK) {
+    await sleep(140);
+    return structuredClone(mockStore.allTransactions);
+  }
+  return request('/transactions');
 }
 
 export async function getExpenseAnalytics(period = 'THIS_MONTH') {
-  return realExpenseAnalytics(period);
+  if (REAL) return realExpenseAnalytics(period);
+  if (USE_MOCK) {
+    await sleep(110);
+    return structuredClone(mockStore.analytics[period] || mockStore.analytics.THIS_MONTH);
+  }
+  return request(`/analytics/expenses?period=${encodeURIComponent(period)}`);
 }
 
 export async function getExpenseCategories() {
-  return realExpenseCategories();
+  if (REAL) return realExpenseCategories();
+  if (USE_MOCK) return structuredClone(mockStore.categories);
+  return request('/categories');
 }
 
 export async function updateCategoryLimit(categoryId, monthlyLimit) {
-    if (!(Number(monthlyLimit) >= 0)) throw new Error(translateError('Лимит не может быть отрицательным.'));
-  await saveBudgetLimits([{ id: categoryId, limit: monthlyLimit }]);
-  return (await realExpenseCategories()).find((c) => c.id === Number(categoryId));
+  if (REAL) {
+    if (!(Number(monthlyLimit) >= 0)) throw new Error('Лимит не может быть отрицательным.');
+    await saveBudgetLimits([{ id: categoryId, limit: monthlyLimit }]);
+    return (await realExpenseCategories()).find((c) => c.id === Number(categoryId));
+  }
+  if (USE_MOCK) {
+    await sleep(220);
+    const val = Number(monthlyLimit);
+    if (!Number.isFinite(val) || val < 0) throw new Error('Лимит не может быть отрицательным.');
+    const cat = mockStore.categories.find((c) => c.id === Number(categoryId));
+    if (!cat) throw new Error('Категория не найдена.');
+    cat.monthlyLimit = val.toFixed(2);
+    saveMockStore();
+    return structuredClone(cat);
+  }
+  return request(`/categories/${categoryId}/limit`, {
+    method: 'PUT',
+    body: JSON.stringify({ monthlyLimit }),
+  });
 }
 
 export async function createExpenseCategory({ name, monthlyLimit = '50000.00' }) {
+  if (REAL) {
     const created = await request('/categories', { method: 'POST', body: JSON.stringify({ name: String(name || '').trim() }) });
-  if (Number(monthlyLimit) > 0) await saveBudgetLimits([{ id: created.id, limit: monthlyLimit }]);
-  return (await realExpenseCategories()).find((c) => c.id === created.id);
+    if (Number(monthlyLimit) > 0) await saveBudgetLimits([{ id: created.id, limit: monthlyLimit }]);
+    return (await realExpenseCategories()).find((c) => c.id === created.id);
+  }
+  if (USE_MOCK) {
+    await sleep(200);
+    const trimmed = String(name || '').trim();
+    if (trimmed.length < 2) throw new Error('Введите название категории (минимум 2 символа).');
+    const exists = mockStore.categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase());
+    if (exists) throw new Error('Такая категория уже существует.');
+    const limitVal = Number(monthlyLimit);
+    const cat = {
+      id: Date.now(),
+      code: `CAT_${Date.now()}`,
+      name: trimmed,
+      monthlyLimit: (Number.isFinite(limitVal) && limitVal >= 0 ? limitVal : 50000).toFixed(2),
+      spentThisMonth: '0.00',
+    };
+    mockStore.categories.push(cat);
+    saveMockStore();
+    return structuredClone(cat);
+  }
+  return request('/categories', {
+    method: 'POST',
+    body: JSON.stringify({ name, monthlyLimit }),
+  });
 }
 
 export async function updateExpenseCategoryName(categoryId, name) {
+  if (REAL) {
     await request(`/categories/${categoryId}`, { method: 'PUT', body: JSON.stringify({ name: String(name || '').trim() }) });
-  return (await realExpenseCategories()).find((c) => c.id === Number(categoryId));
+    return (await realExpenseCategories()).find((c) => c.id === Number(categoryId));
+  }
+  if (USE_MOCK) {
+    await sleep(180);
+    const trimmed = String(name || '').trim();
+    if (trimmed.length < 2) throw new Error('Введите корректное название категории.');
+    const cat = mockStore.categories.find((c) => c.id === Number(categoryId));
+    if (!cat) throw new Error('Категория не найдена.');
+    cat.name = trimmed;
+    saveMockStore();
+    return structuredClone(cat);
+  }
+  return request(`/categories/${categoryId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  });
 }
 
 export async function saveAllCategoryLimits(updates) {
+  if (REAL) {
     for (const item of updates || []) {
-    if (!(Number(item.monthlyLimit) >= 0)) throw new Error(translateError('Лимит не может быть отрицательным.'));
+      if (!(Number(item.monthlyLimit) >= 0)) throw new Error('Лимит не может быть отрицательным.');
+    }
+    await saveBudgetLimits((updates || []).map((u) => ({ id: u.id, limit: u.monthlyLimit })));
+    return realExpenseCategories();
   }
-  await saveBudgetLimits((updates || []).map((u) => ({ id: u.id, limit: u.monthlyLimit })));
-  return realExpenseCategories();
+  if (USE_MOCK) {
+    await sleep(220);
+    for (const item of updates || []) {
+      const val = Number(item.monthlyLimit);
+      if (!Number.isFinite(val) || val < 0) {
+        throw new Error('Лимит не может быть отрицательным.');
+      }
+      const cat = mockStore.categories.find((c) => c.id === Number(item.id));
+      if (cat) {
+        cat.monthlyLimit = val.toFixed(2);
+      }
+    }
+    saveMockStore();
+    return structuredClone(mockStore.categories);
+  }
+  return request('/categories/limits', {
+    method: 'PUT',
+    body: JSON.stringify({ updates }),
+  });
 }
 
 // ============================================================================
 // Платежи
 // ============================================================================
 export async function getServiceCatalog() {
-  const ids = await ensureServiceCategories();
-  return structuredClone(SERVICE_CATEGORIES).map((c) => ({
-    ...c,
-    defaultExpenseCategoryId: ids[c.defaultExpenseCategoryId] ?? c.defaultExpenseCategoryId,
-  }));
+  if (REAL) {
+    const ids = await ensureServiceCategories();
+    return structuredClone(MOCK_SERVICE_CATEGORIES).map((c) => ({
+      ...c,
+      defaultExpenseCategoryId: ids[c.defaultExpenseCategoryId] ?? c.defaultExpenseCategoryId,
+    }));
+  }
+  return structuredClone(MOCK_SERVICE_CATEGORIES);
 }
 
-function mapTemplate(x) {
-  return {
-    id: x.id,
-    title: x.title,
-    categoryId: x.categoryId,
-    providerId: x.providerId,
-    requisite: x.requisite,
-    amount: moneyStr(x.amount),
-    expenseCategoryId: x.expenseCategoryId,
-  };
-}
-
-/** Шаблоны платежей хранятся в таблице payment_templates (MySQL). */
 export async function getPaymentTemplates() {
-  return (await request('/payment-templates')).map(mapTemplate);
+  // Шаблоны платежей хранятся локально в браузере; демо-шаблоны мока ссылаются на несуществующие категории.
+  if (REAL) return structuredClone(mockStore.templates.filter((x) => x.real));
+  if (USE_MOCK) return structuredClone(mockStore.templates);
+  return request('/payment-templates');
 }
 
 export async function createPaymentTemplate(tpl) {
-  const list = await request('/payment-templates', {
-    method: 'POST',
-    body: JSON.stringify({
+  if (USE_MOCK) {
+    await sleep(140);
+    const exists = mockStore.templates.some(
+      (x) => x.providerId === tpl.providerId && x.requisite === tpl.requisite
+    );
+    if (exists) return structuredClone(mockStore.templates);
+    mockStore.templates.unshift({
+      real: REAL,
+      id: Date.now(),
       title: tpl.title || tpl.providerName || 'Мой шаблон',
-      categoryId: tpl.categoryId || null,
+      categoryId: tpl.categoryId,
       providerId: tpl.providerId,
       requisite: tpl.requisite,
-      amount: String(tpl.amount || '0'),
-      expenseCategoryId: tpl.expenseCategoryId || null,
-    }),
+      amount: Number(tpl.amount || 0).toFixed(2),
+      expenseCategoryId: Number(tpl.expenseCategoryId || 1),
+    });
+    if (mockStore.templates.length > 8) {
+      mockStore.templates = mockStore.templates.slice(0, 8);
+    }
+    saveMockStore();
+    return structuredClone(mockStore.templates);
+  }
+  return request('/payment-templates', {
+    method: 'POST',
+    body: JSON.stringify(tpl),
   });
-  return list.map(mapTemplate);
 }
 
 export async function getRecentPayments() {
-  return realRecentPayments();
+  if (REAL) return realRecentPayments();
+  if (USE_MOCK) {
+    await sleep(120);
+    return structuredClone(mockStore.payments);
+  }
+  return request('/transactions?type=PAYMENT&limit=10');
 }
 
-/** Платёж и комиссию проводит сервер (/api/payments): комиссия берётся из его тарифов, а не от браузера. */
 export async function createPayment(payload) {
-  if (!(Number(payload.amount) > 0)) throw new Error(translateError('Сумма платежа должна быть больше нуля.'));
-  const r = await request('/payments', {
-    method: 'POST',
-    body: JSON.stringify({
-      accountId: Number(payload.accountId),
-      providerId: payload.providerId,
+  if (REAL) {
+    const amount = toCents(payload.amount);
+    const fee = toCents(payload.previewFee);
+    if (!(amount > 0)) throw new Error('Сумма платежа должна быть больше нуля.');
+    const accounts = await realAccounts();
+    const acc = accounts.find((a) => a.id === Number(payload.accountId));
+    if (!acc) throw new Error('Счёт списания не найден.');
+    // Платёж и комиссия списываются одной операцией, чтобы баланс не мог разойтись с историей.
+    const tx = await request('/transactions/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({
+        accountId: acc.id,
+        amount: fromCents(amount + fee),
+        categoryId: Number(payload.expenseCategoryId) || null,
+        description: `${PAYMENT_PREFIX}${payload.providerName} · ${payload.requisite}`,
+        onlinePayment: true, // сервер отклонит платёж, если в ORDA Shield запрещены интернет-платежи
+      }),
+    });
+    const after = (await realAccounts()).find((a) => a.id === acc.id);
+    const cat = (await realExpenseCategories()).find((c) => c.id === Number(payload.expenseCategoryId));
+    return {
+      id: tx.id,
+      txCode: `TX-${String(tx.uuid || tx.id).slice(0, 8).toUpperCase()}`,
+      createdAt: tx.createdAt || new Date().toISOString(),
       providerName: payload.providerName,
       requisite: payload.requisite,
-      amount: String(payload.amount),
-      expenseCategoryId: Number(payload.expenseCategoryId) || null,
-    }),
+      accountNumber: acc.accountNumber,
+      expenseCategoryName: cat ? cat.name : 'Прочее',
+      amount: fromCents(amount),
+      fee: fromCents(fee),
+      status: 'COMPLETED',
+      newBalance: after ? after.balance : '0.00',
+    };
+  }
+  if (USE_MOCK) {
+    await sleep(360);
+    const acc = mockStore.accounts.find((a) => a.id === Number(payload.accountId));
+    if (!acc) throw new Error('Счёт списания не найден.');
+
+    const amount = Number(payload.amount);
+    const fee = Number(payload.previewFee || 0);
+    const total = amount + fee;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Сумма платежа должна быть больше нуля.');
+    }
+    if (total > Number(acc.balance)) {
+      throw new Error(`Недостаточно средств на счёте ${acc.accountNumber}.`);
+    }
+
+    acc.balance = (Number(acc.balance) - total).toFixed(2);
+    const expCat = mockStore.categories.find((c) => c.id === Number(payload.expenseCategoryId));
+    if (expCat) {
+      expCat.spentThisMonth = (Number(expCat.spentThisMonth) + amount).toFixed(2);
+    }
+
+    const txRecord = {
+      id: Date.now(),
+      txCode: nowTxCode('PAY'),
+      createdAt: new Date().toISOString(),
+      providerName: payload.providerName,
+      requisite: payload.requisite,
+      accountNumber: acc.accountNumber,
+      expenseCategoryName: expCat ? expCat.name : 'Прочее',
+      amount: amount.toFixed(2),
+      fee: fee.toFixed(2),
+      status: 'COMPLETED',
+      newBalance: acc.balance,
+    };
+
+    mockStore.payments.unshift(txRecord);
+    mockStore.allTransactions.unshift({
+      id: txRecord.id,
+      txCode: txRecord.txCode,
+      createdAt: txRecord.createdAt,
+      type: 'PAYMENT',
+      title: payload.providerName,
+      counterparty: payload.requisite,
+      accountNumber: acc.accountNumber,
+      categoryName: txRecord.expenseCategoryName,
+      direction: 'OUT',
+      amount: txRecord.amount,
+      fee: txRecord.fee,
+      status: 'COMPLETED',
+    });
+    mockStore.homeTransactions.unshift({
+      id: txRecord.id,
+      title: payload.providerName,
+      subtitle: `Счёт ${acc.accountNumber}`,
+      dateLabel: 'Только что',
+      direction: 'OUT',
+      amount: txRecord.amount,
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'OUT',
+      titleKey: 'notif.paymentTitle',
+      msgKey: 'notif.paymentDynamic',
+      amount,
+      currency: '₸',
+      account: payload.providerName,
+    });
+    saveMockStore();
+    return txRecord;
+  }
+
+  return request('/payments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
-  return {
-    id: r.id,
-    txCode: `TX-${String(r.uuid || r.id).slice(0, 8).toUpperCase()}`,
-    createdAt: r.createdAt,
-    providerName: r.providerName,
-    requisite: r.requisite,
-    accountNumber: r.accountNumber,
-    expenseCategoryName: r.expenseCategoryName || 'Прочее',
-    amount: moneyStr(r.amount),
-    fee: moneyStr(r.fee),
-    status: r.status,
-    newBalance: moneyStr(r.newBalance),
-  };
 }
 
 // ============================================================================
 // Кредиты
 // ============================================================================
 export async function getCreditSummary() {
-  const s = await request('/credits/summary');
-  return {
-    hasActiveCredit: s.hasActiveCredit,
-    productName: s.productName,
-    productSubtitle: s.productSubtitle,
-    remainingDebt: moneyStr(s.remainingDebt),
-    nextPaymentDate: s.nextPaymentDate,
-  };
+  if (USE_MOCK) {
+    await sleep(100);
+    return structuredClone(mockStore.creditSummary);
+  }
+  return request('/credits/summary');
 }
 
-/** Программы, ставки и лимиты кредитов задаёт сервер (CreditService); сумма и срок проверяются на сервере. */
 export async function getCreditPrograms() {
-  const groups = await request('/credits/programs');
-  const map = (list) => list.map((p) => ({ id: p.id, name: p.name, rate: String(p.rate), maxAmount: moneyStr(p.maxAmount), maxMonths: p.maxMonths }));
-  return { cash: map(groups.cash), mortgage: map(groups.mortgage), auto: map(groups.auto) };
-}
-
-function mapCredit(c) {
-  return {
-    id: c.id,
-    programName: c.programName,
-    rate: String(c.rate),
-    principal: moneyStr(c.principal),
-    remainingDebt: moneyStr(c.remainingDebt),
-    monthlyPayment: moneyStr(c.monthlyPayment),
-    monthsTotal: c.monthsTotal,
-    monthsPaid: c.monthsPaid,
-    status: c.status,
-    nextPaymentDate: c.nextPaymentDate,
-    createdAt: c.createdAt,
-  };
+  if (USE_MOCK) return structuredClone(MOCK_CREDIT_PROGRAMS);
+  return request('/credits/programs');
 }
 
 export async function getActiveCredits() {
-  return (await request('/credits')).map(mapCredit);
+  if (USE_MOCK) return structuredClone(mockStore.activeCredits);
+  return request('/credits');
 }
 
-export async function applyForCredit({ programId, programName, amount, months, accountId }) {
-  const credit = await request('/credits/apply', {
-    method: 'POST',
-    body: JSON.stringify({ programId: programId || null, programName, amount: String(amount), months: Number(months), accountId: Number(accountId) }),
-  });
-  return mapCredit(credit);
-}
+export async function applyForCredit({ programName, rate, amount, months, accountId }) {
+  if (REAL && !realWrapDepth) return withRealBalances('Выдача кредита', () => applyForCredit({ programName, rate, amount, months, accountId }));
+  if (USE_MOCK) {
+    await sleep(400);
+    const val = Number(amount);
+    const m = Number(months);
+    const acc = mockStore.accounts.find((a) => a.id === Number(accountId));
+    if (!acc) throw new Error('Выберите счёт зачисления.');
+    if (!Number.isFinite(val) || val < 10000) throw new Error('Минимальная сумма кредита — 10 000 ₸.');
+    if (!Number.isFinite(m) || m < 3) throw new Error('Минимальный срок — 3 месяца.');
 
-/** Очередной платёж по кредиту или (full = true) полное погашение; сумму и проценты считает сервер. */
-export async function payCredit({ creditId, accountId, full = false }) {
-  const credit = await request(`/credits/${creditId}/pay`, {
+    const r = Number(rate) / 100 / 12;
+    const monthlyPayment = r > 0 ? (val * r) / (1 - Math.pow(1 + r, -m)) : val / m;
+
+    acc.balance = (Number(acc.balance) + val).toFixed(2);
+
+    const credit = {
+      id: Date.now(),
+      programName,
+      rate: String(rate),
+      principal: val.toFixed(2),
+      remainingDebt: val.toFixed(2),
+      monthlyPayment: monthlyPayment.toFixed(2),
+      monthsTotal: m,
+      monthsPaid: 0,
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+    };
+    mockStore.activeCredits.unshift(credit);
+
+    const totalDebt = mockStore.activeCredits.reduce((s, c) => s + Number(c.remainingDebt), 0);
+    mockStore.creditSummary = {
+      hasActiveCredit: totalDebt > 0,
+      productName: credit.programName,
+      productSubtitle: `Ставка ${rate}% годовых`,
+      remainingDebt: totalDebt.toFixed(2),
+      nextPaymentDate: 'Через 30 дней',
+    };
+
+    mockStore.allTransactions.unshift({
+      id: Date.now() + 1,
+      txCode: nowTxCode('CRD'),
+      createdAt: new Date().toISOString(),
+      type: 'DEPOSIT',
+      title: `Выдача кредита: ${programName}`,
+      counterparty: 'ORDA Кредитный центр',
+      accountNumber: acc.accountNumber,
+      categoryName: 'Кредиты',
+      direction: 'IN',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'IN',
+      titleKey: 'notif.creditTitle',
+      msgKey: 'notif.creditDynamic',
+      amount: val,
+      currency: '₸',
+      account: acc.accountNumber,
+    });
+    saveMockStore();
+    return credit;
+  }
+  return request('/credits/apply', {
     method: 'POST',
-    body: JSON.stringify({ accountId: Number(accountId), full }),
+    body: JSON.stringify({ programName, rate, amount, months, accountId }),
   });
-  return mapCredit(credit);
 }
 
 // ============================================================================
 // Накопления и копилки
 // ============================================================================
 export async function getDepositProducts() {
+  if (REAL) {
     return (await request('/deposits/products')).map((p) => ({
-    id: p.id,
-    name: p.name,
-    shortDesc: p.description,
-    annualRate: String(p.annualRate),
-    minAmount: moneyStr(p.minAmount),
-    defaultMonths: p.defaultMonths,
-    isFlexible: p.flexible,
-    canPartialWithdraw: p.flexible,
-  }));
+      id: p.id,
+      name: p.name,
+      shortDesc: p.description,
+      annualRate: String(p.annualRate),
+      minAmount: moneyStr(p.minAmount),
+      defaultMonths: p.defaultMonths,
+      isFlexible: p.flexible,
+      canPartialWithdraw: p.flexible,
+    }));
+  }
+  return structuredClone(MOCK_DEPOSIT_PRODUCTS);
 }
 
 function mapDeposit(d) {
@@ -805,128 +2026,357 @@ function mapGoal(g) {
 }
 
 export async function getSavingsAccounts() {
-  return (await request('/deposits')).map(mapDeposit);
+  if (REAL) return (await request('/deposits')).map(mapDeposit);
+  if (USE_MOCK) return structuredClone(mockStore.savingsAccounts);
+  return request('/savings');
 }
 
 export async function getSavingsGoals() {
-  return (await request('/savings/goals')).map(mapGoal);
+  if (REAL) return (await request('/savings/goals')).map(mapGoal);
+  if (USE_MOCK) return structuredClone(mockStore.savingsGoals);
+  return request('/savings/goals');
 }
 
 export async function openDeposit({ productId, sourceAccountId, amount, termMonths }) {
+  if (REAL) {
     const d = await request('/deposits', {
+      method: 'POST',
+      body: JSON.stringify({ productId, sourceAccountId: Number(sourceAccountId), amount: String(amount), termMonths: termMonths ? Number(termMonths) : null }),
+    });
+    return mapDeposit(d);
+  }
+  if (USE_MOCK) {
+    await sleep(360);
+    const prod = MOCK_DEPOSIT_PRODUCTS.find((p) => p.id === productId);
+    const acc = mockStore.accounts.find((a) => a.id === Number(sourceAccountId));
+    const val = Number(amount);
+
+    if (!prod || !acc) throw new Error('Продукт или счёт не найден.');
+    if (!Number.isFinite(val) || val < Number(prod.minAmount)) {
+      throw new Error(`Минимальный взнос — ${prod.minAmount} ₸.`);
+    }
+    if (val > Number(acc.balance)) {
+      throw new Error(`Недостаточно средств на счёте ${acc.accountNumber}.`);
+    }
+
+    acc.balance = (Number(acc.balance) - val).toFixed(2);
+    const savAcc = {
+      id: Date.now(),
+      productId: prod.id,
+      name: prod.name,
+      accountNumber: `SAV${Math.floor(10000000 + Math.random() * 89999999)}`,
+      balance: val.toFixed(2),
+      accruedInterest: '0.00',
+      annualRate: prod.annualRate,
+      termMonths: prod.isFlexible ? null : Number(termMonths),
+      openedAt: new Date().toISOString(),
+      canPartialWithdraw: prod.canPartialWithdraw,
+      status: 'ACTIVE',
+    };
+    mockStore.savingsAccounts.unshift(savAcc);
+    mockStore.allTransactions.unshift({
+      id: Date.now() + 2,
+      txCode: nowTxCode('SAV'),
+      createdAt: new Date().toISOString(),
+      type: 'TRANSFER',
+      title: `Открытие вклада «${prod.name}»`,
+      counterparty: savAcc.accountNumber,
+      accountNumber: acc.accountNumber,
+      categoryName: 'Накопления',
+      direction: 'OUT',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    saveMockStore();
+    return savAcc;
+  }
+  return request('/savings', {
     method: 'POST',
-    body: JSON.stringify({ productId, sourceAccountId: Number(sourceAccountId), amount: String(amount), termMonths: termMonths ? Number(termMonths) : null }),
+    body: JSON.stringify({ productId, sourceAccountId, amount, termMonths }),
   });
-  return mapDeposit(d);
 }
 
 export async function transferSavings({ savingsId, checkingAccountId, amount, direction }) {
+  if (REAL) {
     const action = direction === 'TOP_UP' ? 'top-up' : 'withdraw';
-  const d = await request(`/deposits/${savingsId}/${action}`, {
+    const d = await request(`/deposits/${savingsId}/${action}`, {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    });
+    return mapDeposit(d);
+  }
+  if (USE_MOCK) {
+    await sleep(300);
+    const sav = mockStore.savingsAccounts.find((s) => s.id === Number(savingsId));
+    const chk = mockStore.accounts.find((a) => a.id === Number(checkingAccountId));
+    const val = Number(amount);
+    if (!sav || !chk) throw new Error('Счёт не найден.');
+    if (!Number.isFinite(val) || val <= 0) throw new Error('Сумма должна быть больше нуля.');
+
+    if (direction === 'TOP_UP') {
+      if (val > Number(chk.balance)) throw new Error('Недостаточно средств на текущем счёте.');
+      chk.balance = (Number(chk.balance) - val).toFixed(2);
+      sav.balance = (Number(sav.balance) + val).toFixed(2);
+    } else {
+      if (val > Number(sav.balance)) throw new Error('Недостаточно средств на вкладе.');
+      sav.balance = (Number(sav.balance) - val).toFixed(2);
+      chk.balance = (Number(chk.balance) + val).toFixed(2);
+    }
+
+    mockStore.allTransactions.unshift({
+      id: Date.now(),
+      txCode: nowTxCode('SAV'),
+      createdAt: new Date().toISOString(),
+      type: 'TRANSFER',
+      title: direction === 'TOP_UP' ? `Пополнение вклада «${sav.name}»` : `Вывод со вклада «${sav.name}»`,
+      counterparty: direction === 'TOP_UP' ? sav.accountNumber : chk.accountNumber,
+      accountNumber: direction === 'TOP_UP' ? chk.accountNumber : sav.accountNumber,
+      categoryName: 'Накопления',
+      direction: direction === 'TOP_UP' ? 'OUT' : 'IN',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: direction === 'TOP_UP' ? 'OUT' : 'IN',
+      titleKey: direction === 'TOP_UP' ? 'notif.savTopupTitle' : 'notif.savWithdrawTitle',
+      msgKey: direction === 'TOP_UP' ? 'notif.savTopupDynamic' : 'notif.savWithdrawDynamic',
+      amount: val,
+      currency: '₸',
+      account: direction === 'TOP_UP' ? sav.name : chk.accountNumber,
+    });
+    saveMockStore();
+    return structuredClone(sav);
+  }
+  return request(`/savings/${savingsId}/transfer`, {
     method: 'POST',
-    body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    body: JSON.stringify({ checkingAccountId, amount, direction }),
   });
-  return mapDeposit(d);
 }
 
 export async function createSavingsGoal({ title, category, targetAmount }) {
+  if (REAL) {
     const g = await request('/savings/goals', {
+      method: 'POST',
+      body: JSON.stringify({ title, category, targetAmount: String(targetAmount) }),
+    });
+    return mapGoal(g);
+  }
+  if (USE_MOCK) {
+    await sleep(240);
+    const val = Number(targetAmount);
+    if (!title || title.trim().length < 2) throw new Error('Введите название цели.');
+    if (!Number.isFinite(val) || val < 1000) throw new Error('Минимальная цель — 1 000 ₸.');
+    const goal = {
+      id: Date.now(),
+      title: title.trim(),
+      category: category || 'Образование',
+      accountNumber: `GOAL${Math.floor(10000000 + Math.random() * 89999999)}`,
+      currentAmount: '0.00',
+      targetAmount: val.toFixed(2),
+      annualRate: '13.5',
+    };
+    mockStore.savingsGoals.unshift(goal);
+    saveMockStore();
+    return goal;
+  }
+  return request('/savings/goals', {
     method: 'POST',
-    body: JSON.stringify({ title, category, targetAmount: String(targetAmount) }),
+    body: JSON.stringify({ title, category, targetAmount }),
   });
-  return mapGoal(g);
 }
 
 export async function topUpSavingsGoal({ goalId, checkingAccountId, amount }) {
+  if (REAL) {
     const g = await request(`/savings/goals/${goalId}/top-up`, {
+      method: 'POST',
+      body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    });
+    return mapGoal(g);
+  }
+  if (USE_MOCK) {
+    await sleep(280);
+    const goal = mockStore.savingsGoals.find((g) => g.id === Number(goalId));
+    const chk = mockStore.accounts.find((a) => a.id === Number(checkingAccountId));
+    const val = Number(amount);
+    if (!goal || !chk) throw new Error('Счёт или цель не найдены.');
+    if (!Number.isFinite(val) || val <= 0) throw new Error('Укажите сумму больше нуля.');
+    if (val > Number(chk.balance)) throw new Error('Недостаточно средств на счёте.');
+
+    chk.balance = (Number(chk.balance) - val).toFixed(2);
+    goal.currentAmount = (Number(goal.currentAmount) + val).toFixed(2);
+    mockStore.allTransactions.unshift({
+      id: Date.now(),
+      txCode: nowTxCode('GOL'),
+      createdAt: new Date().toISOString(),
+      type: 'TRANSFER',
+      title: `Пополнение копилки «${goal.title}»`,
+      counterparty: goal.accountNumber,
+      accountNumber: chk.accountNumber,
+      categoryName: 'Накопления',
+      direction: 'OUT',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    saveMockStore();
+    return structuredClone(goal);
+  }
+  return request(`/savings/goals/${goalId}/topup`, {
     method: 'POST',
-    body: JSON.stringify({ accountId: Number(checkingAccountId), amount: String(amount) }),
+    body: JSON.stringify({ checkingAccountId, amount }),
   });
-  return mapGoal(g);
 }
 
 // ============================================================================
 // Обучение и Бонусы
 // ============================================================================
-function mapContract(c) {
-  return {
-    id: c.id,
-    institution: c.institution,
-    contractNumber: c.contractNumber,
-    studentName: c.studentName,
-    semesterLabel: c.semesterLabel,
-    dueDate: c.dueDate,
-    totalFee: moneyStr(c.totalFee),
-    paidAmount: moneyStr(c.paidAmount),
-    status: c.status,
-  };
-}
-
 export async function getEducationContracts() {
-  return (await request('/education/contracts')).map(mapContract);
+  if (USE_MOCK) return structuredClone(mockStore.educationContracts);
+  return request('/education/contracts');
 }
 
 export async function payEducationContract({ contractId, accountId, amount }) {
-  const r = await request(`/education/contracts/${contractId}/pay`, {
-    method: 'POST',
-    body: JSON.stringify({ accountId: Number(accountId), amount: String(amount) }),
-  });
-  return { contract: mapContract(r.contract), bonusEarned: moneyStr(r.bonusEarned) };
-}
+  if (REAL && !realWrapDepth) return withRealBalances('Оплата обучения', () => payEducationContract({ contractId, accountId, amount }));
+  if (USE_MOCK) {
+    await sleep(340);
+    const contract = mockStore.educationContracts.find((c) => c.id === Number(contractId));
+    const acc = mockStore.accounts.find((a) => a.id === Number(accountId));
+    const val = Number(amount);
+    if (!contract || !acc) throw new Error('Договор или счёт не найден.');
+    if (!Number.isFinite(val) || val <= 0) throw new Error('Сумма должна быть больше нуля.');
+    if (val > Number(acc.balance)) throw new Error('Недостаточно средств на счёте.');
 
-function mapBonuses(b) {
-  return {
-    balanceBonuses: moneyStr(b.balanceBonuses),
-    thisMonthEarned: moneyStr(b.thisMonthEarned),
-    cashbackRateDefault: String(b.cashbackRateDefault),
-    categories: b.categories.map((c) => ({ id: c.id, name: c.name, rate: String(c.rate), selected: c.selected })),
-    offers: b.offers,
-  };
+    acc.balance = (Number(acc.balance) - val).toFixed(2);
+    contract.paidAmount = (Number(contract.paidAmount) + val).toFixed(2);
+    if (Number(contract.paidAmount) >= Number(contract.totalFee)) {
+      contract.status = 'PAID';
+    }
+
+    // Начисление 5% бонусов за образование
+    const earned = val * 0.05;
+    mockStore.bonuses.balanceBonuses = (Number(mockStore.bonuses.balanceBonuses) + earned).toFixed(2);
+
+    mockStore.allTransactions.unshift({
+      id: Date.now(),
+      txCode: nowTxCode('EDU'),
+      createdAt: new Date().toISOString(),
+      type: 'PAYMENT',
+      title: contract.institution,
+      counterparty: contract.contractNumber,
+      accountNumber: acc.accountNumber,
+      categoryName: 'Образование',
+      direction: 'OUT',
+      amount: val.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'IN',
+      titleKey: 'notif.eduBonusTitle',
+      msgKey: 'notif.eduBonusDynamic',
+      amount: earned,
+      currency: 'Б',
+      account: contract.contractNumber,
+    });
+    saveMockStore();
+    return { contract: structuredClone(contract), bonusEarned: earned.toFixed(2) };
+  }
+  return request(`/education/contracts/${contractId}/pay`, {
+    method: 'POST',
+    body: JSON.stringify({ accountId, amount }),
+  });
 }
 
 export async function getBonusesSummary() {
-  return mapBonuses(await request('/bonuses'));
+  if (USE_MOCK) return structuredClone(mockStore.bonuses);
+  return request('/bonuses');
 }
 
 export async function toggleBonusCategory(categoryId) {
-  return mapBonuses(await request(`/bonuses/categories/${encodeURIComponent(categoryId)}/toggle`, { method: 'PUT' }));
+  if (USE_MOCK) {
+    await sleep(160);
+    const cat = mockStore.bonuses.categories.find((c) => c.id === categoryId);
+    if (!cat) throw new Error('Категория не найдена.');
+    cat.selected = !cat.selected;
+    saveMockStore();
+    return structuredClone(mockStore.bonuses);
+  }
+  return request(`/bonuses/categories/${categoryId}/toggle`, { method: 'PUT' });
 }
 
 export async function redeemBonuses({ accountId }) {
-  const r = await request('/bonuses/redeem', { method: 'POST', body: JSON.stringify({ accountId: Number(accountId) }) });
-  return { redeemed: moneyStr(r.redeemed), accountNumber: r.accountNumber };
+  if (REAL && !realWrapDepth) return withRealBalances('Обмен бонусов', () => redeemBonuses({ accountId }));
+  if (USE_MOCK) {
+    await sleep(320);
+    const acc = mockStore.accounts.find((a) => a.id === Number(accountId));
+    const bonusVal = Number(mockStore.bonuses.balanceBonuses);
+    if (!acc) throw new Error('Счёт не найден.');
+    if (bonusVal <= 0) throw new Error('Нет доступных бонусов для перевода.');
+
+    acc.balance = (Number(acc.balance) + bonusVal).toFixed(2);
+    mockStore.bonuses.balanceBonuses = '0.00';
+    mockStore.allTransactions.unshift({
+      id: Date.now(),
+      txCode: nowTxCode('BNS'),
+      createdAt: new Date().toISOString(),
+      type: 'DEPOSIT',
+      title: 'Конвертация бонусов ORDA',
+      counterparty: 'Бонусный счёт',
+      accountNumber: acc.accountNumber,
+      categoryName: 'Бонусы',
+      direction: 'IN',
+      amount: bonusVal.toFixed(2),
+      fee: '0.00',
+      status: 'COMPLETED',
+    });
+    pushNotification({
+      type: 'IN',
+      titleKey: 'notif.bonusRedeemTitle',
+      msgKey: 'notif.bonusRedeemDynamic',
+      amount: bonusVal,
+      currency: '₸',
+      account: acc.accountNumber,
+    });
+    saveMockStore();
+    return { redeemed: bonusVal.toFixed(2), accountNumber: acc.accountNumber };
+  }
+  return request('/bonuses/redeem', {
+    method: 'POST',
+    body: JSON.stringify({ accountId }),
+  });
 }
 
 // ============================================================================
 // Уведомления (с отслеживанием непрочитанных)
 // ============================================================================
-function mapNotification(n) {
-  return {
-    id: n.id,
-    type: n.type,
-    titleText: n.titleText,
-    msgText: n.msgText,
-    amount: n.amount === null || n.amount === undefined ? null : moneyStr(n.amount),
-    currency: n.currency,
-    account: n.account,
-    actionHref: n.actionHref,
-    createdAt: n.createdAt,
-    read: n.read,
-  };
-}
-
-/** Уведомления создаёт сервер (таблица notifications): зачисления, входящие переводы, лимиты бюджета. */
 export async function getNotifications() {
-  return (await request('/notifications')).map(mapNotification);
+  if (USE_MOCK) {
+    evaluateSmartNotifications();
+    return structuredClone(mockStore.notifications || []);
+  }
+  return request('/notifications');
 }
 
 export async function markAllNotificationsRead() {
-  return (await request('/notifications/read-all', { method: 'PUT' })).map(mapNotification);
+  if (USE_MOCK) {
+    if (Array.isArray(mockStore.notifications)) {
+      mockStore.notifications = mockStore.notifications.map((n) => ({ ...n, read: true }));
+      saveMockStore();
+    }
+    return structuredClone(mockStore.notifications || []);
+  }
+  return request('/notifications/read-all', { method: 'PUT' });
 }
 
 export async function clearNotifications() {
-  await request('/notifications', { method: 'DELETE' });
-  return [];
+  if (USE_MOCK) {
+    mockStore.notifications = [];
+    saveMockStore();
+    return [];
+  }
+  return request('/notifications', { method: 'DELETE' });
 }
 
 // ============================================================================
@@ -969,8 +2419,7 @@ export async function syncRealMarketQuotes() {
 
 /** Публичные котировки для страницы входа (без авторизации). */
 export async function getPublicMarketState() {
-  const m = await request('/live-market', { noAuthRedirect: true });
-  return { ...mapInvestState({ balances: {}, rates: m.rates, stocks: m.stocks, holdings: [], investTransactions: [] }), ratesLive: m.ratesLive, stocksNote: m.stocksNote };
+  return mapInvestState(await request('/market', { noAuthRedirect: true }));
 }
 
 export async function getInvestState() {
@@ -983,7 +2432,7 @@ export async function tickMarketQuotes() {
 
 export async function tradeStock({ symbol, side, quantity }) {
   const qty = Math.floor(Number(quantity));
-  if (!Number.isFinite(qty) || qty <= 0) throw new Error(translateError('Укажите целое количество акций (минимум 1).'));
+  if (!Number.isFinite(qty) || qty <= 0) throw new Error('Укажите целое количество акций (минимум 1).');
   return mapInvestState(await request('/invest/trade', { method: 'POST', body: JSON.stringify({ symbol, side, quantity: qty }) }));
 }
 
@@ -996,7 +2445,7 @@ export async function exchangeCurrency({ fromCurrency, toCurrency, amount }) {
 }
 
 export async function depositInvestAccount({ currency, amount, sourceAccountId }) {
-  if (!sourceAccountId) throw new Error(translateError('Выберите банковский счёт для списания.'));
+  if (!sourceAccountId) throw new Error('Выберите банковский счёт для списания.');
   return mapInvestState(await request('/invest/deposit', {
     method: 'POST',
     body: JSON.stringify({ currency, amount: String(amount), sourceAccountId: Number(sourceAccountId) }),
@@ -1007,17 +2456,12 @@ export async function depositInvestAccount({ currency, amount, sourceAccountId }
 // Поддержка и сброс учебных данных
 // ============================================================================
 function mapTicket(x) {
-  return { dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, status: x.status, answer: x.answer, answeredAt: x.answeredAt, createdAt: x.createdAt, messages: x.messages || [] };
+  return { id: x.id, topic: x.topic, message: x.message, status: x.status, answer: x.answer, answeredAt: x.answeredAt, createdAt: x.createdAt };
 }
 
 /** Обращение сохраняется в таблице support_tickets (MySQL). */
 export async function submitSupportTicket({ topic, message }) {
   return mapTicket(await request('/support/tickets', { method: 'POST', body: JSON.stringify({ topic, message }) }));
-}
-
-/** Клиент дописывает сообщение в своё обращение (таблица ticket_messages). */
-export async function addSupportTicketMessage(ticketDbId, text) {
-  return mapTicket(await request(`/support/tickets/${ticketDbId}/messages`, { method: 'POST', body: JSON.stringify({ text }) }));
 }
 
 export async function getMySupportTickets() {
@@ -1123,10 +2567,9 @@ export async function getAdminDashboardData() {
         details: [e.userEmail, e.details].filter(Boolean).join(' · '),
       })),
     },
-    tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, messages: x.messages || [], status: x.status,
+    tickets: tickets.map((x) => ({ dbId: x.dbId, id: x.id, topic: x.topic, message: x.message, status: x.status,
       answer: x.answer, createdAt: x.createdAt, userEmail: x.userEmail })),
     loginGuard: { fails: dash.stats.lockedUsers, lockedUntil: 0, isLocked: dash.stats.lockedUsers > 0 },
-    flow: (dash.flow || []).map((p) => ({ month: p.month, income: Number(p.income), expenses: Number(p.expenses) })),
     stats: {
       totalLiquidityKzt: String(dash.stats.totalLiquidityKzt),
       totalVolumeKzt: String(dash.stats.totalVolumeKzt),
@@ -1147,7 +2590,7 @@ export async function adminToggleCardFreeze(cardId, currentlyBlocked) {
 
 export async function adminUpdateCardLimit(cardId, dailyLimit) {
   const num = Number(dailyLimit);
-  if (!Number.isFinite(num) || num < 1000) throw new Error(translateError('Минимальный дневной лимит — 1 000 ₸.'));
+  if (!Number.isFinite(num) || num < 1000) throw new Error('Минимальный дневной лимит — 1 000 ₸.');
   await request(`/admin/cards/${cardId}/limit`, { method: 'PUT', body: JSON.stringify({ dailyLimit: num.toFixed(2) }) });
 }
 
@@ -1183,10 +2626,13 @@ export async function askOrdaAi({
   lang = 'ru',
   history = [],
   contextOverride = null,
+  modelPreference = null,
   onChunk = null,
 }) {
   // Данные клиента сервер берёт из БД сам; из браузера контекст не отправляется (приватность и защита от подмены).
   const snapshot = {};
+  const rawModel = String(modelPreference || localStorage.getItem('orda_ai_model') || 'claude-haiku').toLowerCase();
+  const chosenModel = rawModel === 'openrouter' ? 'openrouter' : 'claude-haiku';
   const wantStream = typeof onChunk === 'function';
 
   const sendRequest = async (useStream) => {
@@ -1202,6 +2648,7 @@ export async function askOrdaAi({
           lang,
           history,
           context: snapshot,
+          modelPreference: chosenModel,
           stream: useStream,
         }),
       });
@@ -1216,9 +2663,9 @@ export async function askOrdaAi({
     res = await sendRequest(wantStream);
   } catch (err) {
     if (err?.name === 'AbortError') {
-      throw new Error(translateError('Сервер ORDA AI не успел ответить. Попробуйте ещё раз.'));
+      throw new Error('Сервер ORDA AI не успел ответить. Попробуйте ещё раз.');
     }
-    throw new Error(translateError('Не удалось связаться с сервером ORDA AI.'));
+    throw new Error('Не удалось связаться с сервером ORDA AI.');
   }
 
   const ctype = res.headers.get('content-type') || '';
@@ -1227,7 +2674,7 @@ export async function askOrdaAi({
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
     let fullReply = '';
-    let resolvedModel = null;
+    let resolvedModel = chosenModel;
 
     try {
       while (true) {
@@ -1270,12 +2717,20 @@ export async function askOrdaAi({
   try {
     data = await res.json();
   } catch {
-    throw new Error(translateError('Сервер ORDA AI вернул некорректный ответ.'));
+    throw new Error('Сервер ORDA AI вернул некорректный ответ.');
   }
   if (!res.ok || !data?.ok || !data?.reply) {
-    throw new Error(translateError(data?.error || `Ошибка сервера ORDA AI (${res.status}).`));
+    throw new Error(data?.error || `Ошибка сервера ORDA AI (${res.status}).`);
   }
   if (wantStream) onChunk(data.reply);
-  return { ok: true, reply: data.reply, model: data.model || null };
+  return { ok: true, reply: data.reply, model: data.model || chosenModel };
 }
 
+export function resetAllDemoData() {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem('orda_digital_sim_store_v3');
+  localStorage.removeItem('orda_digital_sim_store_v2');
+  localStorage.removeItem(LOGIN_GUARD_KEY);
+  sessionStorage.removeItem('orda_screen_locked');
+  window.location.reload();
+}

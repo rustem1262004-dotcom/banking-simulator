@@ -1,0 +1,17 @@
+{
+  "name": "ORDA Digital",
+  "short_name": "ORDA",
+  "description": "ORDA Digital — учебный банковский симулятор",
+  "lang": "ru",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1640",
+  "theme_color": "#0a1640",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

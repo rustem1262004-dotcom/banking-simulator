@@ -109,7 +109,7 @@ function renderPage() {
   document.title = t('history.pageTitle');
   renderShell({
     activeNavId: 'home',
-    user: state.user || { fullName: '', initials: '' },
+    user: state.user || { fullName: 'Рустем А.', initials: 'Р' },
     onLanguageChange: renderPage,
   });
 
@@ -234,9 +234,9 @@ function renderPage() {
       docCode: `HST-${Date.now().toString().slice(-6)}`,
       fileName: 'ORDA_History_Statement',
       metaPairs: [
-        [t('cards.reqTitle'), state.user?.fullName || ''],
+        [t('cards.reqTitle'), state.user?.fullName || 'Рустем А.'],
         [t('history.accountLabel'), state.accountFilter === 'ALL' ? t('history.allAccounts') : state.accountFilter],
-        [t('history.typeLabel'), state.typeFilter === 'ALL' ? t('history.typeAll') : state.typeFilter],
+        [t('history.typeLabel'), state.typeFilter],
         [t('history.foundCount'), String(rows.length)],
       ],
       columns: [
@@ -250,7 +250,7 @@ function renderPage() {
         const isIn = tx.direction === 'IN';
         return [
           `${tx.txCode} · ${formatDateTime(tx.createdAt)}`,
-          tx.counterparty ? `${translateDynamic(tx.title)} (${translateDynamic(tx.counterparty)})` : translateDynamic(tx.title),
+          `${translateDynamic(tx.title)} (${translateDynamic(tx.counterparty)})`,
           tx.accountNumber,
           translateDynamic(tx.categoryName),
           formatMoney(isIn ? tx.amount : -Number(tx.amount), '₸', isIn),

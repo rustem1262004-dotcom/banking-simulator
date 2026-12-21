@@ -5,7 +5,7 @@ import {
   changeUserPassword,
   terminateOtherSessions,
 } from './api.js';
-import { t, translateDynamic } from './i18n.js';
+import { t } from './i18n.js';
 import { escapeHtml, formatDateTime, printOrdaDocument, downloadOrdaPdf, pdfIconSvg, printerIconSvg } from './utils.js';
 import { renderShell, showGlobalNotice, lockScreenNow } from './layout.js';
 
@@ -66,7 +66,7 @@ function renderShield() {
             2FA OTP: <strong>${sec.twoFactorEnabled ? 'ON' : 'OFF'}</strong> · PIN Guard: <strong>${sec.pinEnabled ? 'ON' : 'OFF'}</strong>
           </p>
         </div>
-        <button type="button" class="orda-btn-gold" id="sec-lock-now-btn" ${sec.pinEnabled ? '' : 'disabled title="' + escapeHtml(t('ui.setPinFirst')) + '"'}>
+        <button type="button" class="orda-btn-gold" id="sec-lock-now-btn" ${sec.pinEnabled ? '' : 'disabled title="Сначала задайте PIN-код"'}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span>${escapeHtml(t('security.lockNowBtn'))}</span>
         </button>
@@ -160,8 +160,8 @@ function renderShield() {
             ${sessions.map((s) => `
               <div class="orda-switch-row" style="padding:10px 12px;">
                 <div>
-                  <div style="font-weight:600;font-size:13px;color:var(--orda-text);">${escapeHtml(translateDynamic(s.device))}</div>
-                  <div style="font-size:12px;color:var(--orda-text-muted);">${escapeHtml(translateDynamic(s.location))} · ${escapeHtml(formatDateTime(s.lastActive))}</div>
+                  <div style="font-weight:600;font-size:13px;color:var(--orda-text);">${escapeHtml(s.device)}</div>
+                  <div style="font-size:12px;color:var(--orda-text-muted);">${escapeHtml(s.location)} · ${escapeHtml(formatDateTime(s.lastActive))}</div>
                 </div>
                 ${s.current ? `<span class="orda-pill orda-pill--success">${escapeHtml(t('security.currentSessionBadge'))}</span>` : '<span class="orda-pill orda-pill--blue">Active</span>'}
               </div>`).join('')}
@@ -217,8 +217,8 @@ function renderAudit() {
               <tr>
                 <td style="white-space:nowrap;color:var(--orda-text-secondary);">${escapeHtml(formatDateTime(row.createdAt))}</td>
                 <td><span class="orda-pill ${levelBadgeClass(row.level)}">${escapeHtml(row.type)}</span></td>
-                <td style="font-weight:600;color:var(--orda-text);">${escapeHtml(translateDynamic(row.title))}</td>
-                <td style="color:var(--orda-text-secondary);">${escapeHtml(translateDynamic(row.details || '—'))}</td>
+                <td style="font-weight:600;color:var(--orda-text);">${escapeHtml(row.title)}</td>
+                <td style="color:var(--orda-text-secondary);">${escapeHtml(row.details || '—')}</td>
               </tr>`).join('')}</tbody>
           </table></div>`}
     </section>`;
@@ -237,7 +237,7 @@ function auditPayload() {
       ["Events", String(rows.length)],
     ],
     columns: [{ label: t("common.date") }, { label: t("common.status") }, { label: t("transfers.colOp") }, { label: t("invest.colDetails") }],
-    rows: rows.slice(0, 35).map((r) => [formatDateTime(r.createdAt), `${r.type} (${r.level})`, translateDynamic(r.title), translateDynamic(r.details || "—")]),
+    rows: rows.slice(0, 35).map((r) => [formatDateTime(r.createdAt), `${r.type} (${r.level})`, r.title, r.details || "—"]),
   };
 }
 
@@ -290,7 +290,7 @@ function bind() {
     const patch = { autoLockMinutes: Number($('sec-autolock-select')?.value || 5) };
     if (rawPin) {
       if (!/^\d{4}$/.test(rawPin)) {
-        state.pinError = t('ui.pinFourDigits');
+        state.pinError = 'PIN должен состоять ровно из 4 цифр.';
         renderPage();
         return;
       }

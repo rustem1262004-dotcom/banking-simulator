@@ -1,15 +1,18 @@
-// Логотип подключаем напрямую (layout.js тянет модуль тем, а страница входа от темы кабинета не зависит)
-const ORDA_LOGO_HTML = '<img class="orda-logo-img" src="/assets/orda-logo.png" alt="ORDA" width="47" height="41" decoding="async" />';
+import { ORDA_BOOK_SVG } from './layout.js';
 import { getLang, setLang, t } from './i18n.js';
 import { loginSession, registerSession, getPublicMarketState } from './api.js';
 import { escapeHtml, getStockLogoSvg } from './utils.js';
 
+// Страница входа нарисована только в светлых цветах. layout.js при загрузке включает тему,
+// выбранную клиентом в кабинете (например, тёмную), и тогда текст становится белым на светлом фоне.
+// Поэтому здесь всегда возвращаем обычную светлую тему; в кабинете выбранная тема включится снова.
+document.documentElement.setAttribute('data-theme', 'default');
 
 const logoEl = document.getElementById('login-book-logo');
-if (logoEl) logoEl.innerHTML = ORDA_LOGO_HTML;
+if (logoEl) logoEl.innerHTML = ORDA_BOOK_SVG;
 
 const vcardBookEl = document.getElementById('auth-vcard-book');
-if (vcardBookEl) vcardBookEl.innerHTML = ORDA_LOGO_HTML;
+if (vcardBookEl) vcardBookEl.innerHTML = ORDA_BOOK_SVG;
 
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
@@ -20,7 +23,6 @@ const usernameInput = document.getElementById('login-username');
 const passwordInput = document.getElementById('login-password');
 
 let activeTab = 'login';
-let regBusy = false;
 
 function initTabFromUrl() {
   const tab = new URLSearchParams(window.location.search).get('tab');
@@ -92,25 +94,21 @@ function applyLoginLang() {
   setText('reg-name-label', t('login.regNameLabel'));
   setText('reg-user-label', t('login.regUserLabel'));
   setText('reg-pass-label', t('login.regPassLabel'));
-  setText('reg-confirm-label', t('login.regConfirmLabel'));
   setText('auth-shield-note', t('login.shieldNote'));
 
   const nameInput = document.getElementById('reg-fullname');
   if (nameInput) nameInput.placeholder = t('login.regNamePlaceholder');
   const passInput = document.getElementById('reg-password');
   if (passInput) passInput.placeholder = t('login.regPassPlaceholder');
-  const confirmInput = document.getElementById('reg-password-confirm');
-  if (confirmInput) confirmInput.placeholder = t('login.regConfirmPlaceholder');
 
   setText('login-footer-addr', `ORDA Bank · ${t('footer.address').replace(' →', '')}`);
 
   if (submitBtn && !submitBtn.disabled) {
     submitBtn.textContent = t('login.submitBtn');
   }
-  if (regSubmitBtn && !regBusy) {
+  if (regSubmitBtn && !regSubmitBtn.disabled) {
     regSubmitBtn.textContent = t('login.regSubmitBtn');
   }
-  updateRegValidation();
 
   document.querySelectorAll('[data-login-lang]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.getAttribute('data-login-lang') === lang);
@@ -209,72 +207,17 @@ registerForm?.addEventListener('submit', async (e) => {
   const fullName = document.getElementById('reg-fullname').value.trim();
   const email = document.getElementById('reg-username').value.trim();
   const password = document.getElementById('reg-password').value;
-  const confirmPassword = document.getElementById('reg-password-confirm').value;
 
   errorBox.innerHTML = '';
-  if (password !== confirmPassword) {
-    errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(t('login.regPasswordMismatch'))}</div>`;
-    document.getElementById('reg-password-confirm').focus();
-    return; // форма не отправляется
-  }
-  regBusy = true;
   regSubmitBtn.disabled = true;
   regSubmitBtn.textContent = t('login.regSubmittingBtn');
 
   try {
-    await registerSession({ fullName, email, password, confirmPassword });
+    await registerSession({ fullName, email, password });
     window.location.href = '/index.html';
   } catch (err) {
     errorBox.innerHTML = `<div class="orda-alert orda-alert--error">${escapeHtml(err.message || 'Error')}</div>`;
-    regBusy = false;
+    regSubmitBtn.disabled = false;
     regSubmitBtn.textContent = t('login.regSubmitBtn');
-    updateRegValidation();
   }
 });
-
-// ---- Регистрация: проверка полей «на лету» ----
-var regName = document.getElementById('reg-fullname');
-var regEmail = document.getElementById('reg-username');
-var regPass = document.getElementById('reg-password');
-var regConfirm = document.getElementById('reg-password-confirm');
-var regConfirmMsg = document.getElementById('reg-confirm-msg');
-var regReqs = document.getElementById('reg-pass-reqs');
-const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const DOT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>';
-
-function updateRegValidation() {
-  if (!regPass || !regConfirm || !regSubmitBtn) return;
-  const pass = regPass.value;
-  const conf = regConfirm.value;
-  const email = (regEmail?.value || '').trim();
-  const checks = {
-    len: pass.length >= 8,
-    mix: /\p{Lu}/u.test(pass) && /\d/.test(pass),
-    special: /[^\p{L}\p{N}\s]/u.test(pass),
-  };
-  regReqs?.querySelectorAll('[data-req]').forEach((li) => {
-    const key = li.getAttribute('data-req');
-    const ok = checks[key];
-    li.classList.toggle('is-ok', ok);
-        li.innerHTML = (ok ? TICK : DOT) + '<span>' + escapeHtml(t('ui.reg.' + key))  + '</span>';
-  });
-  regReqs?.setAttribute('aria-label', t('ui.reg.reqTitle'));
-  regPass.classList.toggle('is-valid', checks.len && checks.mix && checks.special);
-
-  let matchState = '';
-  if (conf.length > 0) matchState = conf === pass ? 'ok' : 'bad';
-  regConfirm.classList.toggle('is-invalid', matchState === 'bad');
-  regConfirm.classList.toggle('is-valid', matchState === 'ok');
-  regConfirm.setAttribute('aria-invalid', matchState === 'bad' ? 'true' : 'false');
-  if (regConfirmMsg) {
-    regConfirmMsg.className = 'orda-field-msg' + (matchState ? ' is-' + matchState : '');
-    regConfirmMsg.innerHTML = matchState === 'ok' ? TICK + '<span>' + escapeHtml(t('ui.reg.match')) + '</span>'
-      : matchState === 'bad' ? '<span>' + escapeHtml(t('login.regPasswordMismatch')) + '</span>' : '';
-  }
-
-  const valid = (regName?.value || '').trim().length > 0 && !!email && !!regEmail?.checkValidity() && checks.len && checks.mix && checks.special && conf === pass && conf.length > 0;
-  if (!regBusy) regSubmitBtn.disabled = !valid;
-}
-
-[regName, regEmail, regPass, regConfirm].forEach((el) => el?.addEventListener('input', updateRegValidation));
-updateRegValidation();
