@@ -44,6 +44,7 @@ const NAV_ITEMS = [
 ];
 
 const SECONDARY_ITEMS = [
+  { id: 'security', href: '/security.html', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' },
   { id: 'settings', href: '/settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
 ];
 
@@ -801,6 +802,10 @@ export function renderShell({
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20"/></svg>
                 <span>${escapeHtml(t('menu.rates'))}</span>
               </a>
+              <a href="/security.html" class="orda-dropdown-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span>${escapeHtml(t('nav.security'))}</span>
+              </a>
               <button type="button" class="orda-dropdown-item" id="orda-lock-screen-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
                 <span>${escapeHtml(t('menu.lockScreen'))}</span>
@@ -969,6 +974,7 @@ function getStaticSearchSections(isAdminUser) {
     { group: 'sections', icon: '↗', title: t('nav.stocks'), sub: 'AAPL, TSLA, NVDA, KSPI, MSFT, GOOGL', href: '/invest.html', kw: 'биржа акции акция инвестиции портфель купить продать stocks invest market' },
     { group: 'sections', icon: '¤', title: t('nav.exchange'), sub: t('ui.searchSub.exchange'), href: '/invest.html?tab=exchange', kw: 'обмен валют курсы валют курс валюта доллар евро рубль тенге fx exchange rates' },
     { group: 'sections', icon: '?', title: t('nav.support'), sub: t('ui.searchSub.support'), href: '/support.html', kw: 'поддержка қолдау контакты отделение карта google maps актау помощь support' },
+    { group: 'sections', icon: '🛡', title: t('nav.security'), sub: t('ui.searchSub.security'), href: '/security.html', kw: 'безопасность защита қауіпсіздік қорғау security shield orda pin 2fa пин пароль сессии журнал код двухфакторная' },
     { group: 'sections', icon: '⚙', title: t('nav.settings'), sub: t('ui.searchSub.settings'), href: '/settings.html', kw: 'настройки настройка баптаулар профиль язык тема пароль безопасность pin 2fa settings' },
     { group: 'sections', icon: '✦', title: t('search.openAi'), sub: t('ui.searchSub.ai'), action: 'ai', kw: 'ии ai ассистент помощник orda ai чат bot' },
   ];

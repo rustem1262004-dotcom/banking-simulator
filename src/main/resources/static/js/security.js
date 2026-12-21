@@ -244,7 +244,7 @@ function auditPayload() {
 function renderPage() {
   document.title = t('security.pageTitle');
   renderShell({
-    activeNavId: 'home',
+    activeNavId: 'security',
     user: state.user || { fullName: '', initials: '' },
     onLanguageChange: renderPage,
   });
